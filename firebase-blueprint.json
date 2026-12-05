@@ -1,0 +1,229 @@
+{
+  "entities": {
+    "Poem": {
+      "title": "Poem",
+      "description": "A classic or contemporary Hindi/Urdu poem with matched scenery metadata.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Poem title in Devanagari"
+        },
+        "poetName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Poet or pen name"
+        },
+        "era": {
+          "type": "string",
+          "enum": ["शास्त्रीय", "समकालीन"],
+          "description": "Classic or contemporary era"
+        },
+        "form": {
+          "type": "string",
+          "enum": ["ग़ज़ल", "नज़्म", "दोहा", "मुक्तछंद", "गीत"],
+          "description": "Poetic form"
+        },
+        "language": {
+          "type": "string",
+          "enum": ["हिंदी", "उर्दू", "हिंदुस्तानी"],
+          "description": "Poetic linguistic tradition"
+        },
+        "moods": {
+          "type": "array",
+          "description": "Up to 4 poetic moods / rasas"
+        },
+        "lines": {
+          "type": "array",
+          "description": "Array of verse lines (1 to 60)"
+        },
+        "sceneryUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Static or server-served URL for matching scenery artwork"
+        },
+        "sceneryCaption": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Atmospheric description of the poem's matching scenery"
+        },
+        "sceneryMood": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Ambient scene theme key"
+        },
+        "scenerySvg": {
+          "type": "string",
+          "maxLength": 12000,
+          "description": "Optional compact AI-composed atmospheric SVG scenery markup"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the user who published or synced the poem"
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Public visibility flag for collection listing"
+        },
+        "critiqueCount": {
+          "type": "integer",
+          "description": "Total number of verse critiques"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp"
+        }
+      },
+      "required": [
+        "title",
+        "poetName",
+        "era",
+        "form",
+        "language",
+        "moods",
+        "lines",
+        "sceneryUrl",
+        "sceneryCaption",
+        "sceneryMood",
+        "authorUid",
+        "isPublic",
+        "critiqueCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Critique": {
+      "title": "Critique",
+      "description": "A real-time verse-level or poem-level critique and discussion entry.",
+      "type": "object",
+      "properties": {
+        "poemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lineIndex": {
+          "type": "integer",
+          "description": "-1 for overall poem or 0-based index of the critiqued verse line"
+        },
+        "lineExcerpt": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "aspect": {
+          "type": "string",
+          "enum": ["भाव", "छंद-लय", "बिंब", "शब्द-चयन", "विमर्श"]
+        },
+        "body": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "poemId",
+        "lineIndex",
+        "lineExcerpt",
+        "authorUid",
+        "authorName",
+        "aspect",
+        "body",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPreferenceProfile": {
+      "title": "UserPreferenceProfile",
+      "description": "User's personalized mood/style preferences and saved reading list (no PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "preferredMoods": {
+          "type": "array",
+          "description": "Up to 8 preferred poetic moods"
+        },
+        "preferredForms": {
+          "type": "array",
+          "description": "Up to 6 preferred poetic forms"
+        },
+        "savedPoemIds": {
+          "type": "array",
+          "description": "Up to 100 saved poem IDs in personal reading list"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "preferredMoods",
+        "preferredForms",
+        "savedPoemIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/poems/{poemId}": {
+      "schema": { "$ref": "#/entities/Poem" },
+      "description": "Publicly readable poetry collection with per-poem scenery metadata"
+    },
+    "/poems/{poemId}/critiques/{critiqueId}": {
+      "schema": { "$ref": "#/entities/Critique" },
+      "description": "Real-time verse-level critiques and discussions under a poem"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPreferenceProfile" },
+      "description": "User's private mood/style preferences and saved reading list"
+    }
+  }
+}

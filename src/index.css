@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+:root {
+  --bg-paper: #FBF7F0;
+  --bg-paper-deep: #F3ECE0;
+  --bg-surface: #F0E9DC;
+  --ink-primary: #1C1917;
+  --ink-secondary: #57534E;
+  --ink-muted: #78716C;
+  --accent-sindoor: #9A3412;
+  --accent-ochre: #92400E;
+  --border-hairline: #DDD3C2;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-paper);
+    color: var(--ink-primary);
+    font-family: 'Tiro Devanagari Hindi', 'Noto Sans Devanagari', Georgia, serif;
+    -webkit-font-smoothing: antialiased;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg-paper);
+    background-image:
+      radial-gradient(at 15% 10%, rgba(214, 198, 175, 0.24) 0px, transparent 55%),
+      radial-gradient(at 85% 90%, rgba(196, 173, 144, 0.2) 0px, transparent 50%),
+      url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='paperNoise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23paperNoise)' opacity='0.032'/%3E%3C/svg%3E");
+    color: var(--ink-primary);
+  }
+}
+
+.font-display-hi {
+  font-family: 'Rozha One', 'Tiro Devanagari Hindi', serif;
+}
+
+.font-prose-hi {
+  font-family: 'Tiro Devanagari Hindi', serif;
+}
+
+.font-ui-hi {
+  font-family: 'Noto Sans Devanagari', sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth settling transitions */
+.ease-editorial {
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,222 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny all paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return request.auth.token.email_verified == true;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidPoem(data) {
+      return data.keys().hasAll([
+        'title', 'poetName', 'era', 'form', 'language', 'moods', 'lines',
+        'sceneryUrl', 'sceneryCaption', 'sceneryMood', 'authorUid',
+        'isPublic', 'critiqueCount', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'title', 'poetName', 'era', 'form', 'language', 'moods', 'lines',
+        'sceneryUrl', 'sceneryCaption', 'sceneryMood', 'scenerySvg', 'authorUid',
+        'isPublic', 'critiqueCount', 'createdAt', 'updatedAt'
+      ])
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && data.poetName is string && data.poetName.size() >= 1 && data.poetName.size() <= 100
+      && data.era is string && data.era in ['शास्त्रीय', 'समकालीन']
+      && data.form is string && data.form in ['ग़ज़ल', 'नज़्म', 'दोहा', 'मुक्तछंद', 'गीत']
+      && data.language is string && data.language in ['हिंदी', 'उर्दू', 'हिंदुस्तानी']
+      && data.moods is list && data.moods.size() >= 1 && data.moods.size() <= 4 && data.moods[0] is string
+      && data.lines is list && data.lines.size() >= 1 && data.lines.size() <= 60 && data.lines[0] is string
+      && data.sceneryUrl is string && data.sceneryUrl.size() <= 500
+      && data.sceneryCaption is string && data.sceneryCaption.size() <= 300
+      && data.sceneryMood is string && data.sceneryMood.size() >= 1 && data.sceneryMood.size() <= 60
+      && (!('scenerySvg' in data) || (data.scenerySvg is string && data.scenerySvg.size() <= 12000))
+      && data.authorUid is string && isValidId(data.authorUid)
+      && data.isPublic is bool && data.isPublic == true
+      && data.critiqueCount is int && data.critiqueCount >= 0 && data.critiqueCount <= 100000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidCritique(data, poemId) {
+      return data.keys().hasAll([
+        'poemId', 'lineIndex', 'lineExcerpt', 'authorUid', 'authorName',
+        'aspect', 'body', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'poemId', 'lineIndex', 'lineExcerpt', 'authorUid', 'authorName',
+        'aspect', 'body', 'createdAt', 'updatedAt'
+      ])
+      && data.poemId is string && data.poemId == poemId
+      && data.lineIndex is int && data.lineIndex >= -1 && data.lineIndex < 60
+      && data.lineExcerpt is string && data.lineExcerpt.size() <= 240
+      && data.authorUid is string && isValidId(data.authorUid)
+      && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+      && data.aspect is string && data.aspect in ['भाव', 'छंद-लय', 'बिंब', 'शब्द-चयन', 'विमर्श']
+      && data.body is string && data.body.size() >= 2 && data.body.size() <= 1000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'preferredMoods', 'preferredForms',
+        'savedPoemIds', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'preferredMoods', 'preferredForms',
+        'savedPoemIds', 'createdAt', 'updatedAt'
+      ])
+      && data.uid is string && data.uid == userId && isValidId(data.uid)
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+      && data.preferredMoods is list && data.preferredMoods.size() <= 8
+      && (data.preferredMoods.size() == 0 || data.preferredMoods[0] is string)
+      && data.preferredForms is list && data.preferredForms.size() <= 6
+      && (data.preferredForms.size() == 0 || data.preferredForms[0] is string)
+      && data.savedPoemIds is list && data.savedPoemIds.size() <= 100
+      && (data.savedPoemIds.size() == 0 || data.savedPoemIds[0] is string)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // --- Poems Collection ---
+    match /poems/{poemId} {
+      allow get: if isValidId(poemId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidId(poemId)
+        && isValidPoem(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().critiqueCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isVerified()
+        && isValidId(poemId)
+        && isValidPoem(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Author edits poem content or scenery
+          (
+            existing().authorUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'lines', 'moods', 'sceneryCaption', 'sceneryMood', 'sceneryUrl', 'scenerySvg', 'updatedAt'
+            ])
+          )
+          ||
+          // Action 2: Authenticated reader increments/decrements critiqueCount atomically
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['critiqueCount', 'updatedAt'])
+            && (
+              incoming().critiqueCount == existing().critiqueCount + 1
+              || (existing().critiqueCount > 0 && incoming().critiqueCount == existing().critiqueCount - 1)
+            )
+          )
+        );
+
+      allow delete: if isSignedIn()
+        && isVerified()
+        && isValidId(poemId)
+        && existing().authorUid == request.auth.uid;
+
+      // --- Real-Time Verse Critiques Subcollection ---
+      match /critiques/{critiqueId} {
+        allow get: if isValidId(poemId)
+          && isValidId(critiqueId)
+          && existing().poemId == poemId
+          && exists(/databases/$(database)/documents/poems/$(poemId));
+
+        allow list: if isValidId(poemId)
+          && existing().poemId == poemId;
+
+        allow create: if isSignedIn()
+          && isVerified()
+          && isValidId(poemId)
+          && isValidId(critiqueId)
+          && isValidCritique(incoming(), poemId)
+          && incoming().authorUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/poems/$(poemId));
+
+        allow update: if isSignedIn()
+          && isVerified()
+          && isValidId(poemId)
+          && isValidId(critiqueId)
+          && isValidCritique(incoming(), poemId)
+          && existing().authorUid == request.auth.uid
+          && incoming().authorUid == existing().authorUid
+          && incoming().poemId == existing().poemId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['body', 'aspect', 'updatedAt']);
+
+        allow delete: if isSignedIn()
+          && isVerified()
+          && isValidId(poemId)
+          && isValidId(critiqueId)
+          && existing().authorUid == request.auth.uid;
+      }
+    }
+
+    // --- User Preferences & Reading List (PII-Free, Owner-Only) ---
+    match /users/{userId} {
+      allow get: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && existing().uid == request.auth.uid;
+
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'preferredMoods', 'preferredForms', 'savedPoemIds', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn()
+        && isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "शब्दसंध्या (ShabdSandhya)",
+  "description": "शुद्ध हिंदी और उर्दू काव्य के पठन, दृश्यमय अनुभव, सजीव पंक्ति-दर-पंक्ति समीक्षा तथा व्यक्तिगत पठन सूची का साहित्यिक मंच।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

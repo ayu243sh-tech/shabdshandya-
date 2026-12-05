@@ -1,0 +1,396 @@
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+  increment,
+  deleteDoc,
+  Timestamp,
+} from 'firebase/firestore';
+import { User } from 'firebase/auth';
+import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import {
+  Critique,
+  CritiqueAspect,
+  CuratedRecommendation,
+  Poem,
+  PoemEra,
+  PoemForm,
+  PoemLanguage,
+  PoeticAnalysis,
+  UserPreferenceProfile,
+} from '../types/poetry';
+
+function toMillis(ts: unknown): number {
+  if (ts instanceof Timestamp) return ts.toMillis();
+  return Date.now();
+}
+
+export async function fetchPublicPoems(): Promise<Poem[]> {
+  const path = 'poems';
+  try {
+    const q = query(
+      collection(db, path),
+      where('isPublic', '==', true),
+      orderBy('createdAt', 'desc'),
+      limit(40)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        title: String(data.title || ''),
+        poetName: String(data.poetName || ''),
+        era: data.era as PoemEra,
+        form: data.form as PoemForm,
+        language: data.language as PoemLanguage,
+        moods: Array.isArray(data.moods) ? data.moods.map(String) : [],
+        lines: Array.isArray(data.lines) ? data.lines.map(String) : [],
+        sceneryUrl: String(data.sceneryUrl || ''),
+        sceneryCaption: String(data.sceneryCaption || ''),
+        sceneryMood: String(data.sceneryMood || 'twilight'),
+        scenerySvg: typeof data.scenerySvg === 'string' ? data.scenerySvg : undefined,
+        authorUid: String(data.authorUid || ''),
+        isPublic: Boolean(data.isPublic),
+        critiqueCount: typeof data.critiqueCount === 'number' ? data.critiqueCount : 0,
+        createdAtMs: toMillis(data.createdAt),
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function ensureCuratedPoemExists(poem: Poem, uid: string): Promise<void> {
+  const poemRef = doc(db, 'poems', poem.id);
+  try {
+    const snap = await getDoc(poemRef);
+    if (snap.exists()) return;
+
+    await setDoc(poemRef, {
+      title: poem.title.slice(0, 140),
+      poetName: poem.poetName.slice(0, 100),
+      era: poem.era,
+      form: poem.form,
+      language: poem.language,
+      moods: poem.moods.slice(0, 4),
+      lines: poem.lines.slice(0, 60),
+      sceneryUrl: poem.sceneryUrl.slice(0, 500),
+      sceneryCaption: poem.sceneryCaption.slice(0, 300),
+      sceneryMood: poem.sceneryMood.slice(0, 60),
+      authorUid: uid,
+      isPublic: true,
+      critiqueCount: 0,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `poems/${poem.id}`);
+  }
+}
+
+export interface PublishPoemInput {
+  title: string;
+  poetName: string;
+  era: PoemEra;
+  form: PoemForm;
+  language: PoemLanguage;
+  moods: string[];
+  lines: string[];
+  sceneryUrl: string;
+  sceneryCaption: string;
+  sceneryMood: string;
+  scenerySvg?: string;
+}
+
+export async function publishNewPoem(input: PublishPoemInput, uid: string): Promise<string> {
+  const newRef = doc(collection(db, 'poems'));
+  const cleanLines = input.lines
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0)
+    .slice(0, 60);
+  const cleanMoods = input.moods.slice(0, 4);
+
+  const payload: Record<string, unknown> = {
+    title: input.title.trim().slice(0, 140),
+    poetName: input.poetName.trim().slice(0, 100),
+    era: input.era,
+    form: input.form,
+    language: input.language,
+    moods: cleanMoods.length > 0 ? cleanMoods : ['शांत'],
+    lines: cleanLines.length > 0 ? cleanLines : ['अनाम पंक्ति'],
+    sceneryUrl: input.sceneryUrl.slice(0, 500),
+    sceneryCaption: input.sceneryCaption.trim().slice(0, 300),
+    sceneryMood: input.sceneryMood.slice(0, 60) || 'twilight',
+    authorUid: uid,
+    isPublic: true,
+    critiqueCount: 0,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  if (input.scenerySvg && input.scenerySvg.length <= 12000) {
+    payload.scenerySvg = input.scenerySvg;
+  }
+
+  try {
+    await setDoc(newRef, payload);
+    return newRef.id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `poems/${newRef.id}`);
+  }
+}
+
+export async function deletePoemById(poemId: string): Promise<void> {
+  const path = `poems/${poemId}`;
+  try {
+    await deleteDoc(doc(db, 'poems', poemId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export function subscribeToCritiques(
+  poemId: string,
+  onData: (critiques: Critique[]) => void,
+  onPermissionError?: (err: Error) => void
+): () => void {
+  const path = `poems/${poemId}/critiques`;
+  const q = query(
+    collection(db, 'poems', poemId, 'critiques'),
+    where('poemId', '==', poemId),
+    orderBy('createdAt', 'asc'),
+    limit(100)
+  );
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const items: Critique[] = snapshot.docs.map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          poemId: String(data.poemId || poemId),
+          lineIndex: typeof data.lineIndex === 'number' ? data.lineIndex : -1,
+          lineExcerpt: String(data.lineExcerpt || ''),
+          authorUid: String(data.authorUid || ''),
+          authorName: String(data.authorName || 'साहित्यकार'),
+          aspect: (data.aspect || 'भाव') as CritiqueAspect,
+          body: String(data.body || ''),
+          createdAtMs: toMillis(data.createdAt),
+        };
+      });
+      onData(items);
+    },
+    (error) => {
+      // Canonical poems that have not yet been synced to Firestore may not exist until first critique
+      if (error instanceof Error && error.message.toLowerCase().includes('permission')) {
+        if (onPermissionError) {
+          onPermissionError(error);
+        }
+        return;
+      }
+      handleFirestoreError(error, OperationType.LIST, path);
+    }
+  );
+}
+
+export async function addVerseCritique(
+  poem: Poem,
+  lineIndex: number,
+  lineExcerpt: string,
+  aspect: CritiqueAspect,
+  body: string,
+  user: User
+): Promise<void> {
+  await ensureCuratedPoemExists(poem, user.uid);
+
+  const poemRef = doc(db, 'poems', poem.id);
+  const critiqueRef = doc(collection(db, 'poems', poem.id, 'critiques'));
+  const authorName = (user.displayName || 'साहित्यकार').trim().slice(0, 80);
+
+  const batch = writeBatch(db);
+  batch.set(critiqueRef, {
+    poemId: poem.id,
+    lineIndex,
+    lineExcerpt: lineExcerpt.slice(0, 240),
+    authorUid: user.uid,
+    authorName,
+    aspect,
+    body: body.trim().slice(0, 1000),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  batch.update(poemRef, {
+    critiqueCount: increment(1),
+    updatedAt: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `poems/${poem.id}/critiques/${critiqueRef.id}`);
+  }
+}
+
+export async function deleteVerseCritique(poemId: string, critiqueId: string): Promise<void> {
+  const poemRef = doc(db, 'poems', poemId);
+  const critiqueRef = doc(db, 'poems', poemId, 'critiques', critiqueId);
+  const batch = writeBatch(db);
+  batch.delete(critiqueRef);
+  batch.update(poemRef, {
+    critiqueCount: increment(-1),
+    updatedAt: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `poems/${poemId}/critiques/${critiqueId}`);
+  }
+}
+
+export async function loadOrCreateUserProfile(user: User): Promise<UserPreferenceProfile> {
+  const userRef = doc(db, 'users', user.uid);
+  try {
+    const snap = await getDoc(userRef);
+    if (snap.exists()) {
+      const data = snap.data();
+      return {
+        uid: user.uid,
+        displayName: String(data.displayName || user.displayName || 'साहित्यकार'),
+        preferredMoods: Array.isArray(data.preferredMoods) ? data.preferredMoods.map(String) : ['शांत', 'विरह'],
+        preferredForms: Array.isArray(data.preferredForms) ? (data.preferredForms as PoemForm[]) : ['ग़ज़ल', 'मुक्तछंद'],
+        savedPoemIds: Array.isArray(data.savedPoemIds) ? data.savedPoemIds.map(String) : [],
+      };
+    }
+
+    const initialProfile: UserPreferenceProfile = {
+      uid: user.uid,
+      displayName: (user.displayName || 'साहित्यकार').slice(0, 80),
+      preferredMoods: ['शांत', 'विरह'],
+      preferredForms: ['ग़ज़ल', 'मुक्तछंद'],
+      savedPoemIds: [],
+    };
+
+    await setDoc(userRef, {
+      ...initialProfile,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return initialProfile;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, `users/${user.uid}`);
+  }
+}
+
+export async function updateUserProfilePreferences(
+  uid: string,
+  updates: Partial<Pick<UserPreferenceProfile, 'displayName' | 'preferredMoods' | 'preferredForms' | 'savedPoemIds'>>
+): Promise<void> {
+  const userRef = doc(db, 'users', uid);
+  const cleanPayload: Record<string, unknown> = {
+    updatedAt: serverTimestamp(),
+  };
+  if (updates.displayName !== undefined) {
+    cleanPayload.displayName = updates.displayName.trim().slice(0, 80) || 'साहित्यकार';
+  }
+  if (updates.preferredMoods !== undefined) {
+    cleanPayload.preferredMoods = updates.preferredMoods.slice(0, 8);
+  }
+  if (updates.preferredForms !== undefined) {
+    cleanPayload.preferredForms = updates.preferredForms.slice(0, 6);
+  }
+  if (updates.savedPoemIds !== undefined) {
+    cleanPayload.savedPoemIds = updates.savedPoemIds.slice(0, 100);
+  }
+
+  try {
+    await updateDoc(userRef, cleanPayload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `users/${uid}`);
+  }
+}
+
+// --- Server AI Endpoints ---
+export async function analyzePoemWithAI(poem: Poem): Promise<PoeticAnalysis> {
+  const res = await fetch('/api/poems/analyze', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: poem.title,
+      poetName: poem.poetName,
+      form: poem.form,
+      language: poem.language,
+      lines: poem.lines,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'काव्य विश्लेषण उपलब्ध नहीं हो सका।');
+  }
+  return data as PoeticAnalysis;
+}
+
+export interface ComposedSceneryResult {
+  sceneryCaption: string;
+  sceneryMood: string;
+  sceneryUrl: string;
+  scenerySvg: string;
+}
+
+export async function composePoemScenery(params: {
+  title: string;
+  form: PoemForm;
+  moods: string[];
+  lines: string[];
+  customDirection: string;
+}): Promise<ComposedSceneryResult> {
+  const res = await fetch('/api/scenery/compose', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'दृश्य तैयार करने में त्रुटि हुई।');
+  }
+  return data as ComposedSceneryResult;
+}
+
+export async function fetchPersonalizedMatches(
+  preferredMoods: string[],
+  preferredForms: PoemForm[],
+  poems: Poem[]
+): Promise<CuratedRecommendation[]> {
+  const res = await fetch('/api/poems/match', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      preferredMoods,
+      preferredForms,
+      poems: poems.map((p) => ({
+        id: p.id,
+        title: p.title,
+        poetName: p.poetName,
+        form: p.form,
+        moods: p.moods,
+      })),
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'अनुशंसा सूची सँवारने में त्रुटि हुई।');
+  }
+  return Array.isArray(data.recommendations) ? data.recommendations : [];
+}
