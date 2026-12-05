@@ -90,3 +90,49 @@ export const ALL_FORMS: PoemForm[] = ['ग़ज़ल', 'नज़्म', 'द
 export const ALL_ERAS: PoemEra[] = ['शास्त्रीय', 'समकालीन'];
 export const ALL_LANGUAGES: PoemLanguage[] = ['हिंदी', 'उर्दू', 'हिंदुस्तानी'];
 export const CRITIQUE_ASPECTS: CritiqueAspect[] = ['भाव', 'छंद-लय', 'बिंब', 'शब्द-चयन', 'विमर्श'];
+
+export type StoryGenre = 'प्रेम कथा' | 'जीवन दर्शन' | 'संस्मरण' | 'लोक कथा';
+export type StoryStatus = 'पूर्ण कथा' | 'क्रमशः (जारी है…)';
+
+export interface StoryScene {
+  sceneNumber: number;
+  sceneTitle: string;
+  sceneSetting: string;
+  sceneImageUrl: string;
+  sceneSvg?: string;
+  narrative: string;
+}
+
+export interface HindiStory {
+  id: string;
+  title: string;
+  authorName: string;
+  genre: StoryGenre;
+  moods: string[];
+  summary: string;
+  coverImageUrl: string;
+  statusText: StoryStatus;
+  scenes: StoryScene[];
+  authorUid: string;
+  isPublic: boolean;
+  createdAtMs?: number;
+  isCanonical?: boolean;
+}
+
+export interface StoryNote {
+  id: string;
+  storyId: string;
+  sceneIndex: number;
+  authorUid: string;
+  authorName: string;
+  body: string;
+  createdAtMs?: number;
+}
+
+export const ALL_STORY_GENRES: StoryGenre[] = [
+  'प्रेम कथा',
+  'जीवन दर्शन',
+  'संस्मरण',
+  'लोक कथा',
+];
+

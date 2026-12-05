@@ -78,6 +78,47 @@ service cloud.firestore {
       && data.updatedAt is timestamp;
     }
 
+    function isValidStory(data) {
+      return data.keys().hasAll([
+        'title', 'authorName', 'genre', 'statusText', 'summary',
+        'coverImageUrl', 'moods', 'scenes', 'authorUid', 'isPublic',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'title', 'authorName', 'genre', 'statusText', 'summary',
+        'coverImageUrl', 'moods', 'scenes', 'authorUid', 'isPublic',
+        'createdAt', 'updatedAt'
+      ])
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100
+      && data.genre is string && data.genre in ['प्रेम कथा', 'जीवन दर्शन', 'संस्मरण', 'लोक कथा']
+      && data.statusText is string && data.statusText in ['पूर्ण कथा', 'क्रमशः (जारी है…)']
+      && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 500
+      && data.coverImageUrl is string && data.coverImageUrl.size() <= 500
+      && data.moods is list && data.moods.size() >= 1 && data.moods.size() <= 4 && data.moods[0] is string
+      && data.scenes is list && data.scenes.size() >= 1 && data.scenes.size() <= 10 && data.scenes[0] is map
+      && data.authorUid is string && isValidId(data.authorUid)
+      && data.isPublic is bool && data.isPublic == true
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidStoryNote(data, storyId) {
+      return data.keys().hasAll([
+        'storyId', 'sceneIndex', 'authorUid', 'authorName', 'body', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'storyId', 'sceneIndex', 'authorUid', 'authorName', 'body', 'createdAt', 'updatedAt'
+      ])
+      && data.storyId is string && data.storyId == storyId
+      && data.sceneIndex is int && data.sceneIndex >= -1 && data.sceneIndex < 10
+      && data.authorUid is string && isValidId(data.authorUid)
+      && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+      && data.body is string && data.body.size() >= 2 && data.body.size() <= 800
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll([
         'uid', 'displayName', 'preferredMoods', 'preferredForms',
@@ -121,7 +162,6 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          // Action 1: Author edits poem content or scenery
           (
             existing().authorUid == request.auth.uid
             && incoming().diff(existing()).affectedKeys().hasOnly([
@@ -129,7 +169,6 @@ service cloud.firestore {
             ])
           )
           ||
-          // Action 2: Authenticated reader increments/decrements critiqueCount atomically
           (
             incoming().diff(existing()).affectedKeys().hasOnly(['critiqueCount', 'updatedAt'])
             && (
@@ -144,7 +183,6 @@ service cloud.firestore {
         && isValidId(poemId)
         && existing().authorUid == request.auth.uid;
 
-      // --- Real-Time Verse Critiques Subcollection ---
       match /critiques/{critiqueId} {
         allow get: if isValidId(poemId)
           && isValidId(critiqueId)
@@ -180,6 +218,63 @@ service cloud.firestore {
           && isVerified()
           && isValidId(poemId)
           && isValidId(critiqueId)
+          && existing().authorUid == request.auth.uid;
+      }
+    }
+
+    // --- Illustrated Hindi Stories Collection ---
+    match /stories/{storyId} {
+      allow get: if isValidId(storyId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidId(storyId)
+        && isValidStory(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isVerified()
+        && isValidId(storyId)
+        && isValidStory(incoming())
+        && existing().authorUid == request.auth.uid
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'summary', 'statusText', 'scenes', 'moods', 'coverImageUrl', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn()
+        && isVerified()
+        && isValidId(storyId)
+        && existing().authorUid == request.auth.uid;
+
+      match /notes/{noteId} {
+        allow get: if isValidId(storyId)
+          && isValidId(noteId)
+          && existing().storyId == storyId
+          && exists(/databases/$(database)/documents/stories/$(storyId));
+
+        allow list: if isValidId(storyId)
+          && existing().storyId == storyId;
+
+        allow create: if isSignedIn()
+          && isVerified()
+          && isValidId(storyId)
+          && isValidId(noteId)
+          && isValidStoryNote(incoming(), storyId)
+          && incoming().authorUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/stories/$(storyId));
+
+        allow delete: if isSignedIn()
+          && isVerified()
+          && isValidId(storyId)
+          && isValidId(noteId)
           && existing().authorUid == request.auth.uid;
       }
     }

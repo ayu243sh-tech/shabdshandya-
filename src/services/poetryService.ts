@@ -28,6 +28,11 @@ import {
   PoemLanguage,
   PoeticAnalysis,
   UserPreferenceProfile,
+  HindiStory,
+  StoryGenre,
+  StoryNote,
+  StoryScene,
+  StoryStatus,
 } from '../types/poetry';
 
 function toMillis(ts: unknown): number {
@@ -394,3 +399,198 @@ export async function fetchPersonalizedMatches(
   }
   return Array.isArray(data.recommendations) ? data.recommendations : [];
 }
+
+// --- Illustrated Hindi Stories (Firestore) ---
+export async function fetchPublicStories(): Promise<HindiStory[]> {
+  const path = 'stories';
+  try {
+    const q = query(
+      collection(db, path),
+      where('isPublic', '==', true),
+      orderBy('createdAt', 'desc'),
+      limit(30)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      const rawScenes = Array.isArray(data.scenes) ? data.scenes : [];
+      const scenes: StoryScene[] = rawScenes.map((s: Record<string, unknown>, idx: number) => ({
+        sceneNumber: typeof s.sceneNumber === 'number' ? s.sceneNumber : idx + 1,
+        sceneTitle: String(s.sceneTitle || `दृश्य ${idx + 1}`),
+        sceneSetting: String(s.sceneSetting || ''),
+        sceneImageUrl: String(s.sceneImageUrl || ''),
+        sceneSvg: typeof s.sceneSvg === 'string' ? s.sceneSvg : undefined,
+        narrative: String(s.narrative || ''),
+      }));
+
+      return {
+        id: d.id,
+        title: String(data.title || ''),
+        authorName: String(data.authorName || ''),
+        genre: (data.genre || 'प्रेम कथा') as StoryGenre,
+        moods: Array.isArray(data.moods) ? data.moods.map(String) : ['शांत'],
+        summary: String(data.summary || ''),
+        coverImageUrl: String(data.coverImageUrl || scenes[0]?.sceneImageUrl || ''),
+        statusText: (data.statusText || 'पूर्ण कथा') as StoryStatus,
+        scenes,
+        authorUid: String(data.authorUid || ''),
+        isPublic: Boolean(data.isPublic),
+        createdAtMs: toMillis(data.createdAt),
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function ensureCuratedStoryExists(story: HindiStory, uid: string): Promise<void> {
+  const storyRef = doc(db, 'stories', story.id);
+  try {
+    const snap = await getDoc(storyRef);
+    if (snap.exists()) return;
+
+    await setDoc(storyRef, {
+      title: story.title.slice(0, 140),
+      authorName: story.authorName.slice(0, 100),
+      genre: story.genre,
+      statusText: story.statusText,
+      summary: story.summary.slice(0, 500),
+      coverImageUrl: story.coverImageUrl.slice(0, 500),
+      moods: story.moods.slice(0, 4),
+      scenes: story.scenes.slice(0, 10).map((s) => ({
+        sceneNumber: s.sceneNumber,
+        sceneTitle: s.sceneTitle.slice(0, 140),
+        sceneSetting: s.sceneSetting.slice(0, 180),
+        sceneImageUrl: s.sceneImageUrl.slice(0, 500),
+        narrative: s.narrative.slice(0, 3000),
+      })),
+      authorUid: uid,
+      isPublic: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `stories/${story.id}`);
+  }
+}
+
+export interface PublishStoryInput {
+  title: string;
+  authorName: string;
+  genre: StoryGenre;
+  statusText: StoryStatus;
+  summary: string;
+  moods: string[];
+  scenes: StoryScene[];
+}
+
+export async function publishNewStory(input: PublishStoryInput, uid: string): Promise<string> {
+  const newRef = doc(collection(db, 'stories'));
+  const cleanScenes = input.scenes.slice(0, 10).map((s, idx) => {
+    const base: Record<string, unknown> = {
+      sceneNumber: idx + 1,
+      sceneTitle: s.sceneTitle.trim().slice(0, 140) || `दृश्य ${idx + 1}`,
+      sceneSetting: s.sceneSetting.trim().slice(0, 180),
+      sceneImageUrl: s.sceneImageUrl.slice(0, 500),
+      narrative: s.narrative.trim().slice(0, 3000),
+    };
+    if (s.sceneSvg && s.sceneSvg.length <= 12000) {
+      base.sceneSvg = s.sceneSvg;
+    }
+    return base;
+  });
+
+  const coverUrl = cleanScenes[0]?.sceneImageUrl ? String(cleanScenes[0].sceneImageUrl) : '';
+
+  try {
+    await setDoc(newRef, {
+      title: input.title.trim().slice(0, 140),
+      authorName: input.authorName.trim().slice(0, 100),
+      genre: input.genre,
+      statusText: input.statusText,
+      summary: input.summary.trim().slice(0, 500),
+      coverImageUrl: coverUrl,
+      moods: input.moods.slice(0, 4),
+      scenes: cleanScenes,
+      authorUid: uid,
+      isPublic: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return newRef.id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `stories/${newRef.id}`);
+  }
+}
+
+export function subscribeToStoryNotes(
+  storyId: string,
+  onData: (notes: StoryNote[]) => void,
+  onPermissionError?: (err: Error) => void
+): () => void {
+  const path = `stories/${storyId}/notes`;
+  const q = query(
+    collection(db, 'stories', storyId, 'notes'),
+    where('storyId', '==', storyId),
+    orderBy('createdAt', 'asc'),
+    limit(80)
+  );
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const notes: StoryNote[] = snapshot.docs.map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          storyId: String(data.storyId || storyId),
+          sceneIndex: typeof data.sceneIndex === 'number' ? data.sceneIndex : -1,
+          authorUid: String(data.authorUid || ''),
+          authorName: String(data.authorName || 'पाठक'),
+          body: String(data.body || ''),
+          createdAtMs: toMillis(data.createdAt),
+        };
+      });
+      onData(notes);
+    },
+    (error) => {
+      if (error instanceof Error && error.message.toLowerCase().includes('permission')) {
+        if (onPermissionError) onPermissionError(error);
+        return;
+      }
+      handleFirestoreError(error, OperationType.LIST, path);
+    }
+  );
+}
+
+export async function addStoryNote(
+  story: HindiStory,
+  sceneIndex: number,
+  body: string,
+  user: User
+): Promise<void> {
+  await ensureCuratedStoryExists(story, user.uid);
+  const noteRef = doc(collection(db, 'stories', story.id, 'notes'));
+  try {
+    await setDoc(noteRef, {
+      storyId: story.id,
+      sceneIndex,
+      authorUid: user.uid,
+      authorName: (user.displayName || 'पाठक').trim().slice(0, 80),
+      body: body.trim().slice(0, 800),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `stories/${story.id}/notes/${noteRef.id}`);
+  }
+}
+
+export async function deleteStoryNote(storyId: string, noteId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'stories', storyId, 'notes', noteId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `stories/${storyId}/notes/${noteId}`);
+  }
+}
+

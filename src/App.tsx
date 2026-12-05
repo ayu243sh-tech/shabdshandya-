@@ -3,10 +3,12 @@ import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/aut
 import { Search, ArrowRight, Bookmark, BookmarkCheck } from 'lucide-react';
 import { auth, googleProvider } from './lib/firebase';
 import { CURATED_POEMS } from './data/curatedPoems';
+import { CURATED_STORIES } from './data/curatedStories';
 import {
   ALL_ERAS,
   ALL_FORMS,
   ALL_MOODS,
+  HindiStory,
   Poem,
   PoemEra,
   PoemForm,
@@ -15,6 +17,7 @@ import {
 import {
   deletePoemById,
   fetchPublicPoems,
+  fetchPublicStories,
   loadOrCreateUserProfile,
   updateUserProfilePreferences,
 } from './services/poetryService';
@@ -24,8 +27,19 @@ import { PoemReaderView } from './components/PoemReaderView';
 import { ComposePoemView } from './components/ComposePoemView';
 import { ReadingListView } from './components/ReadingListView';
 import { ProfileView } from './components/ProfileView';
+import { StoriesSectionView } from './components/StoriesSectionView';
+import { StoryReaderView } from './components/StoryReaderView';
+import { ComposeStoryView } from './components/ComposeStoryView';
 
-type AppView = 'discover' | 'reader' | 'readingList' | 'compose' | 'profile';
+type AppView =
+  | 'discover'
+  | 'reader'
+  | 'stories'
+  | 'storyReader'
+  | 'composeStory'
+  | 'readingList'
+  | 'compose'
+  | 'profile';
 
 export default function App() {
   const [view, setView] = useState<AppView>('discover');
@@ -38,9 +52,11 @@ export default function App() {
   const [guestForms, setGuestForms] = useState<PoemForm[]>(['ग़ज़ल', 'मुक्तछंद']);
   const [guestSavedIds, setGuestSavedIds] = useState<string[]>([]);
 
-  // Poems state
+  // Poems & Stories state
   const [firestorePoems, setFirestorePoems] = useState<Poem[]>([]);
   const [selectedPoemId, setSelectedPoemId] = useState<string>(CURATED_POEMS[0].id);
+  const [firestoreStories, setFirestoreStories] = useState<HindiStory[]>([]);
+  const [selectedStoryId, setSelectedStoryId] = useState<string>(CURATED_STORIES[0].id);
   const [loadingPoems, setLoadingPoems] = useState<boolean>(false);
   const [authMessage, setAuthMessage] = useState<string>('');
 
@@ -73,14 +89,16 @@ export default function App() {
       });
   }, [authReady, user]);
 
-  // Load public poems from Firestore
+  // Load public poems & stories from Firestore
   const refreshPoems = async () => {
     setLoadingPoems(true);
     try {
-      const remote = await fetchPublicPoems();
-      setFirestorePoems(remote);
-    } catch {
-      // Canonical curated poems remain immediately readable even if Firestore list is empty/offline
+      const [remotePoems, remoteStories] = await Promise.all([
+        fetchPublicPoems().catch(() => [] as Poem[]),
+        fetchPublicStories().catch(() => [] as HindiStory[]),
+      ]);
+      setFirestorePoems(remotePoems);
+      setFirestoreStories(remoteStories);
     } finally {
       setLoadingPoems(false);
     }
@@ -110,9 +128,28 @@ export default function App() {
     return Array.from(byId.values());
   }, [firestorePoems]);
 
+  // Merge curated stories with Firestore stories
+  const allStories = useMemo(() => {
+    const byId = new Map<string, HindiStory>();
+    for (const s of CURATED_STORIES) {
+      byId.set(s.id, s);
+    }
+    for (const remote of firestoreStories) {
+      if (!byId.has(remote.id)) {
+        byId.set(remote.id, remote);
+      }
+    }
+    return Array.from(byId.values());
+  }, [firestoreStories]);
+
   const activePoem = useMemo(
     () => allPoems.find((p) => p.id === selectedPoemId) || allPoems[0],
     [allPoems, selectedPoemId]
+  );
+
+  const activeStory = useMemo(
+    () => allStories.find((s) => s.id === selectedStoryId) || allStories[0],
+    [allStories, selectedStoryId]
   );
 
   const activeMoods = profile?.preferredMoods ?? guestMoods;
@@ -218,7 +255,7 @@ export default function App() {
             <CalligraphyLogo size="sm" />
           </button>
 
-          {/* Zone 2: 4 Single-line Navigation Links */}
+          {/* Zone 2: 5 Single-line Navigation Links */}
           <nav
             aria-label="मुख्य नेविगेशन"
             className="hidden md:flex items-center gap-7 text-sm font-ui-hi font-medium text-[#57534E]"
@@ -233,6 +270,17 @@ export default function App() {
               }`}
             >
               काव्य संग्रह
+            </button>
+            <button
+              type="button"
+              onClick={() => setView('stories')}
+              className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#1C1917] ${
+                view === 'stories' || view === 'storyReader' || view === 'composeStory'
+                  ? 'text-[#1C1917] border-b border-[#9A3412]'
+                  : ''
+              }`}
+            >
+              कहानियाँ
             </button>
             <button
               type="button"
@@ -296,6 +344,17 @@ export default function App() {
             className={view === 'discover' || view === 'reader' ? 'text-[#9A3412] font-semibold' : ''}
           >
             संग्रह
+          </button>
+          <button
+            type="button"
+            onClick={() => setView('stories')}
+            className={
+              view === 'stories' || view === 'storyReader' || view === 'composeStory'
+                ? 'text-[#9A3412] font-semibold'
+                : ''
+            }
+          >
+            कहानियाँ
           </button>
           <button
             type="button"
@@ -602,6 +661,44 @@ export default function App() {
           />
         )}
 
+        {view === 'stories' && (
+          <StoriesSectionView
+            stories={allStories}
+            onOpenStory={(story) => {
+              setSelectedStoryId(story.id);
+              setView('storyReader');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onStartComposeStory={() => {
+              setView('composeStory');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        )}
+
+        {view === 'storyReader' && activeStory && (
+          <StoryReaderView
+            story={activeStory}
+            user={user}
+            onBack={() => setView('stories')}
+            onSignIn={() => void handleSignIn()}
+          />
+        )}
+
+        {view === 'composeStory' && (
+          <ComposeStoryView
+            user={user}
+            onSignIn={() => void handleSignIn()}
+            onBack={() => setView('stories')}
+            onPublished={(newStory) => {
+              setFirestoreStories((prev) => [newStory, ...prev]);
+              setSelectedStoryId(newStory.id);
+              setView('storyReader');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        )}
+
         {view === 'readingList' && (
           <ReadingListView
             poems={allPoems}
@@ -640,10 +737,13 @@ export default function App() {
       {view !== 'reader' && (
         <footer className="border-t border-[#DDD3C2] bg-[#F5EFE4] mt-16">
           <div className="max-w-[1320px] mx-auto px-4 sm:px-8 py-8 flex flex-wrap items-center justify-between gap-4 text-xs font-ui-hi text-[#78716C]">
-            <span>शब्दसंध्या — हिंदी एवं उर्दू काव्य, दृश्य और सजीव विमर्श</span>
+            <span>शब्दसंध्या — हिंदी एवं उर्दू काव्य, कथाएँ और सजीव विमर्श</span>
             <div className="flex items-center gap-6">
               <button type="button" onClick={() => setView('discover')} className="hover:text-[#1C1917]">
                 काव्य संग्रह
+              </button>
+              <button type="button" onClick={() => setView('stories')} className="hover:text-[#1C1917]">
+                कहानियाँ
               </button>
               <button type="button" onClick={() => setView('readingList')} className="hover:text-[#1C1917]">
                 पठन सूची

@@ -5,103 +5,27 @@
       "description": "A classic or contemporary Hindi/Urdu poem with matched scenery metadata.",
       "type": "object",
       "properties": {
-        "title": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 140,
-          "description": "Poem title in Devanagari"
-        },
-        "poetName": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 100,
-          "description": "Poet or pen name"
-        },
-        "era": {
-          "type": "string",
-          "enum": ["शास्त्रीय", "समकालीन"],
-          "description": "Classic or contemporary era"
-        },
-        "form": {
-          "type": "string",
-          "enum": ["ग़ज़ल", "नज़्म", "दोहा", "मुक्तछंद", "गीत"],
-          "description": "Poetic form"
-        },
-        "language": {
-          "type": "string",
-          "enum": ["हिंदी", "उर्दू", "हिंदुस्तानी"],
-          "description": "Poetic linguistic tradition"
-        },
-        "moods": {
-          "type": "array",
-          "description": "Up to 4 poetic moods / rasas"
-        },
-        "lines": {
-          "type": "array",
-          "description": "Array of verse lines (1 to 60)"
-        },
-        "sceneryUrl": {
-          "type": "string",
-          "maxLength": 500,
-          "description": "Static or server-served URL for matching scenery artwork"
-        },
-        "sceneryCaption": {
-          "type": "string",
-          "maxLength": 300,
-          "description": "Atmospheric description of the poem's matching scenery"
-        },
-        "sceneryMood": {
-          "type": "string",
-          "maxLength": 60,
-          "description": "Ambient scene theme key"
-        },
-        "scenerySvg": {
-          "type": "string",
-          "maxLength": 12000,
-          "description": "Optional compact AI-composed atmospheric SVG scenery markup"
-        },
-        "authorUid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "UID of the user who published or synced the poem"
-        },
-        "isPublic": {
-          "type": "boolean",
-          "description": "Public visibility flag for collection listing"
-        },
-        "critiqueCount": {
-          "type": "integer",
-          "description": "Total number of verse critiques"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server creation timestamp"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server update timestamp"
-        }
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "poetName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "era": { "type": "string", "enum": ["शास्त्रीय", "समकालीन"] },
+        "form": { "type": "string", "enum": ["ग़ज़ल", "नज़्म", "दोहा", "मुक्तछंद", "गीत"] },
+        "language": { "type": "string", "enum": ["हिंदी", "उर्दू", "हिंदुस्तानी"] },
+        "moods": { "type": "array" },
+        "lines": { "type": "array" },
+        "sceneryUrl": { "type": "string", "maxLength": 500 },
+        "sceneryCaption": { "type": "string", "maxLength": 300 },
+        "sceneryMood": { "type": "string", "maxLength": 60 },
+        "scenerySvg": { "type": "string", "maxLength": 12000 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "isPublic": { "type": "boolean" },
+        "critiqueCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
-        "title",
-        "poetName",
-        "era",
-        "form",
-        "language",
-        "moods",
-        "lines",
-        "sceneryUrl",
-        "sceneryCaption",
-        "sceneryMood",
-        "authorUid",
-        "isPublic",
-        "critiqueCount",
-        "createdAt",
-        "updatedAt"
+        "title", "poetName", "era", "form", "language", "moods", "lines",
+        "sceneryUrl", "sceneryCaption", "sceneryMood", "authorUid",
+        "isPublic", "critiqueCount", "createdAt", "updatedAt"
       ]
     },
     "Critique": {
@@ -109,107 +33,67 @@
       "description": "A real-time verse-level or poem-level critique and discussion entry.",
       "type": "object",
       "properties": {
-        "poemId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "lineIndex": {
-          "type": "integer",
-          "description": "-1 for overall poem or 0-based index of the critiqued verse line"
-        },
-        "lineExcerpt": {
-          "type": "string",
-          "maxLength": 240
-        },
-        "authorUid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "authorName": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80
-        },
-        "aspect": {
-          "type": "string",
-          "enum": ["भाव", "छंद-लय", "बिंब", "शब्द-चयन", "विमर्श"]
-        },
-        "body": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 1000
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "poemId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lineIndex": { "type": "integer" },
+        "lineExcerpt": { "type": "string", "maxLength": 240 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "aspect": { "type": "string", "enum": ["भाव", "छंद-लय", "बिंब", "शब्द-चयन", "विमर्श"] },
+        "body": { "type": "string", "minLength": 2, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "poemId",
-        "lineIndex",
-        "lineExcerpt",
-        "authorUid",
-        "authorName",
-        "aspect",
-        "body",
-        "createdAt",
-        "updatedAt"
-      ]
+      "required": ["poemId", "lineIndex", "lineExcerpt", "authorUid", "authorName", "aspect", "body", "createdAt", "updatedAt"]
+    },
+    "HindiStory": {
+      "title": "HindiStory",
+      "description": "An illustrated multi-scene Hindi story with scene depictions per chapter.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "genre": { "type": "string", "enum": ["प्रेम कथा", "जीवन दर्शन", "संस्मरण", "लोक कथा"] },
+        "statusText": { "type": "string", "enum": ["पूर्ण कथा", "क्रमशः (जारी है…)"] },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "coverImageUrl": { "type": "string", "maxLength": 500 },
+        "moods": { "type": "array" },
+        "scenes": { "type": "array" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "authorName", "genre", "statusText", "summary", "coverImageUrl", "moods", "scenes", "authorUid", "isPublic", "createdAt", "updatedAt"]
+    },
+    "StoryNote": {
+      "title": "StoryNote",
+      "description": "Reader thought or scene commentary on a Hindi story.",
+      "type": "object",
+      "properties": {
+        "storyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sceneIndex": { "type": "integer" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "body": { "type": "string", "minLength": 2, "maxLength": 800 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storyId", "sceneIndex", "authorUid", "authorName", "body", "createdAt", "updatedAt"]
     },
     "UserPreferenceProfile": {
       "title": "UserPreferenceProfile",
-      "description": "User's personalized mood/style preferences and saved reading list (no PII).",
+      "description": "User's private mood/style preferences and saved reading list (no PII).",
       "type": "object",
       "properties": {
-        "uid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "displayName": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80
-        },
-        "preferredMoods": {
-          "type": "array",
-          "description": "Up to 8 preferred poetic moods"
-        },
-        "preferredForms": {
-          "type": "array",
-          "description": "Up to 6 preferred poetic forms"
-        },
-        "savedPoemIds": {
-          "type": "array",
-          "description": "Up to 100 saved poem IDs in personal reading list"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "preferredMoods": { "type": "array" },
+        "preferredForms": { "type": "array" },
+        "savedPoemIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "uid",
-        "displayName",
-        "preferredMoods",
-        "preferredForms",
-        "savedPoemIds",
-        "createdAt",
-        "updatedAt"
-      ]
+      "required": ["uid", "displayName", "preferredMoods", "preferredForms", "savedPoemIds", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -220,6 +104,14 @@
     "/poems/{poemId}/critiques/{critiqueId}": {
       "schema": { "$ref": "#/entities/Critique" },
       "description": "Real-time verse-level critiques and discussions under a poem"
+    },
+    "/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/HindiStory" },
+      "description": "Illustrated multi-scene Hindi stories"
+    },
+    "/stories/{storyId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/StoryNote" },
+      "description": "Reader reflections on story scenes"
     },
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserPreferenceProfile" },
