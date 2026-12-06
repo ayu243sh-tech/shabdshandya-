@@ -15,7 +15,7 @@
         "sceneryUrl": { "type": "string", "maxLength": 500 },
         "sceneryCaption": { "type": "string", "maxLength": 300 },
         "sceneryMood": { "type": "string", "maxLength": 60 },
-        "scenerySvg": { "type": "string", "maxLength": 12000 },
+        "scenerySvg": { "type": "string", "maxLength": 30000 },
         "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "isPublic": { "type": "boolean" },
         "critiqueCount": { "type": "integer" },

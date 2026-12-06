@@ -12,6 +12,8 @@ import {
   Trash2,
   Send,
   RefreshCw,
+  Wand2,
+  Loader2,
 } from 'lucide-react';
 import {
   CRITIQUE_ASPECTS,
@@ -19,10 +21,12 @@ import {
   CritiqueAspect,
   Poem,
   PoeticAnalysis,
+  SceneryOption,
 } from '../types/poetry';
 import {
   addVerseCritique,
   analyzePoemWithAI,
+  composePoemScenery,
   deleteVerseCritique,
   subscribeToCritiques,
 } from '../services/poetryService';
@@ -51,7 +55,6 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
   const [selectedLineIndex, setSelectedLineIndex] = useState<number>(-1);
   const [activeTab, setActiveTab] = useState<StudioTab>('critique');
   const [immersionMode, setImmersionMode] = useState<boolean>(false);
-  const [preferSvgScenery, setPreferSvgScenery] = useState<boolean>(Boolean(poem.scenerySvg));
 
   // Real-time critiques state
   const [critiques, setCritiques] = useState<Critique[]>([]);
@@ -66,8 +69,18 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
   const [loadingAnalysis, setLoadingAnalysis] = useState<boolean>(false);
   const [analysisError, setAnalysisError] = useState<string>('');
 
-  // Live WebSocket presence
-  const presenceUserId = user?.uid || 'guest-reader';
+  // Live reader AI 4-option painterly scenery exploration
+  const [activeSceneUrl, setActiveSceneUrl] = useState<string>(poem.sceneryUrl);
+  const [activeSceneCaption, setActiveSceneCaption] = useState<string>(poem.sceneryCaption);
+  const [aiSceneOptions, setAiSceneOptions] = useState<SceneryOption[]>([]);
+  const [composingLiveScenery, setComposingLiveScenery] = useState<boolean>(false);
+  const [liveSceneryError, setLiveSceneryError] = useState<string>('');
+
+  // Live WebSocket presence (unique per browser session for guests)
+  const [guestSessionId] = useState<string>(
+    () => `guest-${Math.random().toString(36).slice(2, 10)}`
+  );
+  const presenceUserId = user?.uid || guestSessionId;
   const presenceName = user?.displayName || 'पाठक';
   const { readers, sendFocus, sendTyping } = usePoemRoomPresence(
     poem.id,
@@ -79,7 +92,10 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
     setAnalysis(poem.defaultAnalysis ?? null);
     setAnalysisError('');
     setSelectedLineIndex(-1);
-    setPreferSvgScenery(Boolean(poem.scenerySvg));
+    setActiveSceneUrl(poem.sceneryUrl);
+    setActiveSceneCaption(poem.sceneryCaption);
+    setAiSceneOptions([]);
+    setLiveSceneryError('');
   }, [poem]);
 
   useEffect(() => {
@@ -112,6 +128,29 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
       setAnalysisError(err instanceof Error ? err.message : 'विश्लेषण उपलब्ध नहीं हो सका।');
     } finally {
       setLoadingAnalysis(false);
+    }
+  };
+
+  const handleExploreVerseScenes = async () => {
+    setComposingLiveScenery(true);
+    setLiveSceneryError('');
+    try {
+      const result = await composePoemScenery({
+        title: poem.title,
+        form: poem.form,
+        moods: poem.moods,
+        lines: poem.lines,
+      });
+      const options = Array.isArray(result.options) ? result.options.slice(0, 4) : [];
+      setAiSceneOptions(options);
+      if (options[0]) {
+        setActiveSceneUrl(options[0].sceneryUrl);
+        setActiveSceneCaption(options[0].sceneryCaption);
+      }
+    } catch (err) {
+      setLiveSceneryError(err instanceof Error ? err.message : 'वैकल्पिक दृश्य उपलब्ध नहीं हो सके।');
+    } finally {
+      setComposingLiveScenery(false);
     }
   };
 
@@ -174,12 +213,10 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
       {/* Immersive Matching Scenery Layer */}
       <div className="fixed inset-0 top-[68px] z-0 pointer-events-none">
         <SceneryStage
-          sceneryUrl={poem.sceneryUrl}
-          scenerySvg={poem.scenerySvg}
-          sceneryCaption={poem.sceneryCaption}
+          sceneryUrl={activeSceneUrl}
+          sceneryCaption={activeSceneCaption}
           title={poem.title}
           variant="immersive"
-          preferSvg={preferSvgScenery}
           className="w-full h-full"
         />
       </div>
@@ -311,7 +348,7 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
             <footer className="mt-8 pt-5 border-t border-[#DDD3C2] flex flex-wrap items-center justify-between gap-4 text-xs font-ui-hi text-[#78716C]">
               <span>किसी भी पंक्ति पर क्लिक कर उस पर सजीव समीक्षा लिखें या पढ़ें</span>
               <span className="italic font-prose-hi text-sm text-[#57534E]">
-                दृश्य: {poem.sceneryCaption}
+                दृश्य: {activeSceneCaption}
               </span>
             </footer>
           </article>
@@ -640,53 +677,99 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
                 </div>
               )}
 
-              {/* Tab 3: Scenery Story */}
+              {/* Tab 3: Scenery Story & 4 AI Painterly Verse Interpretations */}
               {activeTab === 'scenery' && (
-                <div className="flex-1 overflow-y-auto space-y-4">
+                <div className="flex-1 overflow-y-auto space-y-4 pr-1">
                   <div className="aspect-video w-full rounded-xl overflow-hidden border border-[#DDD3C2]">
                     <SceneryStage
-                      sceneryUrl={poem.sceneryUrl}
-                      scenerySvg={poem.scenerySvg}
-                      sceneryCaption={poem.sceneryCaption}
+                      sceneryUrl={activeSceneUrl}
+                      sceneryCaption={activeSceneCaption}
                       title={poem.title}
                       variant="preview"
-                      preferSvg={preferSvgScenery}
                       className="w-full h-full"
                     />
                   </div>
 
-                  {poem.scenerySvg && poem.sceneryUrl && (
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setPreferSvgScenery(true)}
-                        className={`px-3 py-1.5 text-xs font-ui-hi rounded-md transition-colors ${
-                          preferSvgScenery
-                            ? 'bg-[#9A3412] text-[#FBF7F0]'
-                            : 'bg-[#EFE6D6] text-[#57534E]'
-                        }`}
-                      >
-                        AI रचित स्याही-दृश्य
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPreferSvgScenery(false)}
-                        className={`px-3 py-1.5 text-xs font-ui-hi rounded-md transition-colors ${
-                          !preferSvgScenery
-                            ? 'bg-[#9A3412] text-[#FBF7F0]'
-                            : 'bg-[#EFE6D6] text-[#57534E]'
-                        }`}
-                      >
-                        जल-रंग चित्र
-                      </button>
-                    </div>
+                  <p className="font-prose-hi text-base text-[#1C1917] leading-relaxed">
+                    {activeSceneCaption}
+                  </p>
+
+                  {activeSceneUrl !== poem.sceneryUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveSceneUrl(poem.sceneryUrl);
+                        setActiveSceneCaption(poem.sceneryCaption);
+                      }}
+                      className="text-xs font-ui-hi text-[#9A3412] hover:underline"
+                    >
+                      मूल चयनित दृश्य पर लौटें
+                    </button>
                   )}
 
-                  <p className="font-prose-hi text-base text-[#1C1917] leading-relaxed">
-                    {poem.sceneryCaption}
-                  </p>
+                  <div className="pt-3 border-t border-[#DDD3C2] space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-ui-hi text-[#57534E]">
+                        पंक्तियों के भाव के अनुसार ४ दृश्य व्याख्याएँ
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleExploreVerseScenes()}
+                        disabled={composingLiveScenery}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-ui-hi font-medium bg-[#1C1917] text-[#FBF7F0] rounded-lg hover:bg-[#9A3412] disabled:opacity-50 whitespace-nowrap transition-colors"
+                      >
+                        {composingLiveScenery ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Wand2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        )}
+                        <span>{composingLiveScenery ? 'विश्लेषण जारी…' : '४ AI दृश्य देखें'}</span>
+                      </button>
+                    </div>
+
+                    {liveSceneryError && (
+                      <p className="text-xs font-ui-hi text-[#9A3412]">{liveSceneryError}</p>
+                    )}
+
+                    {aiSceneOptions.length > 0 && (
+                      <div className="grid grid-cols-2 gap-2.5">
+                        {aiSceneOptions.map((option) => {
+                          const isCurrent = activeSceneUrl === option.sceneryUrl;
+                          return (
+                            <button
+                              key={option.key}
+                              type="button"
+                              onClick={() => {
+                                setActiveSceneUrl(option.sceneryUrl);
+                                setActiveSceneCaption(option.sceneryCaption);
+                              }}
+                              className={`text-left rounded-lg overflow-hidden border transition-all ${
+                                isCurrent
+                                  ? 'border-[#9A3412] ring-1 ring-[#9A3412] bg-[#EFE6D6]'
+                                  : 'border-[#DDD3C2] bg-[#F5EFE4] hover:border-[#9A3412]/60'
+                              }`}
+                            >
+                              <div className="aspect-video w-full overflow-hidden">
+                                <SceneryStage
+                                  sceneryUrl={option.sceneryUrl}
+                                  sceneryCaption={option.sceneryCaption}
+                                  title={option.title}
+                                  variant="card"
+                                  className="w-full h-full"
+                                />
+                              </div>
+                              <p className="p-2 text-[11px] font-ui-hi font-medium text-[#1C1917] line-clamp-1">
+                                {option.title}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
                   <p className="text-xs font-ui-hi text-[#78716C] leading-relaxed">
-                    प्रत्येक कविता के लिए चुना गया यह पृष्ठभूमि दृश्य उसकी पंक्तियों के समय, ऋतु और संवेदना को प्रतिबिंबित करता है। पूर्ण दृश्य का आनंद लेने के लिए ऊपर “निर्मल पठन” दबाएँ।
+                    पूर्ण दृश्य का आनंद लेने के लिए ऊपर “निर्मल पठन” दबाएँ।
                   </p>
                 </div>
               )}

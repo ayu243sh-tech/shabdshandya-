@@ -20,169 +20,167 @@ const ai = new GoogleGenAI({
   },
 });
 
-const PRESET_SCENERY_URLS: Record<string, string> = {
-  twilight: '/src/assets/images/scenery_twilight_ghat_1796484369291.jpg',
-  monsoon: '/src/assets/images/scenery_monsoon_courtyard_1796484368416.jpg',
-  candlelight: '/src/assets/images/scenery_candlelit_mushaira_1796484369254.jpg',
-  autumn: '/src/assets/images/scenery_autumn_chinar_1796484368517.jpg',
-  moonlight: '/src/assets/images/scenery_moonlit_mustard_1796484369039.jpg',
-  dawn: '/src/assets/images/scenery_himalayan_dawn_1796484369454.jpg',
-};
-
-function sanitizeHex(hex: string | undefined, fallback: string): string {
-  if (!hex) return fallback;
-  const cleaned = hex.trim();
-  return /^#[0-9a-fA-F]{6}$/.test(cleaned) ? cleaned : fallback;
+interface PainterlySceneMeta {
+  key: string;
+  url: string;
+  themeSummary: string;
+  defaultTitle: string;
+  defaultCaption: string;
 }
 
-interface SceneSpec {
-  sceneryCaption: string;
-  matchedPresetKey: 'twilight' | 'monsoon' | 'candlelight' | 'autumn' | 'moonlight' | 'dawn';
-  skyTop: string;
-  skyHorizon: string;
-  distantHill: string;
-  foregroundTone: string;
-  accentGlow: string;
-  celestial: 'moon' | 'dusk_sun' | 'mist_clouds' | 'stars';
-  landscape: 'river_ghat' | 'hills' | 'arches' | 'meadow' | 'trees';
-  motif: 'diyas' | 'rain' | 'petals' | 'leaves' | 'birds';
+const PAINTERLY_SCENES: PainterlySceneMeta[] = [
+  {
+    key: 'twilight',
+    url: '/src/assets/images/scenery_twilight_ghat_1796484369291.jpg',
+    themeSummary: 'Ganga stone ghat at twilight with floating earthen clay diyas, evening calm, reflection, devotion, passing time',
+    defaultTitle: 'गोधूलि घाट व तैरते दीप',
+    defaultCaption: 'संध्या की धुंध में डूबे पत्थर के घाट और शांत जल पर तैरते माटी के दीये।',
+  },
+  {
+    key: 'monsoon',
+    url: '/src/assets/images/scenery_monsoon_courtyard_1796484368416.jpg',
+    themeSummary: 'Monsoon rain in a traditional haveli courtyard, wet floor reflecting warm lantern light, longing, tears, virah, quiet ache',
+    defaultTitle: 'पावस आँगन व भीगती लालटेन',
+    defaultCaption: 'सावन की रिमझिम बूँदों में भीगता आँगन और गीले फ़र्श पर चमकती लालटेन की लौ।',
+  },
+  {
+    key: 'candlelight',
+    url: '/src/assets/images/scenery_candlelit_mushaira_1796484369254.jpg',
+    themeSummary: 'Candlelit arched balcony jharokha at dusk with brass lamp and jasmine petals, ghazal atmosphere, love, mushaira, memory',
+    defaultTitle: 'शमा-ए-महफ़िल व झरोखा',
+    defaultCaption: 'ढलती शाम के मेहराबदार झरोखे में टिमटिमाती पीतल की शमा और ख़ामोश बाग़।',
+  },
+  {
+    key: 'autumn',
+    url: '/src/assets/images/scenery_autumn_chinar_1796484368517.jpg',
+    themeSummary: 'Quiet forest trail covered with golden autumn chinar leaves fading into mountain mist, departure, rebellion, solitude, melancholy journey',
+    defaultTitle: 'पतझड़ की चिनार पगडंडी',
+    defaultCaption: 'संध्या के धुँधलके में चिनार के सुनहरे पत्तों से ढकी एक एकांत पगडंडी।',
+  },
+  {
+    key: 'moonlight',
+    url: '/src/assets/images/scenery_moonlit_mustard_1796484369039.jpg',
+    themeSummary: 'Crescent moon over golden fields and an ancient banyan tree with distant village lights, nature, rural evening, homecoming, peace',
+    defaultTitle: 'चाँदनी मैदान व बूढ़ा बरगद',
+    defaultCaption: 'दूज के चाँद तले सुनहरे खेतों का सन्नाटा और क्षितिज पर खड़ा पुराना बरगद।',
+  },
+  {
+    key: 'dawn',
+    url: '/src/assets/images/scenery_himalayan_dawn_1796484369454.jpg',
+    themeSummary: 'Misty Himalayan pine peaks reflected in a mirror-still dawn lake, philosophy, inner stillness, clarity, awakening',
+    defaultTitle: 'हिमालय की नीरव भोर',
+    defaultCaption: 'पीली भोर के कोहरे से झाँकती देवदार की चोटियाँ और शांत पर्वतीय सरोवर।',
+  },
+  {
+    key: 'solitude',
+    url: '/src/assets/images/scenery_solitude_dusk_1796558920336.jpg',
+    themeSummary: 'A solitary young person standing alone on an arched balcony in warm lantern glow watching blurred people below walk their own paths — inner pain, misunderstood heart, crowd vs solitude, emotional heaviness',
+    defaultTitle: 'एकांत झरोखा व अपने-अपने राग',
+    defaultCaption: 'संध्या के धुँधलके में झरोखे पर खड़ा मौन मन और नीचे अपने-अपने राग में गुज़रती भीड़ के साये।',
+  },
+  {
+    key: 'station',
+    url: '/src/assets/images/scenery_rainy_station_1796558920978.jpg',
+    themeSummary: 'Rainy vintage Indian railway platform at twilight with glowing golden lamps and empty tracks into mist, farewell, waiting, unfulfilled promises, distance',
+    defaultTitle: 'बरसात का पुराना स्टेशन',
+    defaultCaption: 'बारिश की शाम में भीगता पुराना प्लेटफ़ॉर्म, पीली लालटेनें और कोहरे में खोती पटरियाँ।',
+  },
+  {
+    key: 'terrace',
+    url: '/src/assets/images/scenery_starlit_terrace_1796558920917.jpg',
+    themeSummary: 'Quiet midnight Indian rooftop terrace under crescent moon and stars with a single diya on parapet, introspection, late night thoughts, unspoken feelings',
+    defaultTitle: 'तारों भरी छत व अकेला दीया',
+    defaultCaption: 'अर्धरात्रि की शांत छत, मुँडेर पर जलता अकेला दीया और नीम की शाखों के पार चाँद।',
+  },
+  {
+    key: 'spring',
+    url: '/src/assets/images/scenery_spring_courtyard_1796558922721.jpg',
+    themeSummary: 'Sunlit heritage sandstone courtyard garden with drifting gulmohar blossoms and warm morning rays, romance, celebration, tenderness, hope, shringar',
+    defaultTitle: 'बसंत आँगन व बिखरते फूल',
+    defaultCaption: 'सुनहरी सुबह में महकती हवेली का आँगन और हवा में झरते गुलाबी गुलमोहर के फूल।',
+  },
+  {
+    key: 'riverboat',
+    url: '/src/assets/images/scenery_river_mist_boat_1796558922491.jpg',
+    themeSummary: 'Serene misty river at dawn with an empty wooden boat moored beside swaying reeds, existential calm, spiritual stillness, life journey, acceptance',
+    defaultTitle: 'भोर की नाव व शांत सरकंडे',
+    defaultCaption: 'कोहरे में डूबी शांत नदी के किनारे सरकंडों में बँधी एकाकी काठ की नाव।',
+  },
+  {
+    key: 'studylamp',
+    url: '/src/assets/images/scenery_study_lamp_1796558922823.jpg',
+    themeSummary: 'Vintage wooden writing desk beside an open arched window at twilight with warm brass oil lamp, inkwell, handwritten pages, writing sorrow or memories into poetry',
+    defaultTitle: 'लेखन मेज़ व अधूरी पांडुलिपि',
+    defaultCaption: 'खुली खिड़की के पास पुराने काग़ज़, दवात-क़लम और पीतल के लैंप की गुनगुनी रोशनी।',
+  },
+];
+
+const SCENE_MAP = new Map(PAINTERLY_SCENES.map((s) => [s.key, s]));
+
+async function callGeminiWithRetry<T>(fn: () => Promise<T>, maxRetries = 1): Promise<T> {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastErr = err;
+      if (attempt < maxRetries) {
+        const delayMs = 450 * Math.pow(2, attempt);
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
+    }
+  }
+  throw lastErr;
 }
 
-function buildInkWashSvg(spec: SceneSpec): string {
-  const skyTop = sanitizeHex(spec.skyTop, '#2D3142');
-  const skyHorizon = sanitizeHex(spec.skyHorizon, '#E8C59E');
-  const distantHill = sanitizeHex(spec.distantHill, '#5C5470');
-  const fgTone = sanitizeHex(spec.foregroundTone, '#2A211C');
-  const glow = sanitizeHex(spec.accentGlow, '#E07A38');
-
-  let celestialSvg = '';
-  if (spec.celestial === 'moon') {
-    celestialSvg = `
-      <circle cx="910" cy="145" r="46" fill="${glow}" opacity="0.22"/>
-      <path d="M920 112 A36 36 0 1 0 948 168 A28 28 0 1 1 920 112 Z" fill="#FBF7F0" opacity="0.92"/>
-      <circle cx="740" cy="98" r="2" fill="#FBF7F0" opacity="0.7"/>
-      <circle cx="810" cy="72" r="1.5" fill="#FBF7F0" opacity="0.6"/>
-      <circle cx="995" cy="110" r="2" fill="#FBF7F0" opacity="0.75"/>
-    `;
-  } else if (spec.celestial === 'dusk_sun') {
-    celestialSvg = `
-      <circle cx="620" cy="285" r="110" fill="${glow}" opacity="0.28"/>
-      <circle cx="620" cy="285" r="54" fill="${glow}" opacity="0.78"/>
-    `;
-  } else if (spec.celestial === 'mist_clouds') {
-    celestialSvg = `
-      <ellipse cx="320" cy="140" rx="180" ry="34" fill="#FBF7F0" opacity="0.32"/>
-      <ellipse cx="440" cy="155" rx="140" ry="26" fill="#FBF7F0" opacity="0.24"/>
-      <ellipse cx="860" cy="125" rx="210" ry="38" fill="#FBF7F0" opacity="0.28"/>
-    `;
-  } else {
-    celestialSvg = `
-      <circle cx="240" cy="95" r="2.2" fill="#FBF7F0" opacity="0.8"/>
-      <circle cx="420" cy="70" r="1.8" fill="#FBF7F0" opacity="0.65"/>
-      <circle cx="680" cy="110" r="2.4" fill="#FBF7F0" opacity="0.85"/>
-      <circle cx="880" cy="84" r="1.8" fill="#FBF7F0" opacity="0.7"/>
-      <circle cx="1010" cy="135" r="2" fill="#FBF7F0" opacity="0.75"/>
-    `;
+async function generateWithFallback(
+  params: Omit<Parameters<typeof ai.models.generateContent>[0], 'model'>
+) {
+  try {
+    const primaryPromise = ai.models.generateContent({
+      ...params,
+      model: 'gemini-4-hydrogen',
+    });
+    const timeoutPromise = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(Object.assign(new Error('Primary model timeout'), { status: 503 })), 10000)
+    );
+    return await Promise.race([primaryPromise, timeoutPromise]);
+  } catch (err) {
+    const status = (err as { status?: number })?.status;
+    if (status === 503 || status === 429 || (err instanceof Error && (err.message.includes('503') || err.message.includes('timeout')))) {
+      return await callGeminiWithRetry(
+        () =>
+          ai.models.generateContent({
+            ...params,
+            model: 'gemini-3.1-flash-lite',
+            config: {
+              ...params.config,
+              thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            },
+          }),
+        1
+      );
+    }
+    throw err;
   }
+}
 
-  let landscapeSvg = '';
-  if (spec.landscape === 'river_ghat') {
-    landscapeSvg = `
-      <path d="M0 370 Q280 315 580 365 T1200 350 L1200 675 L0 675 Z" fill="${distantHill}" opacity="0.55"/>
-      <rect x="0" y="420" width="1200" height="255" fill="${distantHill}" opacity="0.38"/>
-      <path d="M0 440 L310 440 L345 480 L0 480 Z" fill="${fgTone}" opacity="0.78"/>
-      <path d="M0 480 L380 480 L420 530 L0 530 Z" fill="${fgTone}" opacity="0.88"/>
-      <path d="M80 340 L80 440 L175 440 L175 340 L128 285 Z" fill="${fgTone}" opacity="0.86"/>
-      <ellipse cx="760" cy="540" rx="260" ry="18" fill="${glow}" opacity="0.22"/>
-      <path d="M670 505 Q760 528 855 505 L830 520 Q760 535 692 520 Z" fill="${fgTone}" opacity="0.9"/>
-    `;
-  } else if (spec.landscape === 'arches') {
-    landscapeSvg = `
-      <path d="M0 390 Q320 335 640 385 T1200 370 L1200 675 L0 675 Z" fill="${distantHill}" opacity="0.45"/>
-      <path d="M0 0 L1200 0 L1200 675 L1030 675 L1030 290 Q1030 160 880 160 Q730 160 730 290 L730 675 L470 675 L470 290 Q470 160 320 160 Q170 160 170 290 L170 675 L0 675 Z" fill="${fgTone}" opacity="0.86"/>
-      <rect x="0" y="560" width="1200" height="115" fill="${fgTone}" opacity="0.92"/>
-      <circle cx="600" cy="255" r="22" fill="${glow}" opacity="0.85"/>
-      <circle cx="600" cy="255" r="68" fill="${glow}" opacity="0.22"/>
-    `;
-  } else if (spec.landscape === 'trees') {
-    landscapeSvg = `
-      <path d="M0 385 Q340 310 680 375 T1200 355 L1200 675 L0 675 Z" fill="${distantHill}" opacity="0.52"/>
-      <path d="M0 470 Q420 430 820 465 T1200 450 L1200 675 L0 675 Z" fill="${fgTone}" opacity="0.72"/>
-      <path d="M180 675 L195 210 L212 675 Z" fill="${fgTone}" opacity="0.92"/>
-      <circle cx="204" cy="200" r="95" fill="${glow}" opacity="0.42"/>
-      <circle cx="155" cy="240" r="70" fill="${distantHill}" opacity="0.55"/>
-      <path d="M975 675 L990 250 L1006 675 Z" fill="${fgTone}" opacity="0.9"/>
-      <circle cx="998" cy="245" r="85" fill="${glow}" opacity="0.38"/>
-    `;
-  } else if (spec.landscape === 'meadow') {
-    landscapeSvg = `
-      <path d="M0 375 Q300 345 600 375 T1200 365 L1200 675 L0 675 Z" fill="${distantHill}" opacity="0.48"/>
-      <path d="M0 435 Q360 395 760 445 T1200 425 L1200 675 L0 675 Z" fill="${fgTone}" opacity="0.78"/>
-      <path d="M0 515 Q420 480 860 530 T1200 500 L1200 675 L0 675 Z" fill="${fgTone}" opacity="0.92"/>
-      <circle cx="290" cy="340" r="64" fill="${fgTone}" opacity="0.88"/>
-      <rect x="282" y="370" width="16" height="65" fill="${fgTone}" opacity="0.9"/>
-    `;
-  } else {
-    landscapeSvg = `
-      <path d="M0 410 L210 265 L410 380 L650 225 L890 365 L1090 250 L1200 340 L1200 675 L0 675 Z" fill="${distantHill}" opacity="0.55"/>
-      <path d="M0 470 L280 360 L540 455 L810 335 L1040 440 L1200 390 L1200 675 L0 675 Z" fill="${fgTone}" opacity="0.82"/>
-      <rect x="0" y="545" width="1200" height="130" fill="${distantHill}" opacity="0.35"/>
-    `;
-  }
-
-  let motifSvg = '';
-  if (spec.motif === 'diyas') {
-    motifSvg = `
-      <circle cx="520" cy="540" r="5" fill="${glow}" opacity="0.9"/>
-      <circle cx="640" cy="565" r="4" fill="${glow}" opacity="0.85"/>
-      <circle cx="790" cy="585" r="5" fill="${glow}" opacity="0.9"/>
-      <circle cx="920" cy="552" r="4" fill="${glow}" opacity="0.8"/>
-      <circle cx="1010" cy="605" r="6" fill="${glow}" opacity="0.92"/>
-    `;
-  } else if (spec.motif === 'rain') {
-    motifSvg = `
-      <g stroke="#FBF7F0" stroke-width="1.4" opacity="0.38">
-        <line x1="180" y1="90" x2="150" y2="210"/>
-        <line x1="340" y1="140" x2="310" y2="260"/>
-        <line x1="560" y1="60" x2="530" y2="180"/>
-        <line x1="780" y1="120" x2="750" y2="240"/>
-        <line x1="980" y1="80" x2="950" y2="200"/>
-      </g>
-    `;
-  } else if (spec.motif === 'petals' || spec.motif === 'leaves') {
-    const fill = spec.motif === 'petals' ? '#FBF7F0' : glow;
-    motifSvg = `
-      <ellipse cx="380" cy="240" rx="6" ry="3" transform="rotate(-25 380 240)" fill="${fill}" opacity="0.75"/>
-      <ellipse cx="520" cy="295" rx="7" ry="3.5" transform="rotate(18 520 295)" fill="${fill}" opacity="0.7"/>
-      <ellipse cx="670" cy="220" rx="6" ry="3" transform="rotate(-40 670 220)" fill="${fill}" opacity="0.8"/>
-      <ellipse cx="830" cy="310" rx="7" ry="3.5" transform="rotate(32 830 310)" fill="${fill}" opacity="0.65"/>
-    `;
-  } else {
-    motifSvg = `
-      <path d="M460 190 Q470 182 478 190 Q486 182 496 190" fill="none" stroke="${fgTone}" stroke-width="2" opacity="0.65"/>
-      <path d="M510 170 Q518 164 524 170 Q530 164 538 170" fill="none" stroke="${fgTone}" stroke-width="1.8" opacity="0.55"/>
-    `;
-  }
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
-    <defs>
-      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="${skyTop}"/>
-        <stop offset="65%" stop-color="${skyHorizon}"/>
-        <stop offset="100%" stop-color="${distantHill}"/>
-      </linearGradient>
-    </defs>
-    <rect width="1200" height="675" fill="url(#sky)"/>
-    ${celestialSvg}
-    ${landscapeSvg}
-    ${motifSvg}
-    <rect width="1200" height="675" fill="#FBF7F0" opacity="0.06"/>
-  </svg>`.replace(/\s+/g, ' ').trim();
+function extractJson<T>(rawText: string | undefined, fallback = '{}'): T {
+  const cleaned = (rawText ?? fallback)
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  return JSON.parse(cleaned || fallback) as T;
 }
 
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true, aiReady: Boolean(process.env.GEMINI_API_KEY) });
+  });
 
   // --- API: Poetic Analysis & Farhang (Hindi/Urdu Lexicon) ---
   app.post('/api/poems/analyze', async (req, res) => {
@@ -194,57 +192,56 @@ async function startServer() {
       }
 
       const poemText = lines.slice(0, 60).join('\n');
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
+      const response = await generateWithFallback({
         contents: `निम्नलिखित ${language || 'हिंदी/उर्दू'} ${form || 'कविता'} का गहन साहित्यिक विश्लेषण शुद्ध और सुरुचिपूर्ण हिंदी (देवनागरी) में प्रस्तुत करें:\n\nशीर्षक: ${title}\nकवि: ${poetName || 'अज्ञात'}\n\n${poemText}`,
         config: {
-          systemInstruction:
-            'आप एक प्रबुद्ध हिंदी एवं उर्दू साहित्य के मर्मज्ञ आलोचक हैं। सभी उत्तर केवल शुद्ध, सरल और संवेदनशील हिंदी (देवनागरी) में दें। कठिन उर्दू या तत्सम शब्दों का स्पष्ट अर्थ फ़रहंग में शामिल करें।',
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              bhavarth: {
-                type: Type.STRING,
-                description: 'कविता का मूल भावार्थ और केंद्रीय संवेदना (3 से 5 वाक्य, हिंदी में)',
-              },
-              ras: {
-                type: Type.STRING,
-                description: 'प्रमुख रस एवं मनोभाव (जैसे: शृंगार, करुण, शांत, विप्रलंभ)',
-              },
-              chhandCraft: {
-                type: Type.STRING,
-                description: 'छंद, बहर, तुक, रदीफ़-क़ाफ़िया और शिल्प की संक्षिप्त व्याख्या',
-              },
-              alankar: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    name: { type: Type.STRING },
-                    explanation: { type: Type.STRING },
-                  },
+            systemInstruction:
+              'आप एक प्रबुद्ध हिंदी एवं उर्दू साहित्य के मर्मज्ञ आलोचक हैं। सभी उत्तर केवल शुद्ध, सरल और संवेदनशील हिंदी (देवनागरी) में दें। कठिन उर्दू या तत्सम शब्दों का स्पष्ट अर्थ फ़रहंग में शामिल करें।',
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                bhavarth: {
+                  type: Type.STRING,
+                  description: 'कविता का मूल भावार्थ और केंद्रीय संवेदना (3 से 5 वाक्य, हिंदी में)',
                 },
-                description: 'कविता में प्रयुक्त प्रमुख अलंकार व बिंब (2 से 4)',
-              },
-              farhang: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    word: { type: Type.STRING },
-                    meaning: { type: Type.STRING },
-                  },
+                ras: {
+                  type: Type.STRING,
+                  description: 'प्रमुख रस एवं मनोभाव (जैसे: शृंगार, करुण, शांत, विप्रलंभ)',
                 },
-                description: 'कविता के 3 से 6 कठिन उर्दू/हिंदी शब्दों के अर्थ',
+                chhandCraft: {
+                  type: Type.STRING,
+                  description: 'छंद, बहर, तुक, रदीफ़-क़ाफ़िया और शिल्प की संक्षिप्त व्याख्या',
+                },
+                alankar: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      name: { type: Type.STRING },
+                      explanation: { type: Type.STRING },
+                    },
+                  },
+                  description: 'कविता में प्रयुक्त प्रमुख अलंकार व बिंब (2 से 4)',
+                },
+                farhang: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      word: { type: Type.STRING },
+                      meaning: { type: Type.STRING },
+                    },
+                  },
+                  description: 'कविता के 3 से 6 कठिन उर्दू/हिंदी शब्दों के अर्थ',
+                },
               },
             },
           },
-        },
       });
 
-      const parsed = JSON.parse((response.text ?? '{}').trim());
+      const parsed = extractJson<Record<string, unknown>>(response.text, '{}');
       res.json(parsed);
     } catch (err) {
       console.error('Error analyzing poem:', err);
@@ -252,71 +249,119 @@ async function startServer() {
     }
   });
 
-  // --- API: AI-Composed Verse-Matched Scenery ---
+  // --- API: AI Verse Analyzer -> 4 High-Quality Painterly Scenery Options ---
   app.post('/api/scenery/compose', async (req, res) => {
     try {
-      const { title, form, moods, lines, customDirection } = req.body ?? {};
-      if (!Array.isArray(lines) || lines.length === 0) {
-        res.status(400).json({ error: 'दृश्य रचने के लिए कविता की पंक्तियाँ आवश्यक हैं।' });
+      const { title, form, moods, lines } = req.body ?? {};
+      const cleanLines = Array.isArray(lines)
+        ? lines.map((l: unknown) => String(l).trim()).filter(Boolean)
+        : [];
+      const cleanTitle = typeof title === 'string' ? title.trim() : '';
+
+      if (cleanLines.length === 0) {
+        res.status(400).json({
+          error: 'पंक्तियों का विश्लेषण करने के लिए कृपया कविता की कम से कम एक पंक्ति लिखें।',
+        });
         return;
       }
 
-      const poemText = lines.slice(0, 40).join('\n');
+      const poemText = cleanLines.slice(0, 40).join('\n');
       const moodList = Array.isArray(moods) ? moods.join(', ') : '';
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents: `इस कविता के वातावरण, समय, ऋतु और बिंबों के अनुरूप एक कलात्मक पृष्ठभूमि दृश्य की परिकल्पना करें:\n\nशीर्षक: ${title || 'अनाम'}\nविधा: ${form || 'कविता'}\nमूड: ${moodList}\nअतिरिक्त कल्पना: ${customDirection || 'कविता के भाव के अनुसार'}\n\nपंक्तियाँ:\n${poemText}`,
+      const galleryCatalog = PAINTERLY_SCENES.map((s) => `- ${s.key}: ${s.themeSummary}`).join('\n');
+
+      const response = await generateWithFallback({
+        contents: `निम्नलिखित कविता की पंक्तियों, भाव, दर्द/उल्लास और बिंबों को गहराई से पढ़ें:\n\nशीर्षक: ${cleanTitle || 'शीर्षकहीन कविता'}\nविधा: ${form || 'कविता'}\nमूड/रस: ${moodList || 'शांत'}\n\nपंक्तियाँ:\n${poemText}\n\nउपलब्ध उच्च-गुणवत्ता वाले जल-रंग (watercolor & ink-wash) चित्र:\n${galleryCatalog}\n\nकविता की पंक्तियों के भाव के अनुसार सबसे उपयुक्त **4 अलग-अलग** चित्र ('key') चुनें (पहले स्थान पर सबसे सटीक मैच)। प्रत्येक विकल्प के लिए कविता से जुड़ा एक संक्षिप्त हिंदी शीर्षक, काव्यात्मक विवरण (sceneryCaption), और यह दृश्य इन पंक्तियों से क्यों मेल खाता है उसका 1 संक्षिप्त कारण लिखें।`,
         config: {
-          systemInstruction:
-            'आप एक काव्यात्मक दृश्य-परिकल्पक हैं। कविता की पंक्तियों के अनुसार रंग-संयोजन (6-अंकीय हेक्स कोड जो गर्म हस्तनिर्मित कागज़ और चारकोल सौंदर्य के अनुकूल हों), भूदृश्य, आकाशीय तत्व और एक सुंदर संक्षिप्त हिंदी दृश्य-विवरण (sceneryCaption) चुनें।',
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              sceneryCaption: {
-                type: Type.STRING,
-                description: 'कविता से मेल खाते दृश्य का काव्यात्मक हिंदी विवरण (1 से 2 छोटे वाक्य)',
-              },
-              matchedPresetKey: {
-                type: Type.STRING,
-                enum: ['twilight', 'monsoon', 'candlelight', 'autumn', 'moonlight', 'dawn'],
-              },
-              skyTop: { type: Type.STRING, description: 'Hex color e.g. #2B3345' },
-              skyHorizon: { type: Type.STRING, description: 'Hex color e.g. #E2B887' },
-              distantHill: { type: Type.STRING, description: 'Hex color e.g. #5D536B' },
-              foregroundTone: { type: Type.STRING, description: 'Hex color e.g. #29221E' },
-              accentGlow: { type: Type.STRING, description: 'Hex color e.g. #D97736' },
-              celestial: {
-                type: Type.STRING,
-                enum: ['moon', 'dusk_sun', 'mist_clouds', 'stars'],
-              },
-              landscape: {
-                type: Type.STRING,
-                enum: ['river_ghat', 'hills', 'arches', 'meadow', 'trees'],
-              },
-              motif: {
-                type: Type.STRING,
-                enum: ['diyas', 'rain', 'petals', 'leaves', 'birds'],
+            systemInstruction:
+              'आप शब्दसंध्या पत्रिका के वरिष्ठ कला-निदेशक एवं काव्य-मर्मज्ञ हैं। आपका कार्य कवि की पंक्तियों की गहराई समझकर उपलब्ध १२ हस्तनिर्मित जल-रंग चित्रों में से ४ सर्वाधिक उपयुक्त व भिन्न चित्रों का चयन करना और प्रत्येक के लिए मर्मस्पर्शी, स्वाभाविक हिंदी विवरण लिखना है। चारों विकल्पों में अलग-अलग key होनी चाहिए।',
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                options: {
+                  type: Type.ARRAY,
+                  description: 'Exactly 4 distinct painterly scenery options ranked from best match to 4th best match.',
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      key: {
+                        type: Type.STRING,
+                        enum: PAINTERLY_SCENES.map((s) => s.key),
+                      },
+                      title: {
+                        type: Type.STRING,
+                        description: '3 से 6 शब्दों का काव्यात्मक दृश्य शीर्षक (हिंदी में)',
+                      },
+                      sceneryCaption: {
+                        type: Type.STRING,
+                        description: 'कविता की पंक्तियों से जुड़ता हुआ 1-2 वाक्यों का सुंदर हिंदी दृश्य विवरण',
+                      },
+                      reason: {
+                        type: Type.STRING,
+                        description: 'यह दृश्य कविता की किन पंक्तियों/भावों से मेल खाता है (1 संक्षिप्त हिंदी वाक्य)',
+                      },
+                    },
+                  },
+                },
               },
             },
           },
-        },
       });
 
-      const spec = JSON.parse((response.text ?? '{}').trim()) as SceneSpec;
-      const presetKey = spec.matchedPresetKey in PRESET_SCENERY_URLS ? spec.matchedPresetKey : 'twilight';
-      const scenerySvg = buildInkWashSvg(spec);
+      const parsed = extractJson<{
+        options?: Array<{ key?: string; title?: string; sceneryCaption?: string; reason?: string }>;
+      }>(response.text, '{"options":[]}');
 
+      const usedKeys = new Set<string>();
+      const finalOptions: Array<{
+        key: string;
+        title: string;
+        sceneryCaption: string;
+        sceneryUrl: string;
+        reason: string;
+      }> = [];
+
+      if (Array.isArray(parsed.options)) {
+        for (const item of parsed.options) {
+          const meta = item.key ? SCENE_MAP.get(item.key) : undefined;
+          if (!meta || usedKeys.has(meta.key)) continue;
+          usedKeys.add(meta.key);
+          finalOptions.push({
+            key: meta.key,
+            title: (item.title || meta.defaultTitle).trim().slice(0, 80),
+            sceneryCaption: (item.sceneryCaption || meta.defaultCaption).trim().slice(0, 260),
+            sceneryUrl: meta.url,
+            reason: (item.reason || 'कविता की पंक्तियों के आंतरिक भाव से स्वाभाविक मेल।').trim().slice(0, 180),
+          });
+          if (finalOptions.length === 4) break;
+        }
+      }
+
+      // Guarantee 4 distinct painterly options even if the model returns duplicates or fewer items
+      for (const fallbackScene of PAINTERLY_SCENES) {
+        if (finalOptions.length >= 4) break;
+        if (usedKeys.has(fallbackScene.key)) continue;
+        usedKeys.add(fallbackScene.key);
+        finalOptions.push({
+          key: fallbackScene.key,
+          title: fallbackScene.defaultTitle,
+          sceneryCaption: fallbackScene.defaultCaption,
+          sceneryUrl: fallbackScene.url,
+          reason: 'कविता के समग्र वातावरण और संवेदना के अनुरूप कलात्मक दृश्य विकल्प।',
+        });
+      }
+
+      const primary = finalOptions[0];
       res.json({
-        sceneryCaption: spec.sceneryCaption || 'कविता के भावों में रची एक शांत संध्या।',
-        sceneryMood: presetKey,
-        sceneryUrl: PRESET_SCENERY_URLS[presetKey],
-        scenerySvg,
+        options: finalOptions,
+        sceneryCaption: primary.sceneryCaption,
+        sceneryMood: primary.key,
+        sceneryUrl: primary.sceneryUrl,
       });
     } catch (err) {
-      console.error('Error composing scenery:', err);
-      res.status(500).json({ error: 'दृश्य परिकल्पना तैयार करने में समस्या आई। कृपया पुनः प्रयास करें।' });
+      console.error('Error composing scenery options:', err);
+      res.status(500).json({ error: 'पंक्तियों के अनुसार दृश्य सुझाव तैयार करने में समस्या आई। कृपया पुनः प्रयास करें।' });
     }
   });
 
@@ -337,8 +382,7 @@ async function startServer() {
         moods: p.moods,
       }));
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
+      const response = await generateWithFallback({
         contents: `पाठक की रुचियाँ:\nपसंदीदा मूड/रस: ${(preferredMoods || []).join(', ') || 'शांत, विरह'}\nपसंदीदा शैलियाँ: ${(preferredForms || []).join(', ') || 'ग़ज़ल, मुक्तछंद'}\n\nउपलब्ध कविताएँ:\n${JSON.stringify(compactCatalog)}\n\nपाठक की रुचि के अनुसार शीर्ष 4 कविताओं को क्रमबद्ध करें और प्रत्येक के लिए 1 संक्षिप्त, आत्मीय हिंदी कारण लिखें।`,
         config: {
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
@@ -361,8 +405,13 @@ async function startServer() {
         },
       });
 
-      const parsed = JSON.parse((response.text ?? '{"recommendations":[]}').trim());
-      res.json(parsed);
+      const parsed = extractJson<{ recommendations?: unknown[] }>(
+        response.text,
+        '{"recommendations":[]}'
+      );
+      res.json({
+        recommendations: Array.isArray(parsed.recommendations) ? parsed.recommendations : [],
+      });
     } catch (err) {
       console.error('Error matching reading list:', err);
       res.status(500).json({ error: 'व्यक्तिगत पठन सूची सँवारने में त्रुटि हुई।' });

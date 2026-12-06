@@ -44,6 +44,42 @@ export const SCENERY_PRESETS: SceneryPreset[] = [
     url: '/src/assets/images/scenery_himalayan_dawn_1796484369454.jpg',
     caption: 'पीली भोर के कोहरे से झाँकती देवदार की चोटियाँ और शांत पर्वतीय सरोवर।',
   },
+  {
+    key: 'solitude',
+    label: 'एकांत झरोखा व साँझ',
+    url: '/src/assets/images/scenery_solitude_dusk_1796558920336.jpg',
+    caption: 'संध्या के धुँधलके में झरोखे पर खड़ा मौन मन और नीचे अपने-अपने राग में गुज़रती भीड़।',
+  },
+  {
+    key: 'station',
+    label: 'बरसात का रेल स्टेशन',
+    url: '/src/assets/images/scenery_rainy_station_1796558920978.jpg',
+    caption: 'बरसात की शाम में भीगता पुराना प्लेटफ़ॉर्म, पीली लालटेनें और कोहरे में खोती पटरियाँ।',
+  },
+  {
+    key: 'terrace',
+    label: 'तारों भरी छत व दीया',
+    url: '/src/assets/images/scenery_starlit_terrace_1796558920917.jpg',
+    caption: 'अर्धरात्रि की शांत छत, मुँडेर पर जलता अकेला दीया और नीम की शाखों के पार चाँद।',
+  },
+  {
+    key: 'spring',
+    label: 'बसंत आँगन व गुलमोहर',
+    url: '/src/assets/images/scenery_spring_courtyard_1796558922721.jpg',
+    caption: 'सुनहरी सुबह में महकती हवेली का आँगन और हवा में झरते गुलाबी गुलमोहर के फूल।',
+  },
+  {
+    key: 'riverboat',
+    label: 'भोर की नाव व सरकंडे',
+    url: '/src/assets/images/scenery_river_mist_boat_1796558922491.jpg',
+    caption: 'कोहरे में डूबी शांत नदी के किनारे सरकंडों में बँधी एकाकी काठ की नाव।',
+  },
+  {
+    key: 'studylamp',
+    label: 'लेखन मेज़ व खिड़की',
+    url: '/src/assets/images/scenery_study_lamp_1796558922823.jpg',
+    caption: 'खुली खिड़की के पास पुराने काग़ज़, दवात-क़लम और पीतल के लैंप की गुनगुनी रोशनी।',
+  },
 ];
 
 export const CURATED_POEMS: Poem[] = [

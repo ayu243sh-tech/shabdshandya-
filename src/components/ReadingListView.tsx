@@ -37,6 +37,7 @@ export const ReadingListView: React.FC<ReadingListViewProps> = ({
     const next = preferredMoods.includes(mood)
       ? preferredMoods.filter((m) => m !== mood)
       : [...preferredMoods, mood].slice(0, 8);
+    setAiMatches([]);
     onUpdatePreferences(next, preferredForms);
   };
 
@@ -44,6 +45,7 @@ export const ReadingListView: React.FC<ReadingListViewProps> = ({
     const next = preferredForms.includes(form)
       ? preferredForms.filter((f) => f !== form)
       : [...preferredForms, form].slice(0, 6);
+    setAiMatches([]);
     onUpdatePreferences(preferredMoods, next);
   };
 
@@ -193,11 +195,9 @@ export const ReadingListView: React.FC<ReadingListViewProps> = ({
               >
                 <SceneryStage
                   sceneryUrl={poem.sceneryUrl}
-                  scenerySvg={poem.scenerySvg}
                   sceneryCaption={poem.sceneryCaption}
                   title={poem.title}
                   variant="card"
-                  preferSvg={Boolean(poem.scenerySvg)}
                   className="w-full h-full"
                 />
               </button>

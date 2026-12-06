@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
-import { ArrowLeft, Plus, Trash2, Wand2 } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Wand2, Loader2 } from 'lucide-react';
 import {
   ALL_MOODS,
   ALL_STORY_GENRES,
   HindiStory,
+  SceneryOption,
   StoryGenre,
   StoryScene,
   StoryStatus,
@@ -44,8 +45,16 @@ export const ComposeStoryView: React.FC<ComposeStoryViewProps> = ({
   ]);
 
   const [composingSceneIdx, setComposingSceneIdx] = useState<number | null>(null);
+  const [sceneErrors, setSceneErrors] = useState<Record<number, string>>({});
+  const [sceneOptionsByIdx, setSceneOptionsByIdx] = useState<Record<number, SceneryOption[]>>({});
   const [publishing, setPublishing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    if (user?.displayName && !authorName) {
+      setAuthorName(user.displayName);
+    }
+  }, [user?.displayName, authorName]);
 
   const toggleMood = (m: string) => {
     setMoods((prev) => {
@@ -86,28 +95,47 @@ export const ComposeStoryView: React.FC<ComposeStoryViewProps> = ({
 
   const handleComposeSceneArt = async (idx: number) => {
     const sc = scenes[idx];
-    if (!sc.narrative.trim()) {
-      setErrorMsg('दृश्य चित्र रचने के लिए पहले इस भाग की कहानी लिखें।');
+    const lines = sc.narrative
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .slice(0, 12);
+    if (lines.length === 0 && sc.sceneSetting.trim()) {
+      lines.push(sc.sceneSetting.trim());
+    }
+    if (lines.length === 0 && sc.sceneTitle.trim()) {
+      lines.push(sc.sceneTitle.trim());
+    }
+
+    if (lines.length === 0) {
+      setSceneErrors((prev) => ({
+        ...prev,
+        [idx]: 'चित्र चुनने के लिए कृपया इस दृश्य की कहानी या वातावरण लिखें।',
+      }));
       return;
     }
 
     setComposingSceneIdx(idx);
+    setSceneErrors((prev) => ({ ...prev, [idx]: '' }));
     setErrorMsg('');
     try {
       const result = await composePoemScenery({
         title: `${title || 'कहानी'} — ${sc.sceneTitle}`,
         form: 'नज़्म',
         moods,
-        lines: sc.narrative.split('\n').filter(Boolean).slice(0, 12),
-        customDirection: sc.sceneSetting,
+        lines,
       });
+      const opts = Array.isArray(result.options) ? result.options.slice(0, 4) : [];
+      setSceneOptionsByIdx((prev) => ({ ...prev, [idx]: opts }));
       updateScene(idx, {
         sceneImageUrl: result.sceneryUrl,
-        sceneSvg: result.scenerySvg,
         sceneSetting: result.sceneryCaption,
       });
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'दृश्य चित्र तैयार नहीं हो सका।');
+      setSceneErrors((prev) => ({
+        ...prev,
+        [idx]: err instanceof Error ? err.message : 'दृश्य चित्र तैयार नहीं हो सका।',
+      }));
     } finally {
       setComposingSceneIdx(null);
     }
@@ -367,40 +395,70 @@ export const ComposeStoryView: React.FC<ComposeStoryViewProps> = ({
                 <div className="aspect-video w-full rounded-xl overflow-hidden border border-[#DDD3C2]">
                   <SceneryStage
                     sceneryUrl={sc.sceneImageUrl}
-                    scenerySvg={sc.sceneSvg}
                     sceneryCaption={sc.sceneSetting}
                     title={sc.sceneTitle}
                     variant="preview"
-                    preferSvg={Boolean(sc.sceneSvg)}
                     className="w-full h-full"
                   />
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <select
-                    value={sc.sceneImageUrl}
-                    onChange={(e) =>
-                      updateScene(idx, { sceneImageUrl: e.target.value, sceneSvg: undefined })
-                    }
-                    className="flex-1 px-3 py-1.5 text-xs font-ui-hi bg-[#FBF7F0] border border-[#DDD3C2] rounded-md"
-                  >
-                    {SCENERY_PRESETS.map((p) => (
-                      <option key={p.key} value={p.url}>
-                        {p.label}
-                      </option>
-                    ))}
-                  </select>
-
                   <button
                     type="button"
                     onClick={() => void handleComposeSceneArt(idx)}
                     disabled={composingSceneIdx === idx}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-ui-hi font-medium bg-[#1C1917] text-[#FBF7F0] rounded-md hover:bg-[#292524] disabled:opacity-50 whitespace-nowrap"
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-ui-hi font-medium bg-[#1C1917] text-[#FBF7F0] rounded-md hover:bg-[#9A3412] disabled:opacity-50 whitespace-nowrap transition-colors"
                   >
-                    <Wand2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{composingSceneIdx === idx ? 'रच रहे हैं…' : 'AI चित्र रचें'}</span>
+                    {composingSceneIdx === idx ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Wand2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
+                    <span>{composingSceneIdx === idx ? 'विश्लेषण जारी…' : 'AI से ४ दृश्य विकल्प सुझाएँ'}</span>
                   </button>
                 </div>
+
+                {sceneOptionsByIdx[idx] && sceneOptionsByIdx[idx].length > 0 && (
+                  <div className="grid grid-cols-2 gap-2">
+                    {sceneOptionsByIdx[idx].map((opt) => {
+                      const active = sc.sceneImageUrl === opt.sceneryUrl;
+                      return (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          onClick={() =>
+                            updateScene(idx, {
+                              sceneImageUrl: opt.sceneryUrl,
+                              sceneSetting: opt.sceneryCaption,
+                            })
+                          }
+                          className={`text-left rounded-lg overflow-hidden border ${
+                            active
+                              ? 'border-[#9A3412] ring-1 ring-[#9A3412] bg-[#EFE6D6]'
+                              : 'border-[#DDD3C2] bg-[#FBF7F0]'
+                          }`}
+                        >
+                          <div className="aspect-video w-full overflow-hidden">
+                            <SceneryStage
+                              sceneryUrl={opt.sceneryUrl}
+                              sceneryCaption={opt.sceneryCaption}
+                              title={opt.title}
+                              variant="card"
+                              className="w-full h-full"
+                            />
+                          </div>
+                          <p className="p-1.5 text-[11px] font-ui-hi text-[#1C1917] line-clamp-1">
+                            {opt.title}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {sceneErrors[idx] && (
+                  <p className="text-xs font-ui-hi text-[#9A3412]">{sceneErrors[idx]}</p>
+                )}
               </div>
             </div>
           ))}

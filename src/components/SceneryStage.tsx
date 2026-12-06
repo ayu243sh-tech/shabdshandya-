@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Feather } from 'lucide-react';
 
 interface SceneryStageProps {
@@ -28,6 +28,10 @@ export const SceneryStage: React.FC<SceneryStageProps> = ({
       : null;
 
   const activeSrc = preferSvg && svgDataUri ? svgDataUri : sceneryUrl || svgDataUri;
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [activeSrc]);
 
   return (
     <div className={`relative overflow-hidden bg-[#E9E0D0] ${className}`}>

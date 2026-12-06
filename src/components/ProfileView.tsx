@@ -1,32 +1,43 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
 import { LogOut, Trash2 } from 'lucide-react';
-import { Poem, UserPreferenceProfile } from '../types/poetry';
+import { HindiStory, Poem, UserPreferenceProfile } from '../types/poetry';
 
 interface ProfileViewProps {
   user: User | null;
   profile: UserPreferenceProfile | null;
   myPoems: Poem[];
+  myStories: HindiStory[];
   onSignIn: () => void;
   onSignOut: () => void;
   onUpdateDisplayName: (name: string) => Promise<void>;
   onOpenPoem: (poem: Poem) => void;
   onDeletePoem: (poemId: string) => Promise<void>;
+  onOpenStory: (story: HindiStory) => void;
+  onDeleteStory: (storyId: string) => Promise<void>;
 }
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
   user,
   profile,
   myPoems,
+  myStories,
   onSignIn,
   onSignOut,
   onUpdateDisplayName,
   onOpenPoem,
   onDeletePoem,
+  onOpenStory,
+  onDeleteStory,
 }) => {
   const [penName, setPenName] = useState(profile?.displayName || user?.displayName || '');
   const [savingName, setSavingName] = useState(false);
   const [savedFeedback, setSavedFeedback] = useState('');
+  const [actionError, setActionError] = useState('');
+
+  useEffect(() => {
+    setPenName(profile?.displayName || user?.displayName || '');
+  }, [profile?.displayName, user?.displayName]);
 
   if (!user) {
     return (
@@ -53,11 +64,32 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     if (!penName.trim()) return;
     setSavingName(true);
     setSavedFeedback('');
+    setActionError('');
     try {
       await onUpdateDisplayName(penName.trim());
       setSavedFeedback('साहित्यिक नाम अद्यतन हुआ।');
+    } catch {
+      setActionError('नाम सहेजने में त्रुटि हुई। कृपया पुनः प्रयास करें।');
     } finally {
       setSavingName(false);
+    }
+  };
+
+  const handleRemovePoem = async (poemId: string) => {
+    setActionError('');
+    try {
+      await onDeletePoem(poemId);
+    } catch {
+      setActionError('कविता हटाने में समस्या आई।');
+    }
+  };
+
+  const handleRemoveStory = async (storyId: string) => {
+    setActionError('');
+    try {
+      await onDeleteStory(storyId);
+    } catch {
+      setActionError('कहानी हटाने में समस्या आई।');
     }
   };
 
@@ -128,6 +160,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         {savedFeedback && <span className="text-xs font-ui-hi text-[#9A3412]">{savedFeedback}</span>}
       </form>
 
+      {actionError && <p className="text-xs font-ui-hi text-[#9A3412]">{actionError}</p>}
+
       {/* Published Poems */}
       <div>
         <h2 className="font-display-hi text-2xl text-[#1C1917] mb-4">आपकी प्रकाशित कविताएँ</h2>
@@ -165,8 +199,58 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => void onDeletePoem(poem.id)}
+                    onClick={() => void handleRemovePoem(poem.id)}
                     title="कविता हटाएँ"
+                    className="text-[#78716C] hover:text-[#9A3412] p-1"
+                  >
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Published Stories */}
+      <div>
+        <h2 className="font-display-hi text-2xl text-[#1C1917] mb-4">आपकी प्रकाशित कहानियाँ</h2>
+        {myStories.length === 0 ? (
+          <p className="text-sm font-ui-hi text-[#78716C] py-8 border border-[#DDD3C2] rounded-xl text-center bg-[#F5EFE4]">
+            आपने अभी तक कोई सचित्र कहानी प्रकाशित नहीं की है।
+          </p>
+        ) : (
+          <div className="divide-y divide-[#DDD3C2] border border-[#DDD3C2] rounded-xl bg-[#F5EFE4]">
+            {myStories.map((story) => (
+              <div
+                key={story.id}
+                className="p-5 flex flex-wrap items-center justify-between gap-4"
+              >
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => onOpenStory(story)}
+                    className="font-display-hi text-xl text-[#1C1917] hover:text-[#9A3412] text-left transition-colors"
+                  >
+                    {story.title}
+                  </button>
+                  <p className="text-xs font-ui-hi text-[#78716C] mt-1">
+                    {story.genre} · {story.scenes.length} दृश्य · {story.statusText}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-4">
+                  <button
+                    type="button"
+                    onClick={() => onOpenStory(story)}
+                    className="text-xs font-ui-hi font-medium text-[#9A3412] hover:underline"
+                  >
+                    कहानी पढ़ें
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleRemoveStory(story.id)}
+                    title="कहानी हटाएँ"
                     className="text-[#78716C] hover:text-[#9A3412] p-1"
                   >
                     <Trash2 className="w-4 h-4" aria-hidden="true" />

@@ -170,8 +170,8 @@ export const StoriesSectionView: React.FC<StoriesSectionViewProps> = ({
                 {/* Miniature scene strip preview */}
                 <div className="mt-5 pt-4 border-t border-[#DDD3C2]">
                   <p className="text-xs font-ui-hi text-[#78716C] mb-2.5">प्रमुख दृश्य अध्याय</p>
-                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                    {story.scenes.slice(0, 6).map((sc) => (
+                  <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+                    {story.scenes.slice(0, 7).map((sc) => (
                       <div
                         key={sc.sceneNumber}
                         title={sc.sceneTitle}

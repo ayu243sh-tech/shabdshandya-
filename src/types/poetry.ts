@@ -75,6 +75,14 @@ export interface CuratedRecommendation {
   reason: string;
 }
 
+export interface SceneryOption {
+  key: string;
+  title: string;
+  sceneryCaption: string;
+  sceneryUrl: string;
+  reason: string;
+}
+
 export const ALL_MOODS = [
   'शांत',
   'विरह',

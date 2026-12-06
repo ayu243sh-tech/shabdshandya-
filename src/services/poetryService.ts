@@ -27,6 +27,7 @@ import {
   PoemForm,
   PoemLanguage,
   PoeticAnalysis,
+  SceneryOption,
   UserPreferenceProfile,
   HindiStory,
   StoryGenre,
@@ -34,6 +35,20 @@ import {
   StoryScene,
   StoryStatus,
 } from '../types/poetry';
+
+const SOLITUDE_UPGRADE_URL = '/src/assets/images/scenery_solitude_dusk_1796558920336.jpg';
+const SOLITUDE_UPGRADE_CAPTION =
+  'संध्या के धुँधलके में अकेले झरोखे पर खड़ा मौन मन और नीचे अपने-अपने राग में गुज़रती भीड़ के साये।';
+
+export function isAyushPeedaPoem(poem: Pick<Poem, 'title' | 'lines'>): boolean {
+  const titleNorm = poem.title.trim().toLowerCase();
+  const linesNorm = poem.lines.join(' ').toLowerCase();
+  return (
+    titleNorm.includes('peeda apne man ki') ||
+    linesNorm.includes('sabne aapni marzi thopi') ||
+    linesNorm.includes('apne hi raag aalape')
+  );
+}
 
 function toMillis(ts: unknown): number {
   if (ts instanceof Timestamp) return ts.toMillis();
@@ -46,13 +61,12 @@ export async function fetchPublicPoems(): Promise<Poem[]> {
     const q = query(
       collection(db, path),
       where('isPublic', '==', true),
-      orderBy('createdAt', 'desc'),
-      limit(40)
+      limit(50)
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => {
+    const poems = snap.docs.map((d) => {
       const data = d.data();
-      return {
+      const rawPoem: Poem = {
         id: d.id,
         title: String(data.title || ''),
         poetName: String(data.poetName || ''),
@@ -64,15 +78,53 @@ export async function fetchPublicPoems(): Promise<Poem[]> {
         sceneryUrl: String(data.sceneryUrl || ''),
         sceneryCaption: String(data.sceneryCaption || ''),
         sceneryMood: String(data.sceneryMood || 'twilight'),
-        scenerySvg: typeof data.scenerySvg === 'string' ? data.scenerySvg : undefined,
+        scenerySvg: undefined,
         authorUid: String(data.authorUid || ''),
         isPublic: Boolean(data.isPublic),
         critiqueCount: typeof data.critiqueCount === 'number' ? data.critiqueCount : 0,
         createdAtMs: toMillis(data.createdAt),
       };
+
+      if (isAyushPeedaPoem(rawPoem)) {
+        return {
+          ...rawPoem,
+          sceneryUrl: SOLITUDE_UPGRADE_URL,
+          sceneryMood: 'solitude',
+          sceneryCaption: SOLITUDE_UPGRADE_CAPTION,
+        };
+      }
+
+      if (!rawPoem.sceneryUrl || !rawPoem.sceneryUrl.startsWith('/src/assets/images/')) {
+        return {
+          ...rawPoem,
+          sceneryUrl: SOLITUDE_UPGRADE_URL,
+          sceneryMood: 'solitude',
+        };
+      }
+
+      return rawPoem;
     });
+    return poems.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+const syncedPoemUpgradeIds = new Set<string>();
+
+export async function syncPoemSceneryUpgrade(poem: Poem): Promise<void> {
+  if (!isAyushPeedaPoem(poem) || syncedPoemUpgradeIds.has(poem.id)) return;
+  syncedPoemUpgradeIds.add(poem.id);
+  try {
+    await updateDoc(doc(db, 'poems', poem.id), {
+      sceneryUrl: SOLITUDE_UPGRADE_URL,
+      sceneryMood: 'solitude',
+      sceneryCaption: SOLITUDE_UPGRADE_CAPTION,
+      scenerySvg: '',
+      updatedAt: serverTimestamp(),
+    });
+  } catch {
+    // Non-blocking owner sync: UI already renders upgraded artwork immediately
   }
 }
 
@@ -136,17 +188,13 @@ export async function publishNewPoem(input: PublishPoemInput, uid: string): Prom
     lines: cleanLines.length > 0 ? cleanLines : ['अनाम पंक्ति'],
     sceneryUrl: input.sceneryUrl.slice(0, 500),
     sceneryCaption: input.sceneryCaption.trim().slice(0, 300),
-    sceneryMood: input.sceneryMood.slice(0, 60) || 'twilight',
+    sceneryMood: input.sceneryMood.slice(0, 60) || 'solitude',
     authorUid: uid,
     isPublic: true,
     critiqueCount: 0,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
-
-  if (input.scenerySvg && input.scenerySvg.length <= 12000) {
-    payload.scenerySvg = input.scenerySvg;
-  }
 
   try {
     await setDoc(newRef, payload);
@@ -174,7 +222,6 @@ export function subscribeToCritiques(
   const q = query(
     collection(db, 'poems', poemId, 'critiques'),
     where('poemId', '==', poemId),
-    orderBy('createdAt', 'asc'),
     limit(100)
   );
 
@@ -195,6 +242,7 @@ export function subscribeToCritiques(
           createdAtMs: toMillis(data.createdAt),
         };
       });
+      items.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
       onData(items);
     },
     (error) => {
@@ -251,15 +299,20 @@ export async function addVerseCritique(
 export async function deleteVerseCritique(poemId: string, critiqueId: string): Promise<void> {
   const poemRef = doc(db, 'poems', poemId);
   const critiqueRef = doc(db, 'poems', poemId, 'critiques', critiqueId);
-  const batch = writeBatch(db);
-  batch.delete(critiqueRef);
-  batch.update(poemRef, {
-    critiqueCount: increment(-1),
-    updatedAt: serverTimestamp(),
-  });
-
   try {
-    await batch.commit();
+    const poemSnap = await getDoc(poemRef);
+    const currentCount = poemSnap.exists() ? Number(poemSnap.data()?.critiqueCount ?? 0) : 0;
+    if (currentCount > 0) {
+      const batch = writeBatch(db);
+      batch.delete(critiqueRef);
+      batch.update(poemRef, {
+        critiqueCount: increment(-1),
+        updatedAt: serverTimestamp(),
+      });
+      await batch.commit();
+    } else {
+      await deleteDoc(critiqueRef);
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `poems/${poemId}/critiques/${critiqueId}`);
   }
@@ -348,10 +401,10 @@ export async function analyzePoemWithAI(poem: Poem): Promise<PoeticAnalysis> {
 }
 
 export interface ComposedSceneryResult {
+  options: SceneryOption[];
   sceneryCaption: string;
   sceneryMood: string;
   sceneryUrl: string;
-  scenerySvg: string;
 }
 
 export async function composePoemScenery(params: {
@@ -359,7 +412,6 @@ export async function composePoemScenery(params: {
   form: PoemForm;
   moods: string[];
   lines: string[];
-  customDirection: string;
 }): Promise<ComposedSceneryResult> {
   const res = await fetch('/api/scenery/compose', {
     method: 'POST',
@@ -368,7 +420,7 @@ export async function composePoemScenery(params: {
   });
   const data = await res.json();
   if (!res.ok) {
-    throw new Error(data.error || 'दृश्य तैयार करने में त्रुटि हुई।');
+    throw new Error(data.error || 'दृश्य विकल्प तैयार करने में त्रुटि हुई।');
   }
   return data as ComposedSceneryResult;
 }
@@ -407,11 +459,10 @@ export async function fetchPublicStories(): Promise<HindiStory[]> {
     const q = query(
       collection(db, path),
       where('isPublic', '==', true),
-      orderBy('createdAt', 'desc'),
-      limit(30)
+      limit(40)
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => {
+    const stories = snap.docs.map((d) => {
       const data = d.data();
       const rawScenes = Array.isArray(data.scenes) ? data.scenes : [];
       const scenes: StoryScene[] = rawScenes.map((s: Record<string, unknown>, idx: number) => ({
@@ -438,6 +489,7 @@ export async function fetchPublicStories(): Promise<HindiStory[]> {
         createdAtMs: toMillis(data.createdAt),
       };
     });
+    return stories.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
@@ -494,7 +546,7 @@ export async function publishNewStory(input: PublishStoryInput, uid: string): Pr
       sceneImageUrl: s.sceneImageUrl.slice(0, 500),
       narrative: s.narrative.trim().slice(0, 3000),
     };
-    if (s.sceneSvg && s.sceneSvg.length <= 12000) {
+    if (s.sceneSvg && s.sceneSvg.length <= 30000) {
       base.sceneSvg = s.sceneSvg;
     }
     return base;
@@ -523,6 +575,14 @@ export async function publishNewStory(input: PublishStoryInput, uid: string): Pr
   }
 }
 
+export async function deleteStoryById(storyId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'stories', storyId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `stories/${storyId}`);
+  }
+}
+
 export function subscribeToStoryNotes(
   storyId: string,
   onData: (notes: StoryNote[]) => void,
@@ -532,7 +592,6 @@ export function subscribeToStoryNotes(
   const q = query(
     collection(db, 'stories', storyId, 'notes'),
     where('storyId', '==', storyId),
-    orderBy('createdAt', 'asc'),
     limit(80)
   );
 
@@ -551,6 +610,7 @@ export function subscribeToStoryNotes(
           createdAtMs: toMillis(data.createdAt),
         };
       });
+      notes.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
       onData(notes);
     },
     (error) => {

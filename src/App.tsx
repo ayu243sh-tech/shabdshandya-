@@ -16,9 +16,12 @@ import {
 } from './types/poetry';
 import {
   deletePoemById,
+  deleteStoryById,
   fetchPublicPoems,
   fetchPublicStories,
+  isAyushPeedaPoem,
   loadOrCreateUserProfile,
+  syncPoemSceneryUpgrade,
   updateUserProfilePreferences,
 } from './services/poetryService';
 import { CalligraphyLogo } from './components/CalligraphyLogo';
@@ -107,6 +110,15 @@ export default function App() {
   useEffect(() => {
     void refreshPoems();
   }, [user?.uid]);
+
+  useEffect(() => {
+    if (!user) return;
+    for (const poem of firestorePoems) {
+      if (poem.authorUid === user.uid && isAyushPeedaPoem(poem)) {
+        void syncPoemSceneryUpgrade(poem);
+      }
+    }
+  }, [user, firestorePoems]);
 
   // Merge canonical curated poems with Firestore poems without duplicating IDs
   const allPoems = useMemo(() => {
@@ -220,6 +232,17 @@ export default function App() {
     setFirestorePoems((prev) => prev.filter((p) => p.id !== poemId));
   };
 
+  const handleOpenStory = (story: HindiStory) => {
+    setSelectedStoryId(story.id);
+    setView('storyReader');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDeleteStory = async (storyId: string) => {
+    await deleteStoryById(storyId);
+    setFirestoreStories((prev) => prev.filter((s) => s.id !== storyId));
+  };
+
   const filteredPoems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return allPoems.filter((poem) => {
@@ -238,6 +261,11 @@ export default function App() {
     if (!user) return [];
     return firestorePoems.filter((p) => p.authorUid === user.uid && !p.isCanonical);
   }, [firestorePoems, user]);
+
+  const myPublishedStories = useMemo(() => {
+    if (!user) return [];
+    return firestoreStories.filter((s) => s.authorUid === user.uid && !s.isCanonical);
+  }, [firestoreStories, user]);
 
   const featuredPoem = allPoems[0];
 
@@ -431,7 +459,6 @@ export default function App() {
                 >
                   <SceneryStage
                     sceneryUrl={featuredPoem.sceneryUrl}
-                    scenerySvg={featuredPoem.scenerySvg}
                     sceneryCaption={featuredPoem.sceneryCaption}
                     title={featuredPoem.title}
                     variant="card"
@@ -571,11 +598,9 @@ export default function App() {
                           >
                             <SceneryStage
                               sceneryUrl={poem.sceneryUrl}
-                              scenerySvg={poem.scenerySvg}
                               sceneryCaption={poem.sceneryCaption}
                               title={poem.title}
                               variant="card"
-                              preferSvg={Boolean(poem.scenerySvg)}
                               className="w-full h-full group-hover:scale-[1.03] transition-transform duration-500"
                             />
                             <div className="absolute bottom-3 left-4 right-4 text-[#FBF7F0]">
@@ -724,11 +749,14 @@ export default function App() {
             user={user}
             profile={profile}
             myPoems={myPublishedPoems}
+            myStories={myPublishedStories}
             onSignIn={() => void handleSignIn()}
             onSignOut={() => void handleSignOut()}
             onUpdateDisplayName={handleUpdateDisplayName}
             onOpenPoem={handleOpenPoem}
             onDeletePoem={handleDeletePoem}
+            onOpenStory={handleOpenStory}
+            onDeleteStory={handleDeleteStory}
           />
         )}
       </main>

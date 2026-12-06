@@ -50,7 +50,7 @@ service cloud.firestore {
       && data.sceneryUrl is string && data.sceneryUrl.size() <= 500
       && data.sceneryCaption is string && data.sceneryCaption.size() <= 300
       && data.sceneryMood is string && data.sceneryMood.size() >= 1 && data.sceneryMood.size() <= 60
-      && (!('scenerySvg' in data) || (data.scenerySvg is string && data.scenerySvg.size() <= 12000))
+      && (!('scenerySvg' in data) || (data.scenerySvg is string && data.scenerySvg.size() <= 30000))
       && data.authorUid is string && isValidId(data.authorUid)
       && data.isPublic is bool && data.isPublic == true
       && data.critiqueCount is int && data.critiqueCount >= 0 && data.critiqueCount <= 100000
@@ -142,7 +142,7 @@ service cloud.firestore {
 
     // --- Poems Collection ---
     match /poems/{poemId} {
-      allow get: if isValidId(poemId) && existing().isPublic == true;
+      allow get: if isValidId(poemId) && (resource == null || existing().isPublic == true);
       allow list: if existing().isPublic == true;
 
       allow create: if isSignedIn()
@@ -186,8 +186,10 @@ service cloud.firestore {
       match /critiques/{critiqueId} {
         allow get: if isValidId(poemId)
           && isValidId(critiqueId)
-          && existing().poemId == poemId
-          && exists(/databases/$(database)/documents/poems/$(poemId));
+          && (resource == null || (
+            existing().poemId == poemId
+            && exists(/databases/$(database)/documents/poems/$(poemId))
+          ));
 
         allow list: if isValidId(poemId)
           && existing().poemId == poemId;
@@ -224,7 +226,7 @@ service cloud.firestore {
 
     // --- Illustrated Hindi Stories Collection ---
     match /stories/{storyId} {
-      allow get: if isValidId(storyId) && existing().isPublic == true;
+      allow get: if isValidId(storyId) && (resource == null || existing().isPublic == true);
       allow list: if existing().isPublic == true;
 
       allow create: if isSignedIn()
@@ -255,8 +257,10 @@ service cloud.firestore {
       match /notes/{noteId} {
         allow get: if isValidId(storyId)
           && isValidId(noteId)
-          && existing().storyId == storyId
-          && exists(/databases/$(database)/documents/stories/$(storyId));
+          && (resource == null || (
+            existing().storyId == storyId
+            && exists(/databases/$(database)/documents/stories/$(storyId))
+          ));
 
         allow list: if isValidId(storyId)
           && existing().storyId == storyId;
@@ -284,7 +288,7 @@ service cloud.firestore {
       allow get: if isSignedIn()
         && isValidId(userId)
         && request.auth.uid == userId
-        && existing().uid == request.auth.uid;
+        && (resource == null || existing().uid == request.auth.uid);
 
       allow list: if false;
 

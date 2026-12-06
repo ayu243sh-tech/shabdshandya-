@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
-import { Sparkles, Check, Wand2 } from 'lucide-react';
+import { Sparkles, Check, Wand2, Loader2 } from 'lucide-react';
 import {
   ALL_ERAS,
   ALL_FORMS,
@@ -10,8 +10,8 @@ import {
   PoemEra,
   PoemForm,
   PoemLanguage,
+  SceneryOption,
 } from '../types/poetry';
-import { SCENERY_PRESETS } from '../data/curatedPoems';
 import { composePoemScenery, publishNewPoem } from '../services/poetryService';
 import { SceneryStage } from './SceneryStage';
 
@@ -33,18 +33,21 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
   const [language, setLanguage] = useState<PoemLanguage>('हिंदी');
   const [selectedMoods, setSelectedMoods] = useState<string[]>(['शांत']);
   const [linesText, setLinesText] = useState('');
-  const [customDirection, setCustomDirection] = useState('');
 
-  // Scenery selection state
-  const [selectedPresetKey, setSelectedPresetKey] = useState<string>(SCENERY_PRESETS[0].key);
-  const [sceneryUrl, setSceneryUrl] = useState<string>(SCENERY_PRESETS[0].url);
-  const [sceneryCaption, setSceneryCaption] = useState<string>(SCENERY_PRESETS[0].caption);
-  const [scenerySvg, setScenerySvg] = useState<string | undefined>(undefined);
-  const [preferSvg, setPreferSvg] = useState<boolean>(false);
-
+  // AI 4-option verse-matched scenery state (no manual drawing or custom picker)
+  const [aiOptions, setAiOptions] = useState<SceneryOption[]>([]);
+  const [selectedOption, setSelectedOption] = useState<SceneryOption | null>(null);
   const [generatingScenery, setGeneratingScenery] = useState(false);
+  const [sceneryError, setSceneryError] = useState('');
+  const [sceneryStatus, setSceneryStatus] = useState('');
   const [publishing, setPublishing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    if (user?.displayName && !poetName) {
+      setPoetName(user.displayName);
+    }
+  }, [user?.displayName, poetName]);
 
   const toggleMood = (mood: string) => {
     setSelectedMoods((prev) => {
@@ -56,45 +59,39 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
     });
   };
 
-  const handleSelectPreset = (key: string) => {
-    const preset = SCENERY_PRESETS.find((p) => p.key === key);
-    if (!preset) return;
-    setSelectedPresetKey(preset.key);
-    setSceneryUrl(preset.url);
-    setSceneryCaption(preset.caption);
-    setPreferSvg(false);
-  };
-
-  const handleComposeAIScenery = async () => {
-    const lines = linesText
+  const runAiAnalysisForFourOptions = async (): Promise<SceneryOption[]> => {
+    const cleanLines = linesText
       .split('\n')
       .map((l) => l.trim())
       .filter(Boolean);
 
-    if (lines.length === 0) {
-      setErrorMsg('दृश्य रचने से पहले कम से कम एक काव्य पंक्ति लिखें।');
-      return;
+    if (cleanLines.length === 0) {
+      setSceneryError('कृपया पहले कविता की पंक्तियाँ लिखें—AI आपकी पंक्तियों को पढ़कर ४ उपयुक्त दृश्य सुझाएगा।');
+      setSceneryStatus('');
+      return [];
     }
 
     setGeneratingScenery(true);
+    setSceneryError('');
+    setSceneryStatus('');
     setErrorMsg('');
     try {
       const result = await composePoemScenery({
         title: title.trim() || 'शीर्षकहीन कविता',
         form,
         moods: selectedMoods,
-        lines,
-        customDirection: customDirection.trim(),
+        lines: cleanLines,
       });
-      setSelectedPresetKey(result.sceneryMood);
-      setSceneryUrl(result.sceneryUrl);
-      setSceneryCaption(result.sceneryCaption);
-      setScenerySvg(result.scenerySvg);
-      setPreferSvg(true);
+      const options = Array.isArray(result.options) ? result.options.slice(0, 4) : [];
+      setAiOptions(options);
+      setSelectedOption(options[0] ?? null);
+      setSceneryStatus('AI ने आपकी पंक्तियों के भाव पढ़कर ४ उच्च-गुणवत्ता वाले दृश्य विकल्प तैयार किए हैं। कृपया नीचे से अपना पसंदीदा दृश्य चुनें।');
+      return options;
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error ? err.message : 'दृश्य रचना तैयार नहीं हो सकी। कृपया पुनः प्रयास करें।'
+      setSceneryError(
+        err instanceof Error ? err.message : 'पंक्तियों का विश्लेषण कर दृश्य नहीं बनाए जा सके। कृपया पुनः प्रयास करें।'
       );
+      return [];
     } finally {
       setGeneratingScenery(false);
     }
@@ -121,6 +118,15 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
       return;
     }
 
+    // Require choosing from the 4 AI-suggested painterly scenes
+    if (!selectedOption || aiOptions.length === 0) {
+      const generated = await runAiAnalysisForFourOptions();
+      if (generated.length > 0) {
+        setErrorMsg('AI ने आपकी पंक्तियों के लिए ४ दृश्य सुझाए हैं—कृपया दाईं ओर से अपना पसंदीदा दृश्य चुनकर फिर प्रकाशित करें।');
+      }
+      return;
+    }
+
     setPublishing(true);
     setErrorMsg('');
     try {
@@ -134,10 +140,9 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
           language,
           moods: selectedMoods,
           lines: cleanLines,
-          sceneryUrl,
-          sceneryCaption,
-          sceneryMood: selectedPresetKey,
-          scenerySvg: preferSvg ? scenerySvg : undefined,
+          sceneryUrl: selectedOption.sceneryUrl,
+          sceneryCaption: selectedOption.sceneryCaption,
+          sceneryMood: selectedOption.key,
         },
         user.uid
       );
@@ -151,10 +156,9 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
         language,
         moods: selectedMoods,
         lines: cleanLines,
-        sceneryUrl,
-        sceneryCaption,
-        sceneryMood: selectedPresetKey,
-        scenerySvg: preferSvg ? scenerySvg : undefined,
+        sceneryUrl: selectedOption.sceneryUrl,
+        sceneryCaption: selectedOption.sceneryCaption,
+        sceneryMood: selectedOption.key,
         authorUid: user.uid,
         isPublic: true,
         critiqueCount: 0,
@@ -177,7 +181,7 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
           अपनी कविता और उसका दृश्य संसार साझा करें
         </h1>
         <p className="text-sm font-ui-hi text-[#57534E] mt-2 max-w-2xl leading-relaxed">
-          यहाँ अपनी मौलिक रचना या कोई प्रिय शास्त्रीय कविता साझा करें। शब्दसंध्या आपकी पंक्तियों के भाव के अनुरूप पृष्ठभूमि दृश्य की परिकल्पना करेगा।
+          यहाँ अपनी कविता लिखें। शब्दसंध्या का AI आपकी पंक्तियों के भाव, बिंब और संवेदना का विश्लेषण करके स्वयं ४ जल-रंग दृश्य विकल्प प्रस्तुत करेगा—जिनमें से आप अपनी रचना के लिए सर्वश्रेष्ठ दृश्य चुन सकते हैं।
         </p>
       </header>
 
@@ -198,7 +202,7 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
 
       <form onSubmit={handlePublish} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
         {/* Left Column: Poetry Editor */}
-        <div className="lg:col-span-7 space-y-5 bg-[#F5EFE4] border border-[#DDD3C2] rounded-2xl p-6 sm:p-8">
+        <div className="lg:col-span-6 space-y-5 bg-[#F5EFE4] border border-[#DDD3C2] rounded-2xl p-6 sm:p-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-ui-hi text-[#57534E] mb-1.5">
@@ -316,10 +320,30 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
 
           {errorMsg && <p className="text-sm font-ui-hi text-[#9A3412]">{errorMsg}</p>}
 
-          <div className="pt-2 flex items-center justify-end">
+          <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => void runAiAnalysisForFourOptions()}
+              disabled={generatingScenery}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-ui-hi font-medium bg-[#1C1917] text-[#FBF7F0] rounded-lg hover:bg-[#9A3412] disabled:opacity-50 transition-colors"
+            >
+              {generatingScenery ? (
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Wand2 className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span>
+                {generatingScenery
+                  ? 'पंक्तियों का विश्लेषण हो रहा है…'
+                  : aiOptions.length > 0
+                  ? 'पंक्तियों से ४ दृश्य पुनः सुझाएँ'
+                  : 'पंक्तियों से ४ AI दृश्य सुझाएँ'}
+              </span>
+            </button>
+
             <button
               type="submit"
-              disabled={publishing}
+              disabled={publishing || generatingScenery}
               className="px-6 py-3 text-sm font-ui-hi font-medium bg-[#9A3412] text-[#FBF7F0] rounded-lg hover:bg-[#7C2D12] disabled:opacity-50 transition-colors"
             >
               {publishing ? 'प्रकाशित हो रहा है…' : 'कविता प्रकाशित करें'}
@@ -327,87 +351,101 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
           </div>
         </div>
 
-        {/* Right Column: Scenery Preview & AI Scene Composer */}
-        <div className="lg:col-span-5 flex flex-col justify-between bg-[#F5EFE4] border border-[#DDD3C2] rounded-2xl p-6 sm:p-8 space-y-5">
+        {/* Right Column: AI-Curated 4 Painterly Options Only */}
+        <div className="lg:col-span-6 flex flex-col justify-between bg-[#F5EFE4] border border-[#DDD3C2] rounded-2xl p-6 sm:p-8 space-y-5">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display-hi text-xl text-[#1C1917]">पृष्ठभूमि दृश्य परिकल्पना</h2>
-              {scenerySvg && (
-                <button
-                  type="button"
-                  onClick={() => setPreferSvg((v) => !v)}
-                  className="text-xs font-ui-hi text-[#9A3412] hover:underline"
-                >
-                  {preferSvg ? 'जल-रंग चित्र दिखाएँ' : 'AI स्याही-दृश्य दिखाएँ'}
-                </button>
+              <h2 className="font-display-hi text-xl text-[#1C1917]">
+                AI द्वारा पंक्ति-अनुरूप ४ दृश्य विकल्प
+              </h2>
+              {selectedOption && (
+                <span className="text-xs font-ui-hi text-[#9A3412] font-medium">
+                  चयनित दृश्य
+                </span>
               )}
             </div>
 
-            <div className="aspect-video w-full rounded-xl overflow-hidden border border-[#DDD3C2] relative">
-              <SceneryStage
-                sceneryUrl={sceneryUrl}
-                scenerySvg={scenerySvg}
-                sceneryCaption={sceneryCaption}
-                title={title || 'कविता का दृश्य'}
-                variant="card"
-                preferSvg={preferSvg}
-                className="w-full h-full"
-              />
-              <div className="absolute bottom-3 left-3 right-3 text-[#FBF7F0] pointer-events-none">
-                <p className="font-prose-hi text-sm leading-snug line-clamp-2">{sceneryCaption}</p>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-ui-hi text-[#57534E] mb-1.5">
-                दृश्य के लिए विशेष कल्पना (वैकल्पिक)
-              </label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={customDirection}
-                  onChange={(e) => setCustomDirection(e.target.value)}
-                  maxLength={160}
-                  placeholder="जैसे: बारिश की शाम और पुराना रेल स्टेशन"
-                  className="flex-1 px-3 py-2 text-xs font-ui-hi bg-[#FBF7F0] border border-[#DDD3C2] rounded-lg focus:outline-none focus:border-[#9A3412]"
+            {selectedOption ? (
+              <div className="aspect-video w-full rounded-xl overflow-hidden border border-[#DDD3C2] relative">
+                <SceneryStage
+                  sceneryUrl={selectedOption.sceneryUrl}
+                  sceneryCaption={selectedOption.sceneryCaption}
+                  title={selectedOption.title}
+                  variant="card"
+                  className="w-full h-full"
                 />
-                <button
-                  type="button"
-                  onClick={handleComposeAIScenery}
-                  disabled={generatingScenery}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-ui-hi font-medium bg-[#1C1917] text-[#FBF7F0] rounded-lg hover:bg-[#292524] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
-                >
-                  <Wand2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{generatingScenery ? 'रच रहे हैं…' : 'कविता से दृश्य रचें'}</span>
-                </button>
+                <div className="absolute bottom-3 left-4 right-4 text-[#FBF7F0] pointer-events-none">
+                  <p className="text-xs font-ui-hi opacity-85 mb-0.5">{selectedOption.title}</p>
+                  <p className="font-prose-hi text-sm leading-snug line-clamp-2">
+                    {selectedOption.sceneryCaption}
+                  </p>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="aspect-video w-full rounded-xl border border-dashed border-[#C7B8A1] bg-[#EFE6D6]/55 flex flex-col items-center justify-center p-6 text-center space-y-3">
+                <Wand2 className="w-7 h-7 text-[#9A3412]" aria-hidden="true" />
+                <p className="font-prose-hi text-base text-[#1C1917] max-w-sm">
+                  बाएँ ओर अपनी कविता की पंक्तियाँ लिखकर “पंक्तियों से ४ AI दृश्य सुझाएँ” दबाएँ।
+                </p>
+                <p className="text-xs font-ui-hi text-[#57534E] max-w-sm leading-relaxed">
+                  AI आपकी पंक्तियों के भाव समझकर स्वतः ४ उच्च-गुणवत्ता वाले जल-रंग दृश्य विकल्प तैयार करेगा, जिनमें से आप किसी एक को चुन सकेंगे।
+                </p>
+              </div>
+            )}
 
-            <div>
-              <label className="block text-xs font-ui-hi text-[#57534E] mb-2">
-                या संपादकीय जल-रंग दृश्यों में से चुनें
-              </label>
-              <div className="grid grid-cols-2 gap-2.5">
-                {SCENERY_PRESETS.map((preset) => {
-                  const isCurrent = !preferSvg && selectedPresetKey === preset.key;
+            {sceneryError && <p className="text-xs font-ui-hi text-[#9A3412]">{sceneryError}</p>}
+            {sceneryStatus && !sceneryError && (
+              <p className="text-xs font-ui-hi text-[#57534E] leading-relaxed">{sceneryStatus}</p>
+            )}
+
+            {aiOptions.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                {aiOptions.map((option, idx) => {
+                  const isCurrent = selectedOption?.key === option.key;
                   return (
                     <button
-                      key={preset.key}
+                      key={option.key}
                       type="button"
-                      onClick={() => handleSelectPreset(preset.key)}
-                      className={`text-left p-2.5 rounded-lg border text-xs font-ui-hi transition-colors flex items-center justify-between gap-2 ${
+                      onClick={() => {
+                        setSelectedOption(option);
+                        setErrorMsg('');
+                      }}
+                      className={`text-left rounded-xl overflow-hidden border transition-all flex flex-col ${
                         isCurrent
-                          ? 'bg-[#EFE6D6] border-[#9A3412] text-[#1C1917]'
-                          : 'bg-[#FBF7F0] border-[#DDD3C2] text-[#57534E] hover:text-[#1C1917]'
+                          ? 'bg-[#EFE6D6] border-[#9A3412] ring-1 ring-[#9A3412]'
+                          : 'bg-[#FBF7F0] border-[#DDD3C2] hover:border-[#9A3412]/60'
                       }`}
                     >
-                      <span className="truncate">{preset.label}</span>
-                      {isCurrent && <Check className="w-3.5 h-3.5 text-[#9A3412] shrink-0" />}
+                      <div className="relative aspect-[16/9] w-full overflow-hidden">
+                        <SceneryStage
+                          sceneryUrl={option.sceneryUrl}
+                          sceneryCaption={option.sceneryCaption}
+                          title={option.title}
+                          variant="card"
+                          className="w-full h-full"
+                        />
+                        <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-[#1C1917]/75 text-[#FBF7F0] text-[11px] font-ui-hi">
+                          विकल्प {idx + 1}
+                        </div>
+                        {isCurrent && (
+                          <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[#9A3412] text-[#FBF7F0] flex items-center justify-center">
+                            <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="p-3 space-y-1">
+                        <p className="text-xs font-ui-hi font-semibold text-[#1C1917] line-clamp-1">
+                          {option.title}
+                        </p>
+                        <p className="text-[11px] font-ui-hi text-[#57534E] leading-snug line-clamp-2">
+                          {option.reason}
+                        </p>
+                      </div>
                     </button>
                   );
                 })}
               </div>
-            </div>
+            )}
           </div>
 
           <div className="pt-4 border-t border-[#DDD3C2] text-xs font-ui-hi text-[#78716C] flex items-center gap-2">
