@@ -113,6 +113,90 @@ const PAINTERLY_SCENES: PainterlySceneMeta[] = [
     defaultTitle: 'लेखन मेज़ व अधूरी पांडुलिपि',
     defaultCaption: 'खुली खिड़की के पास पुराने काग़ज़, दवात-क़लम और पीतल के लैंप की गुनगुनी रोशनी।',
   },
+  {
+    key: 'crossroads',
+    url: '/src/assets/images/scenery_misty_crossroads_1796575877291.jpg',
+    themeSummary: 'Empty mist-veiled crossroads in an old Indian town at twilight under one golden streetlamp, diverging paths, uncertainty, confusion, loneliness in society',
+    defaultTitle: 'धुँधलके का चौराहा व लैम्पपोस्ट',
+    defaultCaption: 'कोहरे में डूबे पुराने शहर का चौराहा, गीली सड़क पर पीले लैम्प की झिलमिल और बिखरी राहें।',
+  },
+  {
+    key: 'mirror',
+    url: '/src/assets/images/scenery_vintage_mirror_diya_1796575878278.jpg',
+    themeSummary: 'Antique carved haveli alcove with an aged mirror reflecting a glowing clay diya and scattered rose petals, self-reflection, inner truth, fragile memories',
+    defaultTitle: 'पुराना झरोखा व आईने में दीया',
+    defaultCaption: 'नक़्क़ाशीदार आले में पुराना आईना, झिलमिलाता मिट्टी का दीया और बिखरी गुलाब की पंखुड़ियाँ।',
+  },
+  {
+    key: 'birds',
+    url: '/src/assets/images/scenery_sunset_birds_sky_1796575878774.jpg',
+    themeSummary: 'Flock of birds flying across a burnt amber dusk sky above ancient domes and calm river reflection, freedom, homecoming, longing, soaring thoughts',
+    defaultTitle: 'साँझ का आकाश व लौटते परिंदे',
+    defaultCaption: 'सिंदूरी-बैंगनी गोधूलि आकाश में गुंबदों के ऊपर उड़ता परिंदों का काफ़िला और शांत नदी।',
+  },
+  {
+    key: 'letters',
+    url: '/src/assets/images/scenery_aged_letters_rose_1796575879306.jpg',
+    themeSummary: 'Old handwritten parchment letters tied with crimson ribbon beside a pressed dried rose at dusk window, unspoken words, nostalgia, heartbreak, cherished letters',
+    defaultTitle: 'पुरानी चिट्ठियाँ व सूखा गुलाब',
+    defaultCaption: 'खुली खिड़की के किनारे लाल डोरी से बँधे पुराने ख़त और पास रखा एक सूखा गुलाब।',
+  },
+  {
+    key: 'trainrain',
+    url: '/src/assets/images/scenery_train_window_rain_1796575906931.jpg',
+    themeSummary: 'View from inside a rainy Indian train window at dusk watching misty fields and distant village lights pass by, travel, farewell, bittersweet memories',
+    defaultTitle: 'रेल की भीगी खिड़की व धुँधले खेत',
+    defaultCaption: 'बरसात की बूँदों से सजी रेलगाड़ी की खिड़की और बाहर धुंध में पीछे छूटते गाँव के दीये।',
+  },
+  {
+    key: 'fogbench',
+    url: '/src/assets/images/scenery_winter_fog_bench_1796575907749.jpg',
+    themeSummary: 'Empty weathered wooden bench beneath a bare winter tree and glowing streetlamp in misty morning fog, silence, waiting, aging, quiet contemplation',
+    defaultTitle: 'कोहरे में खाली बेंच व पतझड़ पेड़',
+    defaultCaption: 'सर्द सुबह के कोहरे में ठिठुरता ठूँठ वृक्ष, मद्धिम रोशनी और एक प्रतीक्षारत खाली बेंच।',
+  },
+  {
+    key: 'lanternalley',
+    url: '/src/assets/images/scenery_lantern_alley_1796575907608.jpg',
+    themeSummary: 'Narrow old sandstone lane after rain with hanging warm lanterns and a lone figure walking away into mist, solitude, evening stroll, searching for oneself',
+    defaultTitle: 'भीगी गली व झूलती लालटेनें',
+    defaultCaption: 'बारिश के बाद पत्थर की सँकरी गली में टिमटिमाती लालटेनें और दूर कोहरे में खोता मुसाफ़िर।',
+  },
+  {
+    key: 'sitar',
+    url: '/src/assets/images/scenery_sitar_veranda_1796575908069.jpg',
+    themeSummary: 'Sandstone courtyard veranda at golden sunset overlooking a calm lotus pond with a sitar leaning against carved pillar, music, raag, melody, aesthetic calm',
+    defaultTitle: 'कमल सरोवर व साँझ का सितार',
+    defaultCaption: 'सुनहरे सूर्यास्त के सामने दालान के स्तंभ से टिका सितार, कमल ताल और उठता धूप-धुआँ।',
+  },
+  {
+    key: 'jasmine',
+    url: '/src/assets/images/scenery_jasmine_night_1796575936194.jpg',
+    themeSummary: 'Moonlit haveli terrace wall draped in blooming white night jasmine vines under deep starry indigo sky, romance, quiet night breeze, tenderness',
+    defaultTitle: 'रातरानी आँगन व अर्धचंद्र',
+    defaultCaption: 'नीले तारों भरी रात में रातरानी की बेलों से सजा आँगन और आधी खुली खिड़की की गर्माहट।',
+  },
+  {
+    key: 'dunes',
+    url: '/src/assets/images/scenery_desert_dunes_dusk_1796575936596.jpg',
+    themeSummary: 'Vast wind-carved desert sand dunes at dusty rose twilight with distant caravan silhouettes, boundless expanse, struggle, wandering soul, deep philosophy',
+    defaultTitle: 'रेगिस्तान के टीले व दूर काफ़िला',
+    defaultCaption: 'ढलती साँझ के मरुस्थल में हवा की लकीरें और क्षितिज पर धुँधला होता ऊँटों का काफ़िला।',
+  },
+  {
+    key: 'teastall',
+    url: '/src/assets/images/scenery_tea_stall_mist_1796575938865.jpg',
+    themeSummary: 'Rustic wayside Indian tea stall under misty banyan tree at winter dawn with glowing embers and clay kulhads, everyday humanity, warmth amidst cold world',
+    defaultTitle: 'भोर की धुंध व कुल्हड़ चाय',
+    defaultCaption: 'सर्द कोहरे में बरगद तले दहकते चूल्हे पर केतली, मिट्टी के कुल्हड़ और भोर की खामोशी।',
+  },
+  {
+    key: 'banyanbells',
+    url: '/src/assets/images/scenery_banyan_temple_bells_1796575938689.jpg',
+    themeSummary: 'Ancient stone courtyard with hanging bronze bells beneath banyan roots at crimson sunset and drifting incense mist, devotion, timeless faith, inner peace',
+    defaultTitle: 'बरगद की शाख़ें व साँझ की घंटियाँ',
+    defaultCaption: 'अस्त होते सूरज की लाली में प्राचीन बरगद पर टँगी काँस्य घंटियाँ और उठती धूप की सुगंध।',
+  },
 ];
 
 const SCENE_MAP = new Map(PAINTERLY_SCENES.map((s) => [s.key, s]));
@@ -249,14 +333,16 @@ async function startServer() {
     }
   });
 
-  // --- API: AI Verse Analyzer -> 4 High-Quality Painterly Scenery Options ---
+  // --- API: AI Verse Analyzer -> 4 Fresh High-Quality Painterly Scenery Options ---
   app.post('/api/scenery/compose', async (req, res) => {
     try {
-      const { title, form, moods, lines } = req.body ?? {};
+      const { title, form, moods, lines, excludeKeys, variationSeed } = req.body ?? {};
       const cleanLines = Array.isArray(lines)
         ? lines.map((l: unknown) => String(l).trim()).filter(Boolean)
         : [];
       const cleanTitle = typeof title === 'string' ? title.trim() : '';
+      const rawExclude = Array.isArray(excludeKeys) ? excludeKeys.map(String) : [];
+      const seedNum = typeof variationSeed === 'number' ? variationSeed : 0;
 
       if (cleanLines.length === 0) {
         res.status(400).json({
@@ -265,54 +351,63 @@ async function startServer() {
         return;
       }
 
+      const excludeSet = new Set(rawExclude);
+      let candidateScenes = PAINTERLY_SCENES.filter((s) => !excludeSet.has(s.key));
+      if (candidateScenes.length < 4) {
+        const recentFour = new Set(rawExclude.slice(-4));
+        const restPool = PAINTERLY_SCENES.filter((s) => !recentFour.has(s.key) && excludeSet.has(s.key));
+        candidateScenes = [...candidateScenes, ...restPool];
+      }
+
       const poemText = cleanLines.slice(0, 40).join('\n');
       const moodList = Array.isArray(moods) ? moods.join(', ') : '';
-      const galleryCatalog = PAINTERLY_SCENES.map((s) => `- ${s.key}: ${s.themeSummary}`).join('\n');
+      const galleryCatalog = candidateScenes.map((s) => `- ${s.key}: ${s.themeSummary}`).join('\n');
 
       const response = await generateWithFallback({
-        contents: `निम्नलिखित कविता की पंक्तियों, भाव, दर्द/उल्लास और बिंबों को गहराई से पढ़ें:\n\nशीर्षक: ${cleanTitle || 'शीर्षकहीन कविता'}\nविधा: ${form || 'कविता'}\nमूड/रस: ${moodList || 'शांत'}\n\nपंक्तियाँ:\n${poemText}\n\nउपलब्ध उच्च-गुणवत्ता वाले जल-रंग (watercolor & ink-wash) चित्र:\n${galleryCatalog}\n\nकविता की पंक्तियों के भाव के अनुसार सबसे उपयुक्त **4 अलग-अलग** चित्र ('key') चुनें (पहले स्थान पर सबसे सटीक मैच)। प्रत्येक विकल्प के लिए कविता से जुड़ा एक संक्षिप्त हिंदी शीर्षक, काव्यात्मक विवरण (sceneryCaption), और यह दृश्य इन पंक्तियों से क्यों मेल खाता है उसका 1 संक्षिप्त कारण लिखें।`,
+        contents: `निम्नलिखित कविता की पंक्तियों, भाव, दर्द/उल्लास और बिंबों को गहराई से पढ़ें (रचनात्मक चक्र #${seedNum + 1}):\n\nशीर्षक: ${cleanTitle || 'शीर्षकहीन कविता'}\nविधा: ${form || 'कविता'}\nमूड/रस: ${moodList || 'शांत'}\n\nपंक्तियाँ:\n${poemText}\n\nइस बार के लिए उपलब्ध जल-रंग (watercolor & ink-wash) चित्रों की सूची:\n${galleryCatalog}\n\nकेवल ऊपर दी गई सूची में से ही सबसे उपयुक्त **4 अलग-अलग** चित्र ('key') चुनें (हर बार नए और ताज़ा दृष्टिकोण से)। प्रत्येक विकल्प के लिए इस कविता की पंक्तियों के अनुरूप एक मौलिक हिंदी शीर्षक, काव्यात्मक विवरण (sceneryCaption), और यह दृश्य इन पंक्तियों से क्यों मेल खाता है उसका 1 संक्षिप्त कारण लिखें।`,
         config: {
-            systemInstruction:
-              'आप शब्दसंध्या पत्रिका के वरिष्ठ कला-निदेशक एवं काव्य-मर्मज्ञ हैं। आपका कार्य कवि की पंक्तियों की गहराई समझकर उपलब्ध १२ हस्तनिर्मित जल-रंग चित्रों में से ४ सर्वाधिक उपयुक्त व भिन्न चित्रों का चयन करना और प्रत्येक के लिए मर्मस्पर्शी, स्वाभाविक हिंदी विवरण लिखना है। चारों विकल्पों में अलग-अलग key होनी चाहिए।',
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-            responseMimeType: 'application/json',
-            responseSchema: {
-              type: Type.OBJECT,
-              properties: {
-                options: {
-                  type: Type.ARRAY,
-                  description: 'Exactly 4 distinct painterly scenery options ranked from best match to 4th best match.',
-                  items: {
-                    type: Type.OBJECT,
-                    properties: {
-                      key: {
-                        type: Type.STRING,
-                        enum: PAINTERLY_SCENES.map((s) => s.key),
-                      },
-                      title: {
-                        type: Type.STRING,
-                        description: '3 से 6 शब्दों का काव्यात्मक दृश्य शीर्षक (हिंदी में)',
-                      },
-                      sceneryCaption: {
-                        type: Type.STRING,
-                        description: 'कविता की पंक्तियों से जुड़ता हुआ 1-2 वाक्यों का सुंदर हिंदी दृश्य विवरण',
-                      },
-                      reason: {
-                        type: Type.STRING,
-                        description: 'यह दृश्य कविता की किन पंक्तियों/भावों से मेल खाता है (1 संक्षिप्त हिंदी वाक्य)',
-                      },
+          systemInstruction:
+            'आप शब्दसंध्या पत्रिका के वरिष्ठ कला-निदेशक एवं काव्य-मर्मज्ञ हैं। आपका कार्य कवि की पंक्तियों की गहराई समझकर दी गई उपलब्ध सूची में से ४ भिन्न, अनदेखे और सर्वाधिक उपयुक्त जल-रंग चित्रों का चयन करना और प्रत्येक के लिए कविता से जुड़ा मौलिक, मर्मस्पर्शी हिंदी विवरण लिखना है। चारों विकल्पों में अलग-अलग key होनी चाहिए।',
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              options: {
+                type: Type.ARRAY,
+                description: 'Exactly 4 distinct painterly scenery options from the provided catalog.',
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    key: {
+                      type: Type.STRING,
+                      enum: candidateScenes.map((s) => s.key),
+                    },
+                    title: {
+                      type: Type.STRING,
+                      description: '3 से 6 शब्दों का काव्यात्मक दृश्य शीर्षक (हिंदी में)',
+                    },
+                    sceneryCaption: {
+                      type: Type.STRING,
+                      description: 'कविता की पंक्तियों से जुड़ता हुआ 1-2 वाक्यों का सुंदर हिंदी दृश्य विवरण',
+                    },
+                    reason: {
+                      type: Type.STRING,
+                      description: 'यह दृश्य कविता की किन पंक्तियों/भावों से मेल खाता है (1 संक्षिप्त हिंदी वाक्य)',
                     },
                   },
                 },
               },
             },
           },
+        },
       });
 
       const parsed = extractJson<{
         options?: Array<{ key?: string; title?: string; sceneryCaption?: string; reason?: string }>;
       }>(response.text, '{"options":[]}');
 
+      const candidateMap = new Map(candidateScenes.map((s) => [s.key, s]));
       const usedKeys = new Set<string>();
       const finalOptions: Array<{
         key: string;
@@ -324,7 +419,7 @@ async function startServer() {
 
       if (Array.isArray(parsed.options)) {
         for (const item of parsed.options) {
-          const meta = item.key ? SCENE_MAP.get(item.key) : undefined;
+          const meta = item.key ? candidateMap.get(item.key) : undefined;
           if (!meta || usedKeys.has(meta.key)) continue;
           usedKeys.add(meta.key);
           finalOptions.push({
@@ -338,8 +433,11 @@ async function startServer() {
         }
       }
 
-      // Guarantee 4 distinct painterly options even if the model returns duplicates or fewer items
-      for (const fallbackScene of PAINTERLY_SCENES) {
+      const rotatedCandidates = [
+        ...candidateScenes.slice(seedNum % candidateScenes.length),
+        ...candidateScenes.slice(0, seedNum % candidateScenes.length),
+      ];
+      for (const fallbackScene of [...rotatedCandidates, ...PAINTERLY_SCENES]) {
         if (finalOptions.length >= 4) break;
         if (usedKeys.has(fallbackScene.key)) continue;
         usedKeys.add(fallbackScene.key);
@@ -348,7 +446,7 @@ async function startServer() {
           title: fallbackScene.defaultTitle,
           sceneryCaption: fallbackScene.defaultCaption,
           sceneryUrl: fallbackScene.url,
-          reason: 'कविता के समग्र वातावरण और संवेदना के अनुरूप कलात्मक दृश्य विकल्प।',
+          reason: 'कविता के समग्र वातावरण और संवेदना के अनुरूप नया कलात्मक दृश्य विकल्प।',
         });
       }
 
@@ -362,6 +460,51 @@ async function startServer() {
     } catch (err) {
       console.error('Error composing scenery options:', err);
       res.status(500).json({ error: 'पंक्तियों के अनुसार दृश्य सुझाव तैयार करने में समस्या आई। कृपया पुनः प्रयास करें।' });
+    }
+  });
+
+  // --- API: Hinglish / Roman Hindi -> Pure Devanagari Script Transliteration ---
+  app.post('/api/poems/transliterate', async (req, res) => {
+    try {
+      const { title, lines } = req.body ?? {};
+      const cleanTitle = typeof title === 'string' ? title.trim() : '';
+      const cleanLines = Array.isArray(lines) ? lines.map((l: unknown) => String(l)) : [];
+
+      if (!cleanTitle && cleanLines.every((l) => !l.trim())) {
+        res.status(400).json({ error: 'हिंदी देवनागरी में बदलने के लिए कृपया पहले शीर्षक या पंक्तियाँ लिखें।' });
+        return;
+      }
+
+      const response = await generateWithFallback({
+        contents: `नीचे दिए गए रोमन-हिंदी (Hinglish) कविता शीर्षक और पंक्तियों को शुद्ध, स्वाभाविक हिंदी देवनागरी लिपि में बदलें। शब्दों का अर्थ या कविता का भाव न बदलें—केवल अंग्रेज़ी अक्षरों (Roman script) में लिखे हिंदी/उर्दू शब्दों को सही वर्तनी और मात्राओं के साथ देवनागरी हिंदी में लिखें (जैसे "Peeda apne man ki" -> "पीड़ा अपने मन की", "Sabne apni marzi thopi" -> "सबने अपनी मर्ज़ी थोपी", "duze ki man ki peeda kaun jane" -> "दूजे की मन की पीड़ा कौन जाने")। पंक्तियों की संख्या बिल्कुल बराबर रखें।\n\nशीर्षक: ${cleanTitle}\nपंक्तियाँ (JSON array):\n${JSON.stringify(cleanLines)}`,
+        config: {
+          systemInstruction:
+            'आप एक कुशल हिंदी-उर्दू काव्य लिप्यंतरण विशेषज्ञ हैं। आप रोमन अक्षरों में लिखी हिंदी/हिंग्लिश कविता का सटीक देवनागरी लिप्यंतरण करते हैं।',
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              titleHindi: { type: Type.STRING },
+              linesHindi: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+              },
+            },
+          },
+        },
+      });
+
+      const parsed = extractJson<{ titleHindi?: string; linesHindi?: string[] }>(response.text, '{}');
+      res.json({
+        titleHindi: typeof parsed.titleHindi === 'string' ? parsed.titleHindi : cleanTitle,
+        linesHindi: Array.isArray(parsed.linesHindi) && parsed.linesHindi.length === cleanLines.length
+          ? parsed.linesHindi.map((l) => String(l))
+          : cleanLines,
+      });
+    } catch (err) {
+      console.error('Error transliterating poem:', err);
+      res.status(500).json({ error: 'देवनागरी लिप्यंतरण में समस्या आई। कृपया पुनः प्रयास करें।' });
     }
   });
 

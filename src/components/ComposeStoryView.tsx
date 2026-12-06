@@ -48,6 +48,8 @@ export const ComposeStoryView: React.FC<ComposeStoryViewProps> = ({
   const [composingSceneIdx, setComposingSceneIdx] = useState<number | null>(null);
   const [sceneErrors, setSceneErrors] = useState<Record<number, string>>({});
   const [sceneOptionsByIdx, setSceneOptionsByIdx] = useState<Record<number, SceneryOption[]>>({});
+  const [seenKeysByIdx, setSeenKeysByIdx] = useState<Record<number, string[]>>({});
+  const [cycleByIdx, setCycleByIdx] = useState<Record<number, number>>({});
   const [publishing, setPublishing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -120,14 +122,24 @@ export const ComposeStoryView: React.FC<ComposeStoryViewProps> = ({
     setSceneErrors((prev) => ({ ...prev, [idx]: '' }));
     setErrorMsg('');
     try {
+      const currentSeen = seenKeysByIdx[idx] || [];
+      const currentCycle = cycleByIdx[idx] || 0;
       const result = await composePoemScenery({
         title: `${title || 'कहानी'} — ${sc.sceneTitle}`,
         form: 'नज़्म',
         moods,
         lines,
+        excludeKeys: currentSeen,
+        variationSeed: currentCycle,
       });
       const opts = Array.isArray(result.options) ? result.options.slice(0, 4) : [];
+      const newKeys = opts.map((o) => o.key);
       setSceneOptionsByIdx((prev) => ({ ...prev, [idx]: opts }));
+      setCycleByIdx((prev) => ({ ...prev, [idx]: currentCycle + 1 }));
+      setSeenKeysByIdx((prev) => {
+        const merged = Array.from(new Set([...(prev[idx] || []), ...newKeys]));
+        return { ...prev, [idx]: merged.length >= 24 ? newKeys : merged };
+      });
       updateScene(idx, {
         sceneImageUrl: result.sceneryUrl,
         sceneSetting: result.sceneryCaption,

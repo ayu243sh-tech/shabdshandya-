@@ -85,6 +85,8 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
   const [activeSceneUrl, setActiveSceneUrl] = useState<string>(poem.sceneryUrl);
   const [activeSceneCaption, setActiveSceneCaption] = useState<string>(poem.sceneryCaption);
   const [aiSceneOptions, setAiSceneOptions] = useState<SceneryOption[]>([]);
+  const [seenReaderSceneKeys, setSeenReaderSceneKeys] = useState<string[]>([]);
+  const [readerSceneCycle, setReaderSceneCycle] = useState<number>(0);
   const [composingLiveScenery, setComposingLiveScenery] = useState<boolean>(false);
   const [liveSceneryError, setLiveSceneryError] = useState<string>('');
 
@@ -107,6 +109,8 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
     setActiveSceneUrl(poem.sceneryUrl);
     setActiveSceneCaption(poem.sceneryCaption);
     setAiSceneOptions([]);
+    setSeenReaderSceneKeys([]);
+    setReaderSceneCycle(0);
     setLiveSceneryError('');
   }, [poem]);
 
@@ -152,9 +156,17 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
         form: poem.form,
         moods: poem.moods,
         lines: poem.lines,
+        excludeKeys: seenReaderSceneKeys,
+        variationSeed: readerSceneCycle,
       });
       const options = Array.isArray(result.options) ? result.options.slice(0, 4) : [];
+      const newKeys = options.map((o) => o.key);
       setAiSceneOptions(options);
+      setReaderSceneCycle((c) => c + 1);
+      setSeenReaderSceneKeys((prev) => {
+        const merged = Array.from(new Set([...prev, ...newKeys]));
+        return merged.length >= 24 ? newKeys : merged;
+      });
       if (options[0]) {
         setActiveSceneUrl(options[0].sceneryUrl);
         setActiveSceneCaption(options[0].sceneryCaption);

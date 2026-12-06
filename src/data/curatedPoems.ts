@@ -80,6 +80,78 @@ export const SCENERY_PRESETS: SceneryPreset[] = [
     url: '/src/assets/images/scenery_study_lamp_1796558922823.jpg',
     caption: 'खुली खिड़की के पास पुराने काग़ज़, दवात-क़लम और पीतल के लैंप की गुनगुनी रोशनी।',
   },
+  {
+    key: 'crossroads',
+    label: 'धुँधलके का चौराहा व लैम्पपोस्ट',
+    url: '/src/assets/images/scenery_misty_crossroads_1796575877291.jpg',
+    caption: 'कोहरे में डूबे पुराने शहर का चौराहा, गीली सड़क पर पीले लैम्प की झिलमिल और बिखरी राहें।',
+  },
+  {
+    key: 'mirror',
+    label: 'पुराना झरोखा व आईने में दीया',
+    url: '/src/assets/images/scenery_vintage_mirror_diya_1796575878278.jpg',
+    caption: 'नक़्क़ाशीदार आले में पुराना आईना, झिलमिलाता मिट्टी का दीया और बिखरी गुलाब की पंखुड़ियाँ।',
+  },
+  {
+    key: 'birds',
+    label: 'साँझ का आकाश व लौटते परिंदे',
+    url: '/src/assets/images/scenery_sunset_birds_sky_1796575878774.jpg',
+    caption: 'सिंदूरी-बैंगनी गोधूलि आकाश में गुंबदों के ऊपर उड़ता परिंदों का काफ़िला और शांत नदी।',
+  },
+  {
+    key: 'letters',
+    label: 'पुरानी चिट्ठियाँ व सूखा गुलाब',
+    url: '/src/assets/images/scenery_aged_letters_rose_1796575879306.jpg',
+    caption: 'खुली खिड़की के किनारे लाल डोरी से बँधे पुराने ख़त और पास रखा एक सूखा गुलाब।',
+  },
+  {
+    key: 'trainrain',
+    label: 'रेल की भीगी खिड़की व धुँधले खेत',
+    url: '/src/assets/images/scenery_train_window_rain_1796575906931.jpg',
+    caption: 'बरसात की बूँदों से सजी रेलगाड़ी की खिड़की और बाहर धुंध में पीछे छूटते गाँव के दीये।',
+  },
+  {
+    key: 'fogbench',
+    label: 'कोहरे में खाली बेंच व पतझड़ पेड़',
+    url: '/src/assets/images/scenery_winter_fog_bench_1796575907749.jpg',
+    caption: 'सर्द सुबह के कोहरे में ठिठुरता ठूँठ वृक्ष, मद्धिम रोशनी और एक प्रतीक्षारत खाली बेंच।',
+  },
+  {
+    key: 'lanternalley',
+    label: 'भीगी गली व झूलती लालटेनें',
+    url: '/src/assets/images/scenery_lantern_alley_1796575907608.jpg',
+    caption: 'बारिश के बाद पत्थर की सँकरी गली में टिमटिमाती लालटेनें और दूर कोहरे में खोता मुसाफ़िर।',
+  },
+  {
+    key: 'sitar',
+    label: 'कमल सरोवर व साँझ का सितार',
+    url: '/src/assets/images/scenery_sitar_veranda_1796575908069.jpg',
+    caption: 'सुनहरे सूर्यास्त के सामने दालान के स्तंभ से टिका सितार, कमल ताल और उठता धूप-धुआँ।',
+  },
+  {
+    key: 'jasmine',
+    label: 'रातरानी आँगन व अर्धचंद्र',
+    url: '/src/assets/images/scenery_jasmine_night_1796575936194.jpg',
+    caption: 'नीले तारों भरी रात में रातरानी की बेलों से सजा आँगन और आधी खुली खिड़की की गर्माहट।',
+  },
+  {
+    key: 'dunes',
+    label: 'रेगिस्तान के टीले व दूर काफ़िला',
+    url: '/src/assets/images/scenery_desert_dunes_dusk_1796575936596.jpg',
+    caption: 'ढलती साँझ के मरुस्थल में हवा की लकीरें और क्षितिज पर धुँधला होता ऊँटों का काफ़िला।',
+  },
+  {
+    key: 'teastall',
+    label: 'भोर की धुंध व कुल्हड़ चाय',
+    url: '/src/assets/images/scenery_tea_stall_mist_1796575938865.jpg',
+    caption: 'सर्द कोहरे में बरगद तले दहकते चूल्हे पर केतली, मिट्टी के कुल्हड़ और भोर की खामोशी।',
+  },
+  {
+    key: 'banyanbells',
+    label: 'बरगद की शाख़ें व साँझ की घंटियाँ',
+    url: '/src/assets/images/scenery_banyan_temple_bells_1796575938689.jpg',
+    caption: 'अस्त होते सूरज की लाली में प्राचीन बरगद पर टँगी काँस्य घंटियाँ और उठती धूप की सुगंध।',
+  },
 ];
 
 export const CURATED_POEMS: Poem[] = [

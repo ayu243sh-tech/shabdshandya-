@@ -33,6 +33,7 @@ const SCENE_DESCRIPTORS: SceneMatchDescriptor[] = [
       'adhe',
       'aadhe',
       'duje',
+      'duze',
       'samjhe',
       'duniya',
       'shor',
@@ -109,6 +110,276 @@ const SCENE_DESCRIPTORS: SceneMatchDescriptor[] = [
     moods: ['शांत', 'विरह', 'दर्शन'],
     forms: ['ग़ज़ल', 'गीत', 'नज़्म'],
     reasonTemplate: 'अर्धरात्रि की छत और अकेले दीये की तरह यह दृश्य पंक्तियों के शांत अंतर्मन को दर्शाता है।',
+  },
+  {
+    key: 'crossroads',
+    keywords: [
+      'raah',
+      'rasta',
+      'bheed',
+      'man',
+      'marzi',
+      'apne',
+      'kaun',
+      'adhe',
+      'aadhe',
+      'chauraha',
+      'shehar',
+      'राह',
+      'रास्ता',
+      'भीड़',
+      'शहर',
+      'मंज़िल',
+      'दिशा',
+    ],
+    moods: ['विद्रोह', 'दर्शन', 'करुण', 'शांत'],
+    forms: ['नज़्म', 'मुक्तछंद', 'ग़ज़ल'],
+    reasonTemplate: 'धुँधलके के चौराहे पर अपनी-अपनी राह चलते लोग और अकेले खड़े मन का सशक्त बिंब।',
+  },
+  {
+    key: 'mirror',
+    keywords: [
+      'aaina',
+      'aina',
+      'chehra',
+      'sach',
+      'apne',
+      'man',
+      'dil',
+      'dil',
+      'khud',
+      'rooh',
+      'आईना',
+      'चेहरा',
+      'सच',
+      'अंतर्मन',
+      'ख़ुद',
+      'दीया',
+    ],
+    moods: ['दर्शन', 'विरह', 'करुण', 'शांत'],
+    forms: ['ग़ज़ल', 'नज़्म', 'दोहा'],
+    reasonTemplate: 'पुराने आईने और झिलमिलाते दीये में झाँकती आत्म-चिंतन और अनकही सच्चाई की झलक।',
+  },
+  {
+    key: 'letters',
+    keywords: [
+      'khat',
+      'chitthi',
+      'yaad',
+      'gulab',
+      'lafz',
+      'baat',
+      'wada',
+      'pyar',
+      'ishq',
+      'ख़त',
+      'चिट्ठी',
+      'याद',
+      'गुलाब',
+      'वादा',
+      'बात',
+    ],
+    moods: ['विरह', 'शृंगार', 'करुण'],
+    forms: ['ग़ज़ल', 'नज़्म', 'गीत'],
+    reasonTemplate: 'पुरानी चिट्ठियों और सूखे गुलाब की स्मृति पंक्तियों की आत्मीय पीड़ा को जीवंत करती है।',
+  },
+  {
+    key: 'birds',
+    keywords: [
+      'parinde',
+      'panchi',
+      'aasman',
+      'aakash',
+      'udna',
+      'pankh',
+      'shaam',
+      'ghar',
+      'azadi',
+      'परिंदे',
+      'पक्षी',
+      'आकाश',
+      'उड़ान',
+      'पंख',
+      'शाम',
+      'घर',
+    ],
+    moods: ['प्रकृति', 'उल्लास', 'शांत', 'विद्रोह'],
+    forms: ['गीत', 'मुक्तछंद', 'नज़्म'],
+    reasonTemplate: 'साँझ के आकाश में उड़ते परिंदे मन की मुक्ति, उड़ान और घर लौटने की आकांक्षा दिखाते हैं।',
+  },
+  {
+    key: 'trainrain',
+    keywords: [
+      'safar',
+      'rail',
+      'train',
+      'khidki',
+      'barish',
+      'boond',
+      'door',
+      'yaad',
+      'सफ़र',
+      'रेल',
+      'खिड़की',
+      'बारिश',
+      'बूँद',
+      'दूर',
+    ],
+    moods: ['विरह', 'प्रकृति', 'करुण'],
+    forms: ['नज़्म', 'गीत', 'मुक्तछंद'],
+    reasonTemplate: 'भीगी रेल-खिड़की से पीछे छूटता संसार सफ़र, स्मृति और समय के प्रवाह का प्रतीक है।',
+  },
+  {
+    key: 'fogbench',
+    keywords: [
+      'intezaar',
+      'akela',
+      'khali',
+      'kohra',
+      'subah',
+      'thand',
+      'maun',
+      'waqt',
+      'इंतज़ार',
+      'खाली',
+      'कोहरा',
+      'सुबह',
+      'मौन',
+      'वक़्त',
+    ],
+    moods: ['शांत', 'विरह', 'करुण', 'दर्शन'],
+    forms: ['मुक्तछंद', 'नज़्म'],
+    reasonTemplate: 'कोहरे में खड़ी खाली बेंच प्रतीक्षा, मौन और ठहरे हुए समय की मार्मिक अनुभूति कराती है।',
+  },
+  {
+    key: 'lanternalley',
+    keywords: [
+      'gali',
+      'raat',
+      'shehar',
+      'raah',
+      'musafir',
+      'akela',
+      'bheed',
+      'sabne',
+      'गली',
+      'शहर',
+      'मुसाफ़िर',
+      'अकेला',
+      'राह',
+    ],
+    moods: ['विरह', 'करुण', 'विद्रोह', 'शांत'],
+    forms: ['ग़ज़ल', 'नज़्म'],
+    reasonTemplate: 'भीगी गली में मद्धिम लालटेनों के बीच आगे बढ़ता एकाकी राही कविता के स्वर से जुड़ता है।',
+  },
+  {
+    key: 'sitar',
+    keywords: [
+      'raag',
+      'rag',
+      'geet',
+      'sangeet',
+      'sur',
+      'saaz',
+      'sitar',
+      'kamal',
+      'राग',
+      'गीत',
+      'संगीत',
+      'सुर',
+      'साज़',
+      'सितार',
+      'कमल',
+    ],
+    moods: ['शांत', 'शृंगार', 'उल्लास', 'दर्शन'],
+    forms: ['गीत', 'ग़ज़ल', 'नज़्म'],
+    reasonTemplate: 'साँझ के दालान में रखा सितार और कमल सरोवर कविता के “अपने-अपने राग” और लय से मिलता है।',
+  },
+  {
+    key: 'jasmine',
+    keywords: [
+      'chand',
+      'raat',
+      'khushboo',
+      'phool',
+      'pyar',
+      'ishq',
+      'chandni',
+      'चाँद',
+      'रात',
+      'ख़ुशबू',
+      'फूल',
+      'प्यार',
+      'इश्क़',
+    ],
+    moods: ['शृंगार', 'शांत', 'प्रकृति'],
+    forms: ['ग़ज़ल', 'गीत'],
+    reasonTemplate: 'चाँदनी रात में खिली रातरानी और खुली खिड़की की रोशनी कोमल भावनाओं को निखारती है।',
+  },
+  {
+    key: 'dunes',
+    keywords: [
+      'safar',
+      'dharti',
+      'ret',
+      'karwan',
+      'manzil',
+      'duniya',
+      'zindagi',
+      'सफ़र',
+      'रेत',
+      'कारवाँ',
+      'मंज़िल',
+      'दुनिया',
+      'ज़िंदगी',
+    ],
+    moods: ['दर्शन', 'विरह', 'विद्रोह'],
+    forms: ['मुक्तछंद', 'नज़्म', 'दोहा'],
+    reasonTemplate: 'विशाल मरुस्थल और दूर जाता काफ़िला जीवन की अनंत यात्रा और अस्तित्वगत सोच को उभारता है।',
+  },
+  {
+    key: 'teastall',
+    keywords: [
+      'subah',
+      'chai',
+      'gaon',
+      'log',
+      'duniya',
+      'garam',
+      'miti',
+      'सुबह',
+      'चाय',
+      'गाँव',
+      'लोग',
+      'दुनिया',
+      'मिट्टी',
+    ],
+    moods: ['शांत', 'उल्लास', 'दर्शन'],
+    forms: ['मुक्तछंद', 'नज़्म', 'दोहा'],
+    reasonTemplate: 'भोर के कोहरे में कुल्हड़ की गर्माहट सहज मानवीय जीवन और यथार्थ से कविता को जोड़ती है।',
+  },
+  {
+    key: 'banyanbells',
+    keywords: [
+      'mandir',
+      'ghanti',
+      'prabhu',
+      'bhakti',
+      'isha',
+      'ram',
+      'bargad',
+      'dhoop',
+      'मंदिर',
+      'घंटी',
+      'प्रभु',
+      'भक्ति',
+      'ईश्वर',
+      'राम',
+      'बरगद',
+    ],
+    moods: ['शांत', 'दर्शन', 'करुण'],
+    forms: ['दोहा', 'गीत', 'नज़्म'],
+    reasonTemplate: 'बरगद पर टँगी घंटियों और सांध्य धूप की आभा में गहरी आध्यात्मिक शांति झलकती है।',
   },
   {
     key: 'station',
@@ -210,7 +481,7 @@ const SCENE_DESCRIPTORS: SceneMatchDescriptor[] = [
       'प्रभु',
       'राम',
     ],
-    moods: ['शांत', 'भक्ति', 'दर्शन'],
+    moods: ['शांत', 'दर्शन'],
     forms: ['दोहा', 'गीत', 'नज़्म'],
     reasonTemplate: 'गोधूलि बेला और तैरते दीपों की शांत लय कविता के चिंतनशील स्वर को गहराती है।',
   },
@@ -340,6 +611,8 @@ export function buildLocalSceneryOptions(params: {
   form: PoemForm;
   moods: string[];
   lines: string[];
+  excludeKeys?: string[];
+  variationSeed?: number;
 }): {
   options: SceneryOption[];
   sceneryCaption: string;
@@ -348,29 +621,42 @@ export function buildLocalSceneryOptions(params: {
 } {
   const combinedText = `${params.title} ${params.lines.join(' ')}`.toLowerCase();
   const moodSet = new Set(params.moods);
+  const excludeSet = new Set(params.excludeKeys || []);
+  const seed = params.variationSeed || 0;
 
-  const ranked = SCENE_DESCRIPTORS.map((desc, idx) => {
-    let score = 0;
-    for (const kw of desc.keywords) {
-      if (combinedText.includes(kw.toLowerCase())) {
-        score += 4;
+  let candidateDescs = SCENE_DESCRIPTORS.filter((d) => !excludeSet.has(d.key));
+  if (candidateDescs.length < 4) {
+    const recentFour = new Set((params.excludeKeys || []).slice(-4));
+    const fallbackPool = SCENE_DESCRIPTORS.filter(
+      (d) => !recentFour.has(d.key) && excludeSet.has(d.key)
+    );
+    candidateDescs = [...candidateDescs, ...fallbackPool];
+  }
+
+  const ranked = candidateDescs
+    .map((desc, idx) => {
+      let score = 0;
+      for (const kw of desc.keywords) {
+        if (combinedText.includes(kw.toLowerCase())) {
+          score += 4;
+        }
       }
-    }
-    for (const mood of desc.moods) {
-      if (moodSet.has(mood)) {
-        score += 3;
+      for (const mood of desc.moods) {
+        if (moodSet.has(mood)) {
+          score += 3;
+        }
       }
-    }
-    if (desc.forms.includes(params.form)) {
-      score += 2;
-    }
-    // Slight deterministic tie-breaker so varied verses still get balanced choices
-    const tieBreaker = (combinedText.length + idx * 7) % 3;
-    return {
-      desc,
-      score: score * 10 + (score > 0 ? tieBreaker : 0) - idx * 0.1,
-    };
-  }).sort((a, b) => b.score - a.score);
+      if (desc.forms.includes(params.form)) {
+        score += 2;
+      }
+      // Subtle rotation on repeated requests so ties always surface fresh designs
+      const rotationBoost = ((idx + seed * 5) % candidateDescs.length) * 0.15;
+      return {
+        desc,
+        score: score * 10 + rotationBoost,
+      };
+    })
+    .sort((a, b) => b.score - a.score);
 
   const selectedFour = ranked.slice(0, 4);
   const options: SceneryOption[] = selectedFour.map(({ desc }) => {
@@ -391,6 +677,286 @@ export function buildLocalSceneryOptions(params: {
     sceneryMood: primary.key,
     sceneryUrl: primary.sceneryUrl,
   };
+}
+
+// --- Hinglish / Roman Hindi -> Pure Devanagari Local Transliterator ---
+const HINGLISH_SMS_NORMALIZATIONS: Array<[RegExp, string]> = [
+  [/\bwhi\b/gi, 'wahi'],
+  [/\bnhi\b/gi, 'nahi'],
+  [/\bnaahi\b/gi, 'nahi'],
+  [/\bduze\b/gi, 'dooje'],
+  [/\bduje\b/gi, 'dooje'],
+  [/\baallape\b/gi, 'alaape'],
+  [/\ballape\b/gi, 'alaape'],
+  [/\badhe\b/gi, 'aadhe'],
+  [/\bkam\b/gi, 'kaam'],
+  [/\bkuchh\b/gi, 'kuch'],
+  [/\bkyu\b/gi, 'kyon'],
+  [/\bjb\b/gi, 'jab'],
+  [/\btb\b/gi, 'tab'],
+  [/\bsb\b/gi, 'sab'],
+  [/\bhr\b/gi, 'har'],
+  [/\bphr\b/gi, 'phir'],
+  [/\bkhin\b/gi, 'kahin'],
+  [/\bmein\b/gi, 'mein'],
+  [/\bhain\b/gi, 'hain'],
+  [/\bpeeda\b/gi, 'peeda'],
+];
+
+const CURATED_WORD_DICTIONARY: Record<string, string> = {
+  sabne: 'सबने',
+  apni: 'अपनी',
+  apne: 'अपने',
+  apna: 'अपना',
+  marzi: 'मर्ज़ी',
+  thopi: 'थोपी',
+  hi: 'ही',
+  raag: 'राग',
+  rag: 'राग',
+  alaape: 'अलापे',
+  alape: 'अलापे',
+  hai: 'है',
+  hain: 'हैं',
+  jiske: 'जिसके',
+  jiski: 'जिसकी',
+  jiska: 'जिसका',
+  man: 'मन',
+  mein: 'में',
+  me: 'में',
+  jo: 'जो',
+  aaya: 'आया',
+  wahi: 'वही',
+  kaam: 'काम',
+  kaje: 'काजे',
+  kaaje: 'काजे',
+  dooje: 'दूजे',
+  ki: 'की',
+  ke: 'के',
+  ka: 'का',
+  ko: 'को',
+  se: 'से',
+  peeda: 'पीड़ा',
+  kaun: 'कौन',
+  jane: 'जाने',
+  jaane: 'जाने',
+  samjhe: 'समझे',
+  sab: 'सब',
+  aadhe: 'आधे',
+  dil: 'दिल',
+  dard: 'दर्द',
+  ishq: 'इश्क़',
+  pyar: 'प्यार',
+  pyaar: 'प्यार',
+  mohabbat: 'मोहब्बत',
+  raat: 'रात',
+  chand: 'चाँद',
+  subah: 'सुबह',
+  shaam: 'शाम',
+  zindagi: 'ज़िंदगी',
+  waqt: 'वक़्त',
+  khushi: 'ख़ुशी',
+  aansu: 'आँसू',
+  khamosh: 'ख़ामोश',
+  tanhai: 'तन्हाई',
+  yaad: 'याद',
+  yaadein: 'यादें',
+  safar: 'सफ़र',
+  raah: 'राह',
+  duniya: 'दुनिया',
+  tum: 'तुम',
+  hum: 'हम',
+  main: 'मैं',
+  aur: 'और',
+  par: 'पर',
+  kya: 'क्या',
+  kyon: 'क्यों',
+  nahi: 'नहीं',
+  phir: 'फिर',
+  bhi: 'भी',
+  kuch: 'कुछ',
+};
+
+function normalizeRomanLineForDevanagari(text: string): string {
+  let out = text;
+  for (const [pattern, replacement] of HINGLISH_SMS_NORMALIZATIONS) {
+    out = out.replace(pattern, replacement);
+  }
+  return out;
+}
+
+function isAlreadyDevanagari(text: string): boolean {
+  const devanagariMatches = text.match(/[\u0900-\u097F]/g) || [];
+  const latinMatches = text.match(/[a-zA-Z]/g) || [];
+  return devanagariMatches.length > 0 && latinMatches.length === 0;
+}
+
+async function googleInputToolsTransliterateLine(rawLine: string): Promise<string | null> {
+  const trimmed = rawLine.trim();
+  if (!trimmed || isAlreadyDevanagari(trimmed)) return rawLine;
+
+  const normalized = normalizeRomanLineForDevanagari(trimmed);
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4500);
+    const url = `https://inputtools.google.com/request?text=${encodeURIComponent(
+      normalized
+    )}&itc=hi-t-i0-und&num=1&cp=0&cs=1&ie=utf-8&oe=utf-8`;
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+
+    const json = (await res.json()) as unknown;
+    if (
+      Array.isArray(json) &&
+      json[0] === 'SUCCESS' &&
+      Array.isArray(json[1]) &&
+      Array.isArray(json[1][0]) &&
+      Array.isArray(json[1][0][1]) &&
+      typeof json[1][0][1][0] === 'string'
+    ) {
+      return json[1][0][1][0];
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function offlinePhoneticWordToDevanagari(word: string): string {
+  const lower = word.toLowerCase();
+  if (CURATED_WORD_DICTIONARY[lower]) {
+    return CURATED_WORD_DICTIONARY[lower];
+  }
+
+  // Fallback simple syllable transliterator for offline edge cases
+  const consonants: Array<[string, string]> = [
+    ['ksh', 'क्ष'],
+    ['gya', 'ज्ञ'],
+    ['kh', 'ख'],
+    ['gh', 'घ'],
+    ['chh', 'छ'],
+    ['ch', 'च'],
+    ['jh', 'झ'],
+    ['th', 'थ'],
+    ['dh', 'ध'],
+    ['ph', 'फ'],
+    ['bh', 'भ'],
+    ['sh', 'श'],
+    ['k', 'क'],
+    ['g', 'ग'],
+    ['j', 'ज'],
+    ['t', 'त'],
+    ['d', 'द'],
+    ['n', 'न'],
+    ['p', 'प'],
+    ['f', 'फ़'],
+    ['b', 'ब'],
+    ['m', 'म'],
+    ['y', 'य'],
+    ['r', 'र'],
+    ['l', 'ल'],
+    ['v', 'व'],
+    ['w', 'व'],
+    ['s', 'स'],
+    ['h', 'ह'],
+    ['z', 'ज़'],
+  ];
+  const vowelsStart: Array<[string, string]> = [
+    ['aa', 'आ'],
+    ['ai', 'ऐ'],
+    ['au', 'औ'],
+    ['ee', 'ई'],
+    ['oo', 'ऊ'],
+    ['a', 'अ'],
+    ['i', 'इ'],
+    ['u', 'उ'],
+    ['e', 'ए'],
+    ['o', 'ओ'],
+  ];
+  const matras: Array<[string, string]> = [
+    ['aa', 'ा'],
+    ['ai', 'ै'],
+    ['au', 'ौ'],
+    ['ee', 'ी'],
+    ['oo', 'ू'],
+    ['a', ''],
+    ['i', 'ि'],
+    ['u', 'ु'],
+    ['e', 'े'],
+    ['o', 'ो'],
+  ];
+
+  let idx = 0;
+  let result = '';
+  let lastWasConsonant = false;
+
+  while (idx < lower.length) {
+    if (!/[a-z]/.test(lower[idx])) {
+      result += lower[idx];
+      idx++;
+      lastWasConsonant = false;
+      continue;
+    }
+
+    if (lastWasConsonant) {
+      const m = matras.find(([k]) => lower.startsWith(k, idx));
+      if (m) {
+        result += m[1];
+        idx += m[0].length;
+        lastWasConsonant = false;
+        continue;
+      }
+    } else {
+      const v = vowelsStart.find(([k]) => lower.startsWith(k, idx));
+      if (v) {
+        result += v[1];
+        idx += v[0].length;
+        lastWasConsonant = false;
+        continue;
+      }
+    }
+
+    const c = consonants.find(([k]) => lower.startsWith(k, idx));
+    if (c) {
+      if (lastWasConsonant) {
+        result += '्';
+      }
+      result += c[1];
+      idx += c[0].length;
+      lastWasConsonant = true;
+      continue;
+    }
+
+    result += lower[idx];
+    idx++;
+    lastWasConsonant = false;
+  }
+
+  return result;
+}
+
+function offlineFallbackTransliterateLine(rawLine: string): string {
+  const normalized = normalizeRomanLineForDevanagari(rawLine);
+  return normalized.replace(/[a-zA-Z]+/g, (token) => offlinePhoneticWordToDevanagari(token));
+}
+
+export async function transliterateHinglishToHindiLocal(params: {
+  title: string;
+  lines: string[];
+}): Promise<{ titleHindi: string; linesHindi: string[] }> {
+  const convertOne = async (text: string): Promise<string> => {
+    if (!text.trim() || isAlreadyDevanagari(text)) return text;
+    const remote = await googleInputToolsTransliterateLine(text);
+    if (remote) return remote;
+    return offlineFallbackTransliterateLine(text);
+  };
+
+  const [titleHindi, linesHindi] = await Promise.all([
+    convertOne(params.title),
+    Promise.all(params.lines.map((l) => convertOne(l))),
+  ]);
+
+  return { titleHindi, linesHindi };
 }
 
 export function buildLocalPoeticAnalysis(poem: Poem): PoeticAnalysis {

@@ -39,6 +39,7 @@ import {
   buildLocalPoeticAnalysis,
   buildLocalRecommendations,
   buildLocalSceneryOptions,
+  transliterateHinglishToHindiLocal,
 } from './localLiteraryFallback';
 
 const SOLITUDE_UPGRADE_URL = '/src/assets/images/scenery_solitude_dusk_1796558920336.jpg';
@@ -454,12 +455,36 @@ export async function composePoemScenery(params: {
   form: PoemForm;
   moods: string[];
   lines: string[];
+  excludeKeys?: string[];
+  variationSeed?: number;
 }): Promise<ComposedSceneryResult> {
   const data = await safePostJson<ComposedSceneryResult>('/api/scenery/compose', params);
   if (data && Array.isArray(data.options) && data.options.length > 0) {
     return data;
   }
   return buildLocalSceneryOptions(params);
+}
+
+export async function transliteratePoemToDevanagari(params: {
+  title: string;
+  lines: string[];
+}): Promise<{ titleHindi: string; linesHindi: string[] }> {
+  const data = await safePostJson<{ titleHindi?: string; linesHindi?: string[] }>(
+    '/api/poems/transliterate',
+    params
+  );
+  if (
+    data &&
+    typeof data.titleHindi === 'string' &&
+    Array.isArray(data.linesHindi) &&
+    data.linesHindi.length === params.lines.length
+  ) {
+    return {
+      titleHindi: data.titleHindi,
+      linesHindi: data.linesHindi.map(String),
+    };
+  }
+  return transliterateHinglishToHindiLocal(params);
 }
 
 export async function fetchPersonalizedMatches(

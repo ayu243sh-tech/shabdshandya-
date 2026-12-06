@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
-import { Sparkles, Check, Wand2, Loader2 } from 'lucide-react';
+import { Sparkles, Check, Wand2, Loader2, Languages, RotateCcw } from 'lucide-react';
 import {
   ALL_ERAS,
   ALL_FORMS,
@@ -12,7 +12,11 @@ import {
   PoemLanguage,
   SceneryOption,
 } from '../types/poetry';
-import { composePoemScenery, publishNewPoem } from '../services/poetryService';
+import {
+  composePoemScenery,
+  publishNewPoem,
+  transliteratePoemToDevanagari,
+} from '../services/poetryService';
 import { formatReadableAppError } from '../services/localLiteraryFallback';
 import { SceneryStage } from './SceneryStage';
 
@@ -35,12 +39,20 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
   const [selectedMoods, setSelectedMoods] = useState<string[]>(['शांत']);
   const [linesText, setLinesText] = useState('');
 
-  // AI 4-option verse-matched scenery state (no manual drawing or custom picker)
+  // AI 4-option verse-matched scenery state (fresh rotation across 24 artworks)
   const [aiOptions, setAiOptions] = useState<SceneryOption[]>([]);
   const [selectedOption, setSelectedOption] = useState<SceneryOption | null>(null);
+  const [seenSceneKeys, setSeenSceneKeys] = useState<string[]>([]);
+  const [sceneryCycle, setSceneryCycle] = useState(0);
   const [generatingScenery, setGeneratingScenery] = useState(false);
   const [sceneryError, setSceneryError] = useState('');
   const [sceneryStatus, setSceneryStatus] = useState('');
+
+  // Hinglish -> Hindi Devanagari transliteration state
+  const [transliterating, setTransliterating] = useState(false);
+  const [transliterateNote, setTransliterateNote] = useState('');
+  const [romanBackup, setRomanBackup] = useState<{ title: string; linesText: string } | null>(null);
+
   const [publishing, setPublishing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -77,16 +89,27 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
     setSceneryStatus('');
     setErrorMsg('');
     try {
+      const nextCycle = sceneryCycle + 1;
       const result = await composePoemScenery({
         title: title.trim() || 'शीर्षकहीन कविता',
         form,
         moods: selectedMoods,
         lines: cleanLines,
+        excludeKeys: seenSceneKeys,
+        variationSeed: sceneryCycle,
       });
       const options = Array.isArray(result.options) ? result.options.slice(0, 4) : [];
+      const newKeys = options.map((o) => o.key);
       setAiOptions(options);
       setSelectedOption(options[0] ?? null);
-      setSceneryStatus('AI ने आपकी पंक्तियों के भाव पढ़कर ४ उच्च-गुणवत्ता वाले दृश्य विकल्प तैयार किए हैं। कृपया नीचे से अपना पसंदीदा दृश्य चुनें।');
+      setSceneryCycle(nextCycle);
+      setSeenSceneKeys((prev) => {
+        const merged = Array.from(new Set([...prev, ...newKeys]));
+        return merged.length >= 24 ? newKeys : merged;
+      });
+      setSceneryStatus(
+        `AI ने आपकी पंक्तियों के लिए ४ नए जल-रंग दृश्य विकल्प (सेट ${nextCycle}) तैयार किए हैं। कृपया पसंदीदा दृश्य चुनें या फिर से नए विकल्प देखें।`
+      );
       return options;
     } catch (err) {
       setSceneryError(
@@ -99,6 +122,47 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
     } finally {
       setGeneratingScenery(false);
     }
+  };
+
+  const handleConvertToHindiScript = async () => {
+    if (!title.trim() && !linesText.trim()) {
+      setErrorMsg('हिंदी फ़ॉन्ट में बदलने के लिए कृपया पहले कविता का शीर्षक या पंक्तियाँ लिखें।');
+      return;
+    }
+
+    setTransliterating(true);
+    setErrorMsg('');
+    setTransliterateNote('');
+    const previousDraft = { title, linesText };
+    try {
+      const result = await transliteratePoemToDevanagari({
+        title,
+        lines: linesText.split('\n'),
+      });
+      setRomanBackup(previousDraft);
+      setTitle(result.titleHindi);
+      setLinesText(result.linesHindi.join('\n'));
+      setTransliterateNote(
+        'शीर्षक और सभी पंक्तियाँ हिंदी देवनागरी लिपि में बदल दी गई हैं। चाहें तो आप इन्हें थोड़ा सुधार भी सकते हैं।'
+      );
+    } catch (err) {
+      setErrorMsg(
+        formatReadableAppError(
+          err,
+          'हिंदी फ़ॉन्ट में बदलने में समस्या आई। कृपया पुनः प्रयास करें।'
+        )
+      );
+    } finally {
+      setTransliterating(false);
+    }
+  };
+
+  const handleRestoreRomanDraft = () => {
+    if (!romanBackup) return;
+    setTitle(romanBackup.title);
+    setLinesText(romanBackup.linesText);
+    setRomanBackup(null);
+    setTransliterateNote('');
   };
 
   const handlePublish = async (e: React.FormEvent) => {
@@ -334,6 +398,44 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
             />
           </div>
 
+          {/* Hinglish -> Pure Hindi Devanagari Converter Bar */}
+          <div className="rounded-xl bg-[#EFE6D6]/75 border border-[#DDD3C2] p-3.5 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <p className="text-xs font-ui-hi text-[#57534E]">
+                अंग्रेज़ी अक्षरों (Hinglish) में लिखा है? एक क्लिक में शीर्षक व पंक्तियाँ हिंदी में बदलें:
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleConvertToHindiScript()}
+                  disabled={transliterating}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-ui-hi font-medium bg-[#FBF7F0] text-[#9A3412] border border-[#9A3412]/40 rounded-lg hover:bg-[#9A3412] hover:text-[#FBF7F0] disabled:opacity-50 transition-colors whitespace-nowrap"
+                >
+                  {transliterating ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Languages className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                  <span>{transliterating ? 'हिंदी में बदल रहा है…' : 'हिंदी फ़ॉन्ट में बदलें'}</span>
+                </button>
+
+                {romanBackup && (
+                  <button
+                    type="button"
+                    onClick={handleRestoreRomanDraft}
+                    className="inline-flex items-center gap-1 px-3 py-2 text-xs font-ui-hi text-[#57534E] bg-[#FBF7F0] border border-[#DDD3C2] rounded-lg hover:text-[#1C1917] transition-colors whitespace-nowrap"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>मूल अक्षर लाएँ</span>
+                  </button>
+                )}
+              </div>
+            </div>
+            {transliterateNote && (
+              <p className="text-[11px] font-ui-hi text-[#57534E]">{transliterateNote}</p>
+            )}
+          </div>
+
           {errorMsg && <p className="text-sm font-ui-hi text-[#9A3412]">{errorMsg}</p>}
 
           <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
@@ -350,9 +452,9 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
               )}
               <span>
                 {generatingScenery
-                  ? 'पंक्तियों का विश्लेषण हो रहा है…'
+                  ? 'नए दृश्य तैयार हो रहे हैं…'
                   : aiOptions.length > 0
-                  ? 'पंक्तियों से ४ दृश्य पुनः सुझाएँ'
+                  ? '४ नए दृश्य विकल्प दिखाएँ'
                   : 'पंक्तियों से ४ AI दृश्य सुझाएँ'}
               </span>
             </button>
