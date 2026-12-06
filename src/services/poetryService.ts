@@ -35,6 +35,11 @@ import {
   StoryScene,
   StoryStatus,
 } from '../types/poetry';
+import {
+  buildLocalPoeticAnalysis,
+  buildLocalRecommendations,
+  buildLocalSceneryOptions,
+} from './localLiteraryFallback';
 
 const SOLITUDE_UPGRADE_URL = '/src/assets/images/scenery_solitude_dusk_1796558920336.jpg';
 const SOLITUDE_UPGRADE_CAPTION =
@@ -380,24 +385,61 @@ export async function updateUserProfilePreferences(
   }
 }
 
-// --- Server AI Endpoints ---
-export async function analyzePoemWithAI(poem: Poem): Promise<PoeticAnalysis> {
-  const res = await fetch('/api/poems/analyze', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      title: poem.title,
-      poetName: poem.poetName,
-      form: poem.form,
-      language: poem.language,
-      lines: poem.lines,
-    }),
-  });
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.error || 'काव्य विश्लेषण उपलब्ध नहीं हो सका।');
+// --- Server AI Endpoints (with Static-Host / Offline Semantic Fallback) ---
+async function safePostJson<T>(url: string, body: unknown): Promise<T | null> {
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+    const contentType = res.headers.get('content-type') || '';
+    const text = await res.text();
+
+    if (!contentType.includes('application/json')) {
+      return null;
+    }
+
+    let parsed: (T & { error?: string }) | null = null;
+    try {
+      parsed = JSON.parse(text) as T & { error?: string };
+    } catch {
+      return null;
+    }
+
+    if (res.status === 400 && parsed?.error) {
+      throw new Error(parsed.error);
+    }
+
+    if (!res.ok || !parsed) {
+      return null;
+    }
+
+    return parsed as T;
+  } catch (err) {
+    if (err instanceof Error && err.message && !err.message.includes('Failed to fetch') && !err.message.includes('NetworkError')) {
+      // Only rethrow explicit 400 validation errors from our own backend
+      if (err.message.includes('कृपया')) {
+        throw err;
+      }
+    }
+    return null;
   }
-  return data as PoeticAnalysis;
+}
+
+export async function analyzePoemWithAI(poem: Poem): Promise<PoeticAnalysis> {
+  const data = await safePostJson<PoeticAnalysis>('/api/poems/analyze', {
+    title: poem.title,
+    poetName: poem.poetName,
+    form: poem.form,
+    language: poem.language,
+    lines: poem.lines,
+  });
+  if (data && typeof data.bhavarth === 'string' && data.bhavarth.trim().length > 0) {
+    return data;
+  }
+  return buildLocalPoeticAnalysis(poem);
 }
 
 export interface ComposedSceneryResult {
@@ -413,16 +455,11 @@ export async function composePoemScenery(params: {
   moods: string[];
   lines: string[];
 }): Promise<ComposedSceneryResult> {
-  const res = await fetch('/api/scenery/compose', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(params),
-  });
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.error || 'दृश्य विकल्प तैयार करने में त्रुटि हुई।');
+  const data = await safePostJson<ComposedSceneryResult>('/api/scenery/compose', params);
+  if (data && Array.isArray(data.options) && data.options.length > 0) {
+    return data;
   }
-  return data as ComposedSceneryResult;
+  return buildLocalSceneryOptions(params);
 }
 
 export async function fetchPersonalizedMatches(
@@ -430,26 +467,21 @@ export async function fetchPersonalizedMatches(
   preferredForms: PoemForm[],
   poems: Poem[]
 ): Promise<CuratedRecommendation[]> {
-  const res = await fetch('/api/poems/match', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      preferredMoods,
-      preferredForms,
-      poems: poems.map((p) => ({
-        id: p.id,
-        title: p.title,
-        poetName: p.poetName,
-        form: p.form,
-        moods: p.moods,
-      })),
-    }),
+  const data = await safePostJson<{ recommendations?: CuratedRecommendation[] }>('/api/poems/match', {
+    preferredMoods,
+    preferredForms,
+    poems: poems.map((p) => ({
+      id: p.id,
+      title: p.title,
+      poetName: p.poetName,
+      form: p.form,
+      moods: p.moods,
+    })),
   });
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.error || 'अनुशंसा सूची सँवारने में त्रुटि हुई।');
+  if (data && Array.isArray(data.recommendations) && data.recommendations.length > 0) {
+    return data.recommendations;
   }
-  return Array.isArray(data.recommendations) ? data.recommendations : [];
+  return buildLocalRecommendations(preferredMoods, preferredForms, poems);
 }
 
 // --- Illustrated Hindi Stories (Firestore) ---

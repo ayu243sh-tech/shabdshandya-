@@ -12,6 +12,7 @@ import {
 } from '../types/poetry';
 import { SCENERY_PRESETS } from '../data/curatedPoems';
 import { composePoemScenery, publishNewStory } from '../services/poetryService';
+import { formatReadableAppError } from '../services/localLiteraryFallback';
 import { SceneryStage } from './SceneryStage';
 
 interface ComposeStoryViewProps {
@@ -134,7 +135,7 @@ export const ComposeStoryView: React.FC<ComposeStoryViewProps> = ({
     } catch (err) {
       setSceneErrors((prev) => ({
         ...prev,
-        [idx]: err instanceof Error ? err.message : 'दृश्य चित्र तैयार नहीं हो सका।',
+        [idx]: formatReadableAppError(err, 'दृश्य चित्र तैयार नहीं हो सका।'),
       }));
     } finally {
       setComposingSceneIdx(null);
@@ -193,7 +194,7 @@ export const ComposeStoryView: React.FC<ComposeStoryViewProps> = ({
         createdAtMs: Date.now(),
       });
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'कहानी प्रकाशित करने में त्रुटि हुई।');
+      setErrorMsg(formatReadableAppError(err, 'कहानी प्रकाशित करने में त्रुटि हुई।'));
     } finally {
       setPublishing(false);
     }

@@ -13,6 +13,7 @@ import {
   SceneryOption,
 } from '../types/poetry';
 import { composePoemScenery, publishNewPoem } from '../services/poetryService';
+import { formatReadableAppError } from '../services/localLiteraryFallback';
 import { SceneryStage } from './SceneryStage';
 
 interface ComposePoemViewProps {
@@ -89,7 +90,10 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
       return options;
     } catch (err) {
       setSceneryError(
-        err instanceof Error ? err.message : 'पंक्तियों का विश्लेषण कर दृश्य नहीं बनाए जा सके। कृपया पुनः प्रयास करें।'
+        formatReadableAppError(
+          err,
+          'पंक्तियों का विश्लेषण कर दृश्य नहीं बनाए जा सके। कृपया पुनः प्रयास करें।'
+        )
       );
       return [];
     } finally {
@@ -122,7 +126,9 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
     if (!selectedOption || aiOptions.length === 0) {
       const generated = await runAiAnalysisForFourOptions();
       if (generated.length > 0) {
-        setErrorMsg('AI ने आपकी पंक्तियों के लिए ४ दृश्य सुझाए हैं—कृपया दाईं ओर से अपना पसंदीदा दृश्य चुनकर फिर प्रकाशित करें।');
+        setSceneryStatus(
+          'AI ने आपकी पंक्तियों के लिए ४ दृश्य सुझाए हैं—कृपया दाईं ओर से अपना पसंदीदा दृश्य चुनकर फिर “कविता प्रकाशित करें” दबाएँ।'
+        );
       }
       return;
     }
@@ -166,7 +172,10 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
       });
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : 'कविता प्रकाशित करने में त्रुटि हुई। कृपया पुनः प्रयास करें।'
+        formatReadableAppError(
+          err,
+          'कविता प्रकाशित करने में त्रुटि हुई। कृपया पुनः प्रयास करें।'
+        )
       );
     } finally {
       setPublishing(false);
@@ -206,12 +215,15 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-ui-hi text-[#57534E] mb-1.5">
-                कविता का शीर्षक
+                कविता का शीर्षक <span className="text-[#9A3412]">*</span>
               </label>
               <input
                 type="text"
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  if (errorMsg) setErrorMsg('');
+                }}
                 maxLength={140}
                 placeholder="जैसे: संध्या का अंतिम दीप"
                 className="w-full px-3.5 py-2.5 text-sm font-ui-hi bg-[#FBF7F0] border border-[#DDD3C2] rounded-lg focus:outline-none focus:border-[#9A3412]"
@@ -307,12 +319,16 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
 
           <div>
             <label className="block text-xs font-ui-hi text-[#57534E] mb-1.5">
-              कविता की पंक्तियाँ (प्रत्येक पंक्ति नई लाइन में लिखें)
+              कविता की पंक्तियाँ (प्रत्येक पंक्ति नई लाइन में लिखें) <span className="text-[#9A3412]">*</span>
             </label>
             <textarea
               rows={9}
               value={linesText}
-              onChange={(e) => setLinesText(e.target.value)}
+              onChange={(e) => {
+                setLinesText(e.target.value);
+                if (errorMsg) setErrorMsg('');
+                if (sceneryError) setSceneryError('');
+              }}
               placeholder={'नीले अंबर के नीचे जब ठहरती है साँझ,\nतब शब्दों के दीप जलते हैं मौन आँगन में…'}
               className="w-full px-4 py-3 text-base font-prose-hi leading-relaxed bg-[#FBF7F0] border border-[#DDD3C2] rounded-lg focus:outline-none focus:border-[#9A3412]"
             />
