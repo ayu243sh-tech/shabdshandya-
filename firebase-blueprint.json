@@ -106,10 +106,11 @@
         "favoriteForm": { "type": "string", "enum": ["ग़ज़ल", "नज़्म", "दोहा", "मुक्तछंद", "गीत"] },
         "followersCount": { "type": "integer" },
         "followingCount": { "type": "integer" },
+        "isPublic": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["uid", "displayName", "bio", "favoriteForm", "followersCount", "followingCount", "createdAt", "updatedAt"]
+      "required": ["uid", "displayName", "bio", "favoriteForm", "followersCount", "followingCount", "isPublic", "createdAt", "updatedAt"]
     },
     "UserConnection": {
       "title": "UserConnection",
@@ -132,9 +133,10 @@
         "poemId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "userUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "userName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "isPublic": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["poemId", "userUid", "userName", "createdAt"]
+      "required": ["poemId", "userUid", "userName", "isPublic", "createdAt"]
     },
     "CommunityShare": {
       "title": "CommunityShare",
@@ -150,11 +152,12 @@
         "targetExcerpt": { "type": "string", "maxLength": 300 },
         "targetImageUrl": { "type": "string", "maxLength": 500 },
         "commentary": { "type": "string", "maxLength": 400 },
+        "isPublic": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": [
         "authorUid", "authorName", "targetType", "targetId", "targetTitle",
-        "targetAuthor", "targetExcerpt", "targetImageUrl", "commentary", "createdAt"
+        "targetAuthor", "targetExcerpt", "targetImageUrl", "commentary", "isPublic", "createdAt"
       ]
     },
     "LiteraryGroup": {

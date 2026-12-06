@@ -179,11 +179,12 @@ export default function App() {
   }, [authReady, user]);
 
   // Load public poems, stories, and community social data
-  const refreshSocialData = async () => {
+  const refreshSocialData = async (uidOverride?: string) => {
+    const activeUid = uidOverride ?? auth.currentUser?.uid ?? user?.uid;
     const [remotePoets, remoteConnections, remoteLikes, remoteShares, remoteGroups] =
       await Promise.all([
         fetchPublicPoets().catch(() => [] as PoetPublicProfile[]),
-        fetchConnections().catch(() => [] as UserConnection[]),
+        fetchConnections(activeUid).catch(() => [] as UserConnection[]),
         fetchPoemLikes().catch(() => [] as PoemLike[]),
         fetchCommunityShares().catch(() => [] as CommunityShare[]),
         fetchLiteraryGroups().catch(() => [] as LiteraryGroup[]),

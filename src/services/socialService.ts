@@ -49,17 +49,27 @@ export async function syncPublicPoetProfile(
 
     if (snap.exists()) {
       const data = snap.data();
-      if (overrides && (overrides.displayName !== undefined || overrides.bio !== undefined || overrides.favoriteForm !== undefined)) {
+      const needsPublicBackfill = data.isPublic !== true;
+      if (
+        needsPublicBackfill ||
+        (overrides &&
+          (overrides.displayName !== undefined ||
+            overrides.bio !== undefined ||
+            overrides.favoriteForm !== undefined))
+      ) {
         const updatePayload: Record<string, unknown> = {
           updatedAt: serverTimestamp(),
         };
-        if (overrides.displayName !== undefined) {
+        if (needsPublicBackfill) {
+          updatePayload.isPublic = true;
+        }
+        if (overrides?.displayName !== undefined) {
           updatePayload.displayName = overrides.displayName.trim().slice(0, 80) || 'साहित्यकार';
         }
-        if (overrides.bio !== undefined) {
+        if (overrides?.bio !== undefined) {
           updatePayload.bio = overrides.bio.trim().slice(0, 240);
         }
-        if (overrides.favoriteForm !== undefined) {
+        if (overrides?.favoriteForm !== undefined) {
           updatePayload.favoriteForm = overrides.favoriteForm;
         }
         await updateDoc(poetRef, updatePayload);
@@ -87,6 +97,7 @@ export async function syncPublicPoetProfile(
 
     await setDoc(poetRef, {
       ...initial,
+      isPublic: true,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -99,7 +110,7 @@ export async function syncPublicPoetProfile(
 export async function fetchPublicPoets(): Promise<PoetPublicProfile[]> {
   const path = 'poets';
   try {
-    const q = query(collection(db, path), limit(80));
+    const q = query(collection(db, path), where('isPublic', '==', true), limit(80));
     const snap = await getDocs(q);
     return snap.docs
       .map((d) => {
@@ -121,10 +132,15 @@ export async function fetchPublicPoets(): Promise<PoetPublicProfile[]> {
 }
 
 // --- Follow / Connect Graph ---
-export async function fetchConnections(): Promise<UserConnection[]> {
+export async function fetchConnections(followerUid?: string): Promise<UserConnection[]> {
+  if (!followerUid) return [];
   const path = 'connections';
   try {
-    const q = query(collection(db, path), limit(200));
+    const q = query(
+      collection(db, path),
+      where('followerUid', '==', followerUid),
+      limit(200)
+    );
     const snap = await getDocs(q);
     return snap.docs.map((d) => {
       const data = d.data();
@@ -213,7 +229,7 @@ export async function toggleFollowPoet(
 export async function fetchPoemLikes(): Promise<PoemLike[]> {
   const path = 'poemLikes';
   try {
-    const q = query(collection(db, path), limit(250));
+    const q = query(collection(db, path), where('isPublic', '==', true), limit(250));
     const snap = await getDocs(q);
     return snap.docs.map((d) => {
       const data = d.data();
@@ -247,6 +263,7 @@ export async function togglePoemLike(
       poemId,
       userUid: user.uid,
       userName: (displayName || user.displayName || 'पाठक').trim().slice(0, 80),
+      isPublic: true,
       createdAt: serverTimestamp(),
     });
     return true;
@@ -259,7 +276,7 @@ export async function togglePoemLike(
 export async function fetchCommunityShares(): Promise<CommunityShare[]> {
   const path = 'communityShares';
   try {
-    const q = query(collection(db, path), limit(60));
+    const q = query(collection(db, path), where('isPublic', '==', true), limit(60));
     const snap = await getDocs(q);
     return snap.docs
       .map((d) => {
@@ -299,6 +316,7 @@ export async function createCommunityShare(
     targetExcerpt: input.targetExcerpt.trim().slice(0, 300),
     targetImageUrl: input.targetImageUrl.trim().slice(0, 500),
     commentary: input.commentary.trim().slice(0, 400),
+    isPublic: true,
     createdAt: serverTimestamp(),
   };
 
