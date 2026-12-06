@@ -144,3 +144,111 @@ export const ALL_STORY_GENRES: StoryGenre[] = [
   'लोक कथा',
 ];
 
+export interface PoetPublicProfile {
+  uid: string;
+  displayName: string;
+  bio: string;
+  favoriteForm: PoemForm;
+  followersCount: number;
+  followingCount: number;
+  createdAtMs?: number;
+}
+
+export interface UserConnection {
+  id: string;
+  followerUid: string;
+  targetUid: string;
+  followerName: string;
+  targetName: string;
+  createdAtMs?: number;
+}
+
+export interface PoemLike {
+  id: string;
+  poemId: string;
+  userUid: string;
+  userName: string;
+  createdAtMs?: number;
+}
+
+export interface CommunityShare {
+  id: string;
+  authorUid: string;
+  authorName: string;
+  targetType: 'poem' | 'story';
+  targetId: string;
+  targetTitle: string;
+  targetAuthor: string;
+  targetExcerpt: string;
+  targetImageUrl: string;
+  commentary: string;
+  createdAtMs?: number;
+}
+
+export type GroupCategory =
+  | 'ग़ज़ल महफ़िल'
+  | 'हिंदी कविता'
+  | 'कहानी चौपाल'
+  | 'उर्दू अदब'
+  | 'मुक्त संवाद';
+
+export const ALL_GROUP_CATEGORIES: GroupCategory[] = [
+  'ग़ज़ल महफ़िल',
+  'हिंदी कविता',
+  'कहानी चौपाल',
+  'उर्दू अदब',
+  'मुक्त संवाद',
+];
+
+export interface LiteraryGroup {
+  id: string;
+  name: string;
+  description: string;
+  category: GroupCategory;
+  coverImageUrl: string;
+  creatorUid: string;
+  creatorName: string;
+  memberCount: number;
+  isPublic: boolean;
+  createdAtMs?: number;
+  isCuratedStarter?: boolean;
+}
+
+export interface GroupMember {
+  id: string;
+  groupId: string;
+  uid: string;
+  displayName: string;
+  role: 'admin' | 'member';
+  joinedAtMs?: number;
+}
+
+export type GroupPostType = 'शेर / पंक्ति' | 'विमर्श' | 'रचना साझा';
+
+export const ALL_GROUP_POST_TYPES: GroupPostType[] = [
+  'शेर / पंक्ति',
+  'विमर्श',
+  'रचना साझा',
+];
+
+export interface GroupPost {
+  id: string;
+  groupId: string;
+  authorUid: string;
+  authorName: string;
+  postType: GroupPostType;
+  body: string;
+  attachedPoemId: string;
+  attachedPoemTitle: string;
+  createdAtMs?: number;
+}
+
+export interface GroupPostReply {
+  id: string;
+  groupId: string;
+  postId: string;
+  authorUid: string;
+  authorName: string;
+  body: string;
+  createdAtMs?: number;
+}

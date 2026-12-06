@@ -7,6 +7,7 @@ import {
   ChevronRight,
   MessageSquare,
   Send,
+  Share2,
   Trash2,
 } from 'lucide-react';
 import { HindiStory, StoryNote } from '../types/poetry';
@@ -20,6 +21,8 @@ import { SceneryStage } from './SceneryStage';
 interface StoryReaderViewProps {
   story: HindiStory;
   user: User | null;
+  onShareStory?: (story: HindiStory) => void;
+  onOpenPoetProfile?: (uid: string, fallbackName?: string) => void;
   onBack: () => void;
   onSignIn: () => void;
 }
@@ -29,6 +32,8 @@ type BookMode = 'bookFlow' | 'sceneFocus';
 export const StoryReaderView: React.FC<StoryReaderViewProps> = ({
   story,
   user,
+  onShareStory,
+  onOpenPoetProfile,
   onBack,
   onSignIn,
 }) => {
@@ -103,31 +108,44 @@ export const StoryReaderView: React.FC<StoryReaderViewProps> = ({
           <span>सभी कहानियों पर लौटें</span>
         </button>
 
-        {/* Segmented Reading Mode Toggle */}
-        <div className="flex items-center gap-1 p-1 bg-[#EFE6D6] rounded-lg">
-          <button
-            type="button"
-            onClick={() => setBookMode('bookFlow')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-ui-hi font-medium rounded-md transition-colors whitespace-nowrap ${
-              bookMode === 'bookFlow'
-                ? 'bg-[#FBF7F0] text-[#1C1917] shadow-sm'
-                : 'text-[#57534E] hover:text-[#1C1917]'
-            }`}
-          >
-            <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>संपूर्ण सचित्र पुस्तक</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setBookMode('sceneFocus')}
-            className={`px-3.5 py-1.5 text-xs font-ui-hi font-medium rounded-md transition-colors whitespace-nowrap ${
-              bookMode === 'sceneFocus'
-                ? 'bg-[#FBF7F0] text-[#1C1917] shadow-sm'
-                : 'text-[#57534E] hover:text-[#1C1917]'
-            }`}
-          >
-            दृश्य-दर-दृश्य पठन
-          </button>
+        <div className="flex flex-wrap items-center gap-3">
+          {onShareStory && (
+            <button
+              type="button"
+              onClick={() => onShareStory(story)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#F5EFE4] hover:bg-[#EFE6D6] text-[#1C1917] border border-[#DDD3C2] text-xs font-ui-hi font-medium transition-colors whitespace-nowrap"
+            >
+              <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>साझा करें</span>
+            </button>
+          )}
+
+          {/* Segmented Reading Mode Toggle */}
+          <div className="flex items-center gap-1 p-1 bg-[#EFE6D6] rounded-lg">
+            <button
+              type="button"
+              onClick={() => setBookMode('bookFlow')}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-ui-hi font-medium rounded-md transition-colors whitespace-nowrap ${
+                bookMode === 'bookFlow'
+                  ? 'bg-[#FBF7F0] text-[#1C1917] shadow-sm'
+                  : 'text-[#57534E] hover:text-[#1C1917]'
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>संपूर्ण सचित्र पुस्तक</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setBookMode('sceneFocus')}
+              className={`px-3.5 py-1.5 text-xs font-ui-hi font-medium rounded-md transition-colors whitespace-nowrap ${
+                bookMode === 'sceneFocus'
+                  ? 'bg-[#FBF7F0] text-[#1C1917] shadow-sm'
+                  : 'text-[#57534E] hover:text-[#1C1917]'
+              }`}
+            >
+              दृश्य-दर-दृश्य पठन
+            </button>
+          </div>
         </div>
       </div>
 
@@ -146,7 +164,17 @@ export const StoryReaderView: React.FC<StoryReaderViewProps> = ({
         <h1 className="font-display-hi text-4xl sm:text-5xl text-[#1C1917] leading-tight text-balance">
           {story.title}
         </h1>
-        <p className="font-prose-hi text-lg text-[#9A3412] mt-2">{story.authorName}</p>
+        {onOpenPoetProfile && story.authorUid && story.authorUid !== 'canonical-archive' ? (
+          <button
+            type="button"
+            onClick={() => onOpenPoetProfile(story.authorUid, story.authorName)}
+            className="font-prose-hi text-lg text-[#9A3412] hover:underline mt-2 text-left"
+          >
+            {story.authorName}
+          </button>
+        ) : (
+          <p className="font-prose-hi text-lg text-[#9A3412] mt-2">{story.authorName}</p>
+        )}
         <p className="font-prose-hi text-base text-[#57534E] mt-4 leading-relaxed">
           {story.summary}
         </p>

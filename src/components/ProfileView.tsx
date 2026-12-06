@@ -1,16 +1,25 @@
 import React, { useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
 import { LogOut, Trash2 } from 'lucide-react';
-import { HindiStory, Poem, UserPreferenceProfile } from '../types/poetry';
+import {
+  ALL_FORMS,
+  HindiStory,
+  Poem,
+  PoemForm,
+  PoetPublicProfile,
+  UserPreferenceProfile,
+} from '../types/poetry';
 
 interface ProfileViewProps {
   user: User | null;
   profile: UserPreferenceProfile | null;
+  poetProfile: PoetPublicProfile | null;
   myPoems: Poem[];
   myStories: HindiStory[];
   onSignIn: () => void;
   onSignOut: () => void;
   onUpdateDisplayName: (name: string) => Promise<void>;
+  onUpdatePublicBio: (bio: string, favoriteForm: PoemForm) => Promise<void>;
   onOpenPoem: (poem: Poem) => void;
   onDeletePoem: (poemId: string) => Promise<void>;
   onOpenStory: (story: HindiStory) => void;
@@ -20,17 +29,21 @@ interface ProfileViewProps {
 export const ProfileView: React.FC<ProfileViewProps> = ({
   user,
   profile,
+  poetProfile,
   myPoems,
   myStories,
   onSignIn,
   onSignOut,
   onUpdateDisplayName,
+  onUpdatePublicBio,
   onOpenPoem,
   onDeletePoem,
   onOpenStory,
   onDeleteStory,
 }) => {
   const [penName, setPenName] = useState(profile?.displayName || user?.displayName || '');
+  const [bio, setBio] = useState(poetProfile?.bio || '');
+  const [favoriteForm, setFavoriteForm] = useState<PoemForm>(poetProfile?.favoriteForm || 'ग़ज़ल');
   const [savingName, setSavingName] = useState(false);
   const [savedFeedback, setSavedFeedback] = useState('');
   const [actionError, setActionError] = useState('');
@@ -38,6 +51,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   useEffect(() => {
     setPenName(profile?.displayName || user?.displayName || '');
   }, [profile?.displayName, user?.displayName]);
+
+  useEffect(() => {
+    if (poetProfile) {
+      setBio(poetProfile.bio);
+      setFavoriteForm(poetProfile.favoriteForm);
+    }
+  }, [poetProfile]);
 
   if (!user) {
     return (
@@ -66,10 +86,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setSavedFeedback('');
     setActionError('');
     try {
-      await onUpdateDisplayName(penName.trim());
-      setSavedFeedback('साहित्यिक नाम अद्यतन हुआ।');
+      await Promise.all([
+        onUpdateDisplayName(penName.trim()),
+        onUpdatePublicBio(bio.trim(), favoriteForm),
+      ]);
+      setSavedFeedback('साहित्यिक प्रोफ़ाइल सफलतापूर्वक अद्यतन हुई।');
     } catch {
-      setActionError('नाम सहेजने में त्रुटि हुई। कृपया पुनः प्रयास करें।');
+      setActionError('प्रोफ़ाइल सहेजने में त्रुटि हुई। कृपया पुनः प्रयास करें।');
     } finally {
       setSavingName(false);
     }
@@ -114,50 +137,94 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </header>
 
       {/* Summary Metrics (clean editorial rule, tabular numerals) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
         <div className="bg-[#F5EFE4] border border-[#DDD3C2] rounded-xl p-5">
           <p className="text-xs font-ui-hi text-[#78716C] mb-1">प्रकाशन संख्या</p>
-          <p className="font-display-hi text-3xl text-[#1C1917] tabular-nums">{myPoems.length}</p>
+          <p className="font-display-hi text-3xl text-[#1C1917] tabular-nums">
+            {myPoems.length + myStories.length}
+          </p>
         </div>
         <div className="bg-[#F5EFE4] border border-[#DDD3C2] rounded-xl p-5">
-          <p className="text-xs font-ui-hi text-[#78716C] mb-1">पठन सूची में सहेजी गई</p>
+          <p className="text-xs font-ui-hi text-[#78716C] mb-1">जुड़े पाठक</p>
+          <p className="font-display-hi text-3xl text-[#1C1917] tabular-nums">
+            {poetProfile?.followersCount || 0}
+          </p>
+        </div>
+        <div className="bg-[#F5EFE4] border border-[#DDD3C2] rounded-xl p-5">
+          <p className="text-xs font-ui-hi text-[#78716C] mb-1">अनुसरण</p>
+          <p className="font-display-hi text-3xl text-[#1C1917] tabular-nums">
+            {poetProfile?.followingCount || 0}
+          </p>
+        </div>
+        <div className="bg-[#F5EFE4] border border-[#DDD3C2] rounded-xl p-5">
+          <p className="text-xs font-ui-hi text-[#78716C] mb-1">पठन सूची</p>
           <p className="font-display-hi text-3xl text-[#1C1917] tabular-nums">
             {profile?.savedPoemIds.length || 0}
           </p>
         </div>
-        <div className="bg-[#F5EFE4] border border-[#DDD3C2] rounded-xl p-5">
-          <p className="text-xs font-ui-hi text-[#78716C] mb-1">प्रिय रस</p>
-          <p className="font-prose-hi text-lg text-[#1C1917] truncate">
-            {profile?.preferredMoods.slice(0, 3).join(' · ') || 'शांत · विरह'}
-          </p>
-        </div>
       </div>
 
-      {/* Pen Name Settings */}
+      {/* Pen Name & Public Bio Settings */}
       <form
         onSubmit={handleSaveName}
-        className="bg-[#F5EFE4] border border-[#DDD3C2] rounded-xl p-6 flex flex-wrap items-end gap-4"
+        className="bg-[#F5EFE4] border border-[#DDD3C2] rounded-xl p-6 space-y-4"
       >
-        <div className="flex-1 min-w-[220px]">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-ui-hi text-[#57534E] mb-1.5">
+              आपका साहित्यिक / उपनाम (तख़ल्लुस)
+            </label>
+            <input
+              type="text"
+              value={penName}
+              onChange={(e) => setPenName(e.target.value)}
+              maxLength={80}
+              className="w-full px-3.5 py-2 text-sm font-ui-hi bg-[#FBF7F0] border border-[#DDD3C2] rounded-lg focus:outline-none focus:border-[#9A3412]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-ui-hi text-[#57534E] mb-1.5">
+              प्रिय साहित्यिक विधा
+            </label>
+            <select
+              value={favoriteForm}
+              onChange={(e) => setFavoriteForm(e.target.value as PoemForm)}
+              className="w-full px-3.5 py-2 text-sm font-ui-hi bg-[#FBF7F0] border border-[#DDD3C2] rounded-lg focus:outline-none focus:border-[#9A3412]"
+            >
+              {ALL_FORMS.map((f) => (
+                <option key={f} value={f}>
+                  {f}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div>
           <label className="block text-xs font-ui-hi text-[#57534E] mb-1.5">
-            आपका साहित्यिक / उपनाम (तख़ल्लुस)
+            सार्वजनिक साहित्यिक परिचय (अधिकतम २४० अक्षर)
           </label>
-          <input
-            type="text"
-            value={penName}
-            onChange={(e) => setPenName(e.target.value)}
-            maxLength={80}
-            className="w-full px-3.5 py-2 text-sm font-ui-hi bg-[#FBF7F0] border border-[#DDD3C2] rounded-lg focus:outline-none focus:border-[#9A3412]"
+          <textarea
+            rows={2}
+            value={bio}
+            onChange={(e) => setBio(e.target.value)}
+            maxLength={240}
+            placeholder="अपनी लेखन शैली, प्रिय विषयों और साहित्यिक यात्रा के बारे में लिखें…"
+            className="w-full px-3.5 py-2 text-sm font-ui-hi bg-[#FBF7F0] border border-[#DDD3C2] rounded-lg focus:outline-none focus:border-[#9A3412] resize-none"
           />
         </div>
-        <button
-          type="submit"
-          disabled={savingName}
-          className="px-5 py-2 text-sm font-ui-hi font-medium bg-[#1C1917] text-[#FBF7F0] rounded-lg hover:bg-[#292524] disabled:opacity-50 transition-colors"
-        >
-          {savingName ? 'सहेजा जा रहा है…' : 'नाम सहेजें'}
-        </button>
-        {savedFeedback && <span className="text-xs font-ui-hi text-[#9A3412]">{savedFeedback}</span>}
+
+        <div className="flex flex-wrap items-center gap-4">
+          <button
+            type="submit"
+            disabled={savingName}
+            className="px-5 py-2 text-sm font-ui-hi font-medium bg-[#1C1917] text-[#FBF7F0] rounded-lg hover:bg-[#292524] disabled:opacity-50 transition-colors"
+          >
+            {savingName ? 'सहेजा जा रहा है…' : 'प्रोफ़ाइल सहेजें'}
+          </button>
+          {savedFeedback && <span className="text-xs font-ui-hi text-[#9A3412]">{savedFeedback}</span>}
+        </div>
       </form>
 
       {actionError && <p className="text-xs font-ui-hi text-[#9A3412]">{actionError}</p>}

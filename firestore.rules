@@ -140,6 +140,136 @@ service cloud.firestore {
       && data.updatedAt is timestamp;
     }
 
+    function isValidPoetProfile(data, poetId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'bio', 'favoriteForm',
+        'followersCount', 'followingCount', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'bio', 'favoriteForm',
+        'followersCount', 'followingCount', 'createdAt', 'updatedAt'
+      ])
+      && data.uid is string && data.uid == poetId && isValidId(data.uid)
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+      && data.bio is string && data.bio.size() <= 240
+      && data.favoriteForm is string && data.favoriteForm in ['ग़ज़ल', 'नज़्म', 'दोहा', 'मुक्तछंद', 'गीत']
+      && data.followersCount is int && data.followersCount >= 0 && data.followersCount <= 1000000
+      && data.followingCount is int && data.followingCount >= 0 && data.followingCount <= 1000000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidConnection(data) {
+      return data.keys().hasAll([
+        'followerUid', 'targetUid', 'followerName', 'targetName', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'followerUid', 'targetUid', 'followerName', 'targetName', 'createdAt'
+      ])
+      && data.followerUid is string && isValidId(data.followerUid)
+      && data.targetUid is string && isValidId(data.targetUid)
+      && data.followerName is string && data.followerName.size() >= 1 && data.followerName.size() <= 80
+      && data.targetName is string && data.targetName.size() >= 1 && data.targetName.size() <= 80
+      && data.createdAt is timestamp;
+    }
+
+    function isValidPoemLike(data) {
+      return data.keys().hasAll(['poemId', 'userUid', 'userName', 'createdAt'])
+      && data.keys().hasOnly(['poemId', 'userUid', 'userName', 'createdAt'])
+      && data.poemId is string && isValidId(data.poemId)
+      && data.userUid is string && isValidId(data.userUid)
+      && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 80
+      && data.createdAt is timestamp;
+    }
+
+    function isValidCommunityShare(data) {
+      return data.keys().hasAll([
+        'authorUid', 'authorName', 'targetType', 'targetId', 'targetTitle',
+        'targetAuthor', 'targetExcerpt', 'targetImageUrl', 'commentary', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'authorUid', 'authorName', 'targetType', 'targetId', 'targetTitle',
+        'targetAuthor', 'targetExcerpt', 'targetImageUrl', 'commentary', 'createdAt'
+      ])
+      && data.authorUid is string && isValidId(data.authorUid)
+      && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+      && data.targetType is string && data.targetType in ['poem', 'story']
+      && data.targetId is string && isValidId(data.targetId)
+      && data.targetTitle is string && data.targetTitle.size() >= 1 && data.targetTitle.size() <= 140
+      && data.targetAuthor is string && data.targetAuthor.size() >= 1 && data.targetAuthor.size() <= 100
+      && data.targetExcerpt is string && data.targetExcerpt.size() <= 300
+      && data.targetImageUrl is string && data.targetImageUrl.size() <= 500
+      && data.commentary is string && data.commentary.size() <= 400
+      && data.createdAt is timestamp;
+    }
+
+    function isValidLiteraryGroup(data) {
+      return data.keys().hasAll([
+        'name', 'description', 'category', 'coverImageUrl', 'creatorUid',
+        'creatorName', 'memberCount', 'isPublic', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'name', 'description', 'category', 'coverImageUrl', 'creatorUid',
+        'creatorName', 'memberCount', 'isPublic', 'createdAt', 'updatedAt'
+      ])
+      && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+      && data.description is string && data.description.size() >= 4 && data.description.size() <= 300
+      && data.category is string && data.category in ['ग़ज़ल महफ़िल', 'हिंदी कविता', 'कहानी चौपाल', 'उर्दू अदब', 'मुक्त संवाद']
+      && data.coverImageUrl is string && data.coverImageUrl.size() <= 500
+      && data.creatorUid is string && isValidId(data.creatorUid)
+      && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 80
+      && data.memberCount is int && data.memberCount >= 0 && data.memberCount <= 100000
+      && data.isPublic is bool && data.isPublic == true
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidGroupMember(data, groupId, memberId) {
+      return data.keys().hasAll(['groupId', 'uid', 'displayName', 'role', 'joinedAt'])
+      && data.keys().hasOnly(['groupId', 'uid', 'displayName', 'role', 'joinedAt'])
+      && data.groupId is string && data.groupId == groupId && isValidId(data.groupId)
+      && data.uid is string && data.uid == memberId && isValidId(data.uid)
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+      && data.role is string && data.role in ['admin', 'member']
+      && data.joinedAt is timestamp;
+    }
+
+    function isValidGroupPost(data, groupId) {
+      return data.keys().hasAll([
+        'groupId', 'authorUid', 'authorName', 'postType', 'body',
+        'attachedPoemId', 'attachedPoemTitle', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'groupId', 'authorUid', 'authorName', 'postType', 'body',
+        'attachedPoemId', 'attachedPoemTitle', 'createdAt', 'updatedAt'
+      ])
+      && data.groupId is string && data.groupId == groupId && isValidId(data.groupId)
+      && data.authorUid is string && isValidId(data.authorUid)
+      && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+      && data.postType is string && data.postType in ['शेर / पंक्ति', 'विमर्श', 'रचना साझा']
+      && data.body is string && data.body.size() >= 2 && data.body.size() <= 1500
+      && data.attachedPoemId is string && data.attachedPoemId.size() <= 128
+      && data.attachedPoemTitle is string && data.attachedPoemTitle.size() <= 140
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidGroupReply(data, groupId, postId) {
+      return data.keys().hasAll([
+        'groupId', 'postId', 'authorUid', 'authorName', 'body', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'groupId', 'postId', 'authorUid', 'authorName', 'body', 'createdAt', 'updatedAt'
+      ])
+      && data.groupId is string && data.groupId == groupId && isValidId(data.groupId)
+      && data.postId is string && data.postId == postId && isValidId(data.postId)
+      && data.authorUid is string && isValidId(data.authorUid)
+      && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+      && data.body is string && data.body.size() >= 2 && data.body.size() <= 800
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
     // --- Poems Collection ---
     match /poems/{poemId} {
       allow get: if isValidId(poemId) && (resource == null || existing().isPublic == true);
@@ -316,6 +446,301 @@ service cloud.firestore {
         && isVerified()
         && isValidId(userId)
         && request.auth.uid == userId;
+    }
+
+    // --- Public PII-Free Community Poet Profiles ---
+    match /poets/{poetId} {
+      allow get: if isValidId(poetId) && (resource == null || existing().uid is string);
+      allow list: if existing().uid is string;
+
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidId(poetId)
+        && request.auth.uid == poetId
+        && isValidPoetProfile(incoming(), poetId)
+        && incoming().followersCount == 0
+        && incoming().followingCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isVerified()
+        && isValidId(poetId)
+        && isValidPoetProfile(incoming(), poetId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            request.auth.uid == poetId
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'bio', 'favoriteForm', 'updatedAt'
+            ])
+          )
+          ||
+          (
+            request.auth.uid != poetId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['followersCount', 'updatedAt'])
+            && (
+              (
+                incoming().followersCount == existing().followersCount + 1
+                && existsAfter(/databases/$(database)/documents/connections/$(request.auth.uid + '__' + poetId))
+              )
+              ||
+              (
+                existing().followersCount > 0
+                && incoming().followersCount == existing().followersCount - 1
+                && !existsAfter(/databases/$(database)/documents/connections/$(request.auth.uid + '__' + poetId))
+              )
+            )
+          )
+          ||
+          (
+            request.auth.uid == poetId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['followingCount', 'updatedAt'])
+            && (
+              incoming().followingCount == existing().followingCount + 1
+              || (existing().followingCount > 0 && incoming().followingCount == existing().followingCount - 1)
+            )
+          )
+        );
+
+      allow delete: if isSignedIn()
+        && isVerified()
+        && isValidId(poetId)
+        && request.auth.uid == poetId;
+    }
+
+    // --- Poet Follow Graph Connections ---
+    match /connections/{connectionId} {
+      allow get: if isValidId(connectionId) && (resource == null || existing().followerUid is string);
+      allow list: if existing().followerUid is string;
+
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidId(connectionId)
+        && isValidConnection(incoming())
+        && incoming().followerUid == request.auth.uid
+        && incoming().targetUid != request.auth.uid
+        && connectionId == request.auth.uid + '__' + incoming().targetUid
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isSignedIn()
+        && isVerified()
+        && isValidId(connectionId)
+        && existing().followerUid == request.auth.uid;
+    }
+
+    // --- Reader Poem Appreciation (Likes) ---
+    match /poemLikes/{likeId} {
+      allow get: if isValidId(likeId) && (resource == null || existing().poemId is string);
+      allow list: if existing().poemId is string;
+
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidId(likeId)
+        && isValidPoemLike(incoming())
+        && incoming().userUid == request.auth.uid
+        && likeId == incoming().poemId + '__' + request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isSignedIn()
+        && isVerified()
+        && isValidId(likeId)
+        && existing().userUid == request.auth.uid;
+    }
+
+    // --- Community Repost & Share Stream ---
+    match /communityShares/{shareId} {
+      allow get: if isValidId(shareId) && (resource == null || existing().authorUid is string);
+      allow list: if existing().authorUid is string;
+
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidId(shareId)
+        && isValidCommunityShare(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isSignedIn()
+        && isVerified()
+        && isValidId(shareId)
+        && existing().authorUid == request.auth.uid;
+    }
+
+    // --- Literary Groups (महफ़िल / साहित्यिक समूह) ---
+    match /groups/{groupId} {
+      allow get: if isValidId(groupId) && (resource == null || existing().isPublic == true);
+      allow list: if existing().isPublic == true;
+
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidId(groupId)
+        && isValidLiteraryGroup(incoming())
+        && incoming().creatorUid == request.auth.uid
+        && incoming().memberCount == 1
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isVerified()
+        && isValidId(groupId)
+        && isValidLiteraryGroup(incoming())
+        && incoming().creatorUid == existing().creatorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().creatorUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'description', 'category', 'coverImageUrl', 'updatedAt'
+            ])
+          )
+          ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberCount', 'updatedAt'])
+            && (
+              (
+                incoming().memberCount == existing().memberCount + 1
+                && existsAfter(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid))
+              )
+              ||
+              (
+                existing().memberCount > 0
+                && incoming().memberCount == existing().memberCount - 1
+                && !existsAfter(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid))
+              )
+            )
+          )
+        );
+
+      allow delete: if isSignedIn()
+        && isVerified()
+        && isValidId(groupId)
+        && existing().creatorUid == request.auth.uid;
+
+      match /members/{memberId} {
+        allow get: if isValidId(groupId)
+          && isValidId(memberId)
+          && (resource == null || (
+            existing().groupId == groupId
+            && exists(/databases/$(database)/documents/groups/$(groupId))
+          ));
+
+        allow list: if isValidId(groupId) && existing().groupId == groupId;
+
+        allow create: if isSignedIn()
+          && isVerified()
+          && isValidId(groupId)
+          && isValidId(memberId)
+          && memberId == request.auth.uid
+          && isValidGroupMember(incoming(), groupId, memberId)
+          && incoming().joinedAt == request.time
+          && (
+            (
+              exists(/databases/$(database)/documents/groups/$(groupId))
+              && incoming().role == 'member'
+            )
+            ||
+            (
+              existsAfter(/databases/$(database)/documents/groups/$(groupId))
+              && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.creatorUid == request.auth.uid
+              && incoming().role == 'admin'
+            )
+          );
+
+        allow update: if false;
+
+        allow delete: if isSignedIn()
+          && isVerified()
+          && isValidId(groupId)
+          && isValidId(memberId)
+          && memberId == request.auth.uid
+          && existing().uid == request.auth.uid;
+      }
+
+      match /posts/{postId} {
+        allow get: if isValidId(groupId)
+          && isValidId(postId)
+          && (resource == null || (
+            existing().groupId == groupId
+            && exists(/databases/$(database)/documents/groups/$(groupId))
+          ));
+
+        allow list: if isValidId(groupId) && existing().groupId == groupId;
+
+        allow create: if isSignedIn()
+          && isVerified()
+          && isValidId(groupId)
+          && isValidId(postId)
+          && isValidGroupPost(incoming(), groupId)
+          && incoming().authorUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/groups/$(groupId))
+          && exists(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid));
+
+        allow update: if isSignedIn()
+          && isVerified()
+          && isValidId(groupId)
+          && isValidId(postId)
+          && isValidGroupPost(incoming(), groupId)
+          && existing().authorUid == request.auth.uid
+          && incoming().authorUid == existing().authorUid
+          && incoming().groupId == existing().groupId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['body', 'postType', 'updatedAt']);
+
+        allow delete: if isSignedIn()
+          && isVerified()
+          && isValidId(groupId)
+          && isValidId(postId)
+          && existing().authorUid == request.auth.uid;
+
+        match /replies/{replyId} {
+          allow get: if isValidId(groupId)
+            && isValidId(postId)
+            && isValidId(replyId)
+            && (resource == null || (
+              existing().groupId == groupId
+              && existing().postId == postId
+              && exists(/databases/$(database)/documents/groups/$(groupId)/posts/$(postId))
+            ));
+
+          allow list: if isValidId(groupId)
+            && isValidId(postId)
+            && existing().groupId == groupId
+            && existing().postId == postId;
+
+          allow create: if isSignedIn()
+            && isVerified()
+            && isValidId(groupId)
+            && isValidId(postId)
+            && isValidId(replyId)
+            && isValidGroupReply(incoming(), groupId, postId)
+            && incoming().authorUid == request.auth.uid
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && exists(/databases/$(database)/documents/groups/$(groupId)/posts/$(postId))
+            && exists(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid));
+
+          allow update: if false;
+
+          allow delete: if isSignedIn()
+            && isVerified()
+            && isValidId(groupId)
+            && isValidId(postId)
+            && isValidId(replyId)
+            && existing().authorUid == request.auth.uid;
+        }
+      }
     }
   }
 }

@@ -1,17 +1,38 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
-import { Search, ArrowRight, Bookmark, BookmarkCheck } from 'lucide-react';
+import {
+  getRedirectResult,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  User,
+} from 'firebase/auth';
+import {
+  Search,
+  ArrowRight,
+  Bookmark,
+  BookmarkCheck,
+  Heart,
+  Share2,
+  X,
+} from 'lucide-react';
 import { auth, googleProvider } from './lib/firebase';
 import { CURATED_POEMS } from './data/curatedPoems';
 import { CURATED_STORIES } from './data/curatedStories';
+import { CURATED_GROUPS } from './data/curatedGroups';
 import {
   ALL_ERAS,
   ALL_FORMS,
   ALL_MOODS,
+  CommunityShare,
   HindiStory,
+  LiteraryGroup,
   Poem,
   PoemEra,
   PoemForm,
+  PoemLike,
+  PoetPublicProfile,
+  UserConnection,
   UserPreferenceProfile,
 } from './types/poetry';
 import {
@@ -24,6 +45,18 @@ import {
   syncPoemSceneryUpgrade,
   updateUserProfilePreferences,
 } from './services/poetryService';
+import {
+  createCommunityShare,
+  deleteCommunityShare,
+  fetchCommunityShares,
+  fetchConnections,
+  fetchLiteraryGroups,
+  fetchPoemLikes,
+  fetchPublicPoets,
+  syncPublicPoetProfile,
+  toggleFollowPoet,
+  togglePoemLike,
+} from './services/socialService';
 import { CalligraphyLogo } from './components/CalligraphyLogo';
 import { SceneryStage } from './components/SceneryStage';
 import { PoemReaderView } from './components/PoemReaderView';
@@ -33,6 +66,9 @@ import { ProfileView } from './components/ProfileView';
 import { StoriesSectionView } from './components/StoriesSectionView';
 import { StoryReaderView } from './components/StoryReaderView';
 import { ComposeStoryView } from './components/ComposeStoryView';
+import { CommunityHubView } from './components/CommunityHubView';
+import { ShareModal } from './components/ShareModal';
+import { PoetProfileModal } from './components/PoetProfileModal';
 
 type AppView =
   | 'discover'
@@ -40,15 +76,26 @@ type AppView =
   | 'stories'
   | 'storyReader'
   | 'composeStory'
+  | 'community'
   | 'readingList'
   | 'compose'
   | 'profile';
+
+interface ShareTargetState {
+  type: 'poem' | 'story';
+  id: string;
+  title: string;
+  author: string;
+  excerpt: string;
+  imageUrl: string;
+}
 
 export default function App() {
   const [view, setView] = useState<AppView>('discover');
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState<boolean>(false);
   const [profile, setProfile] = useState<UserPreferenceProfile | null>(null);
+  const [poetProfile, setPoetProfile] = useState<PoetPublicProfile | null>(null);
 
   // Local fallback preferences when signed out
   const [guestMoods, setGuestMoods] = useState<string[]>(['शांत', 'विरह']);
@@ -63,14 +110,36 @@ export default function App() {
   const [loadingPoems, setLoadingPoems] = useState<boolean>(false);
   const [authMessage, setAuthMessage] = useState<string>('');
 
+  // Social Community State
+  const [poets, setPoets] = useState<PoetPublicProfile[]>([]);
+  const [connections, setConnections] = useState<UserConnection[]>([]);
+  const [poemLikes, setPoemLikes] = useState<PoemLike[]>([]);
+  const [communityShares, setCommunityShares] = useState<CommunityShare[]>([]);
+  const [firestoreGroups, setFirestoreGroups] = useState<LiteraryGroup[]>([]);
+  const [deepLinkGroupId, setDeepLinkGroupId] = useState<string | null>(null);
+  const [shareTarget, setShareTarget] = useState<ShareTargetState | null>(null);
+  const [activePoetModal, setActivePoetModal] = useState<PoetPublicProfile | null>(null);
+
   // Discover filters
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [eraFilter, setEraFilter] = useState<'सभी' | PoemEra>('सभी');
   const [formFilter, setFormFilter] = useState<'सभी' | PoemForm>('सभी');
   const [moodFilter, setMoodFilter] = useState<string>('सभी');
 
-  // Auth listener
+  // Auth listener + redirect result handling
   useEffect(() => {
+    void getRedirectResult(auth).catch((err: unknown) => {
+      const code = (err as { code?: string })?.code;
+      if (code === 'auth/unauthorized-domain') {
+        const host = window.location.hostname;
+        setAuthMessage(
+          `इस डोमेन (${host}) से Google लॉगिन के लिए इसे Firebase Console → Authentication → Settings → Authorized domains में जोड़ें।`
+        );
+      } else if (code && code !== 'auth/no-current-user') {
+        setAuthMessage('Google प्रवेश पूरा नहीं हो सका। कृपया पुनः प्रयास करें।');
+      }
+    });
+
     const unsub = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       setAuthReady(true);
@@ -78,27 +147,61 @@ export default function App() {
     return unsub;
   }, []);
 
-  // Load user profile when authenticated
+  // Load user private + public literary profile when authenticated
   useEffect(() => {
     if (!authReady) return;
     if (!user) {
       setProfile(null);
+      setPoetProfile(null);
       return;
     }
     void loadOrCreateUserProfile(user)
-      .then((loaded) => setProfile(loaded))
+      .then(async (loaded) => {
+        setProfile(loaded);
+        try {
+          const publicDoc = await syncPublicPoetProfile(user, {
+            displayName: loaded.displayName,
+          });
+          setPoetProfile(publicDoc);
+          setPoets((prev) => {
+            const exists = prev.some((p) => p.uid === publicDoc.uid);
+            return exists
+              ? prev.map((p) => (p.uid === publicDoc.uid ? publicDoc : p))
+              : [publicDoc, ...prev];
+          });
+        } catch (err) {
+          console.error(err);
+        }
+      })
       .catch((err) => {
         console.error(err);
       });
   }, [authReady, user]);
 
-  // Load public poems & stories from Firestore
+  // Load public poems, stories, and community social data
+  const refreshSocialData = async () => {
+    const [remotePoets, remoteConnections, remoteLikes, remoteShares, remoteGroups] =
+      await Promise.all([
+        fetchPublicPoets().catch(() => [] as PoetPublicProfile[]),
+        fetchConnections().catch(() => [] as UserConnection[]),
+        fetchPoemLikes().catch(() => [] as PoemLike[]),
+        fetchCommunityShares().catch(() => [] as CommunityShare[]),
+        fetchLiteraryGroups().catch(() => [] as LiteraryGroup[]),
+      ]);
+    setPoets(remotePoets);
+    setConnections(remoteConnections);
+    setPoemLikes(remoteLikes);
+    setCommunityShares(remoteShares);
+    setFirestoreGroups(remoteGroups);
+  };
+
   const refreshPoems = async () => {
     setLoadingPoems(true);
     try {
       const [remotePoems, remoteStories] = await Promise.all([
         fetchPublicPoems().catch(() => [] as Poem[]),
         fetchPublicStories().catch(() => [] as HindiStory[]),
+        refreshSocialData(),
       ]);
       setFirestorePoems(remotePoems);
       setFirestoreStories(remoteStories);
@@ -154,6 +257,37 @@ export default function App() {
     return Array.from(byId.values());
   }, [firestoreStories]);
 
+  // Merge curated starter literary groups with Firestore groups
+  const allGroups = useMemo(() => {
+    const byId = new Map<string, LiteraryGroup>();
+    for (const g of CURATED_GROUPS) {
+      byId.set(g.id, g);
+    }
+    for (const remote of firestoreGroups) {
+      byId.set(remote.id, remote);
+    }
+    return Array.from(byId.values());
+  }, [firestoreGroups]);
+
+  // Deep-link URL handling (?poem=... / ?story=... / ?group=...)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const poemParam = params.get('poem');
+    const storyParam = params.get('story');
+    const groupParam = params.get('group');
+
+    if (poemParam && allPoems.some((p) => p.id === poemParam)) {
+      setSelectedPoemId(poemParam);
+      setView('reader');
+    } else if (storyParam && allStories.some((s) => s.id === storyParam)) {
+      setSelectedStoryId(storyParam);
+      setView('storyReader');
+    } else if (groupParam && allGroups.some((g) => g.id === groupParam)) {
+      setDeepLinkGroupId(groupParam);
+      setView('community');
+    }
+  }, [allPoems, allStories, allGroups]);
+
   const activePoem = useMemo(
     () => allPoems.find((p) => p.id === selectedPoemId) || allPoems[0],
     [allPoems, selectedPoemId]
@@ -167,19 +301,67 @@ export default function App() {
   const activeMoods = profile?.preferredMoods ?? guestMoods;
   const activeForms = profile?.preferredForms ?? guestForms;
   const activeSavedIds = profile?.savedPoemIds ?? guestSavedIds;
+  const activeDisplayName = profile?.displayName || user?.displayName || 'साहित्यकार';
+
+  // Likes & Follow derived lookup maps
+  const likeCountByPoemId = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const like of poemLikes) {
+      map.set(like.poemId, (map.get(like.poemId) || 0) + 1);
+    }
+    return map;
+  }, [poemLikes]);
+
+  const likedPoemIds = useMemo(() => {
+    const set = new Set<string>();
+    if (!user) return set;
+    for (const like of poemLikes) {
+      if (like.userUid === user.uid) set.add(like.poemId);
+    }
+    return set;
+  }, [poemLikes, user]);
+
+  const followingUids = useMemo(() => {
+    const set = new Set<string>();
+    if (!user) return set;
+    for (const c of connections) {
+      if (c.followerUid === user.uid) set.add(c.targetUid);
+    }
+    return set;
+  }, [connections, user]);
 
   const handleSignIn = async () => {
     setAuthMessage('');
     try {
       await signInWithPopup(auth, googleProvider);
-    } catch {
-      setAuthMessage('Google प्रवेश पूरा नहीं हो सका। कृपया पॉपअप अनुमति जाँचकर पुनः प्रयास करें।');
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/popup-blocked' || code === 'auth/cancelled-popup-request') {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch {
+          setAuthMessage('पॉपअप अवरुद्ध होने के कारण रीडायरेक्ट प्रवेश भी प्रारंभ नहीं हो सका। कृपया ब्राउज़र अनुमति जाँचें।');
+        }
+      } else if (code === 'auth/unauthorized-domain') {
+        const host = window.location.hostname;
+        setAuthMessage(
+          `इस डोमेन (${host}) से लॉगिन अभी अनुमत नहीं है। कृपया Firebase Console → Authentication → Settings → Authorized domains में "${host}" जोड़ें।`
+        );
+      } else if (code === 'auth/popup-closed-by-user') {
+        setAuthMessage('Google प्रवेश विंडो बंद कर दी गई। लॉगिन के लिए पुनः “प्रवेश करें” दबाएँ।');
+      } else {
+        setAuthMessage(
+          `Google प्रवेश पूरा नहीं हो सका${code ? ` (${code})` : ''}। कृपया पॉपअप अनुमति जाँचकर पुनः प्रयास करें।`
+        );
+      }
     }
   };
 
   const handleSignOut = async () => {
     await signOut(auth);
     setProfile(null);
+    setPoetProfile(null);
   };
 
   const handleToggleSave = async (poemId: string) => {
@@ -193,6 +375,157 @@ export default function App() {
     } else {
       setGuestSavedIds(next);
     }
+  };
+
+  const handleToggleLikePoem = async (poemId: string) => {
+    if (!user) {
+      await handleSignIn();
+      return;
+    }
+    const currentlyLiked = likedPoemIds.has(poemId);
+    const likeId = `${poemId}__${user.uid}`;
+
+    // Optimistic update
+    setPoemLikes((prev) =>
+      currentlyLiked
+        ? prev.filter((l) => l.id !== likeId)
+        : [
+            ...prev,
+            {
+              id: likeId,
+              poemId,
+              userUid: user.uid,
+              userName: activeDisplayName,
+              createdAtMs: Date.now(),
+            },
+          ]
+    );
+
+    try {
+      await togglePoemLike(poemId, user, activeDisplayName, currentlyLiked);
+    } catch {
+      void refreshSocialData();
+    }
+  };
+
+  const handleToggleFollow = async (targetPoet: PoetPublicProfile) => {
+    if (!user) {
+      await handleSignIn();
+      return;
+    }
+    if (targetPoet.uid === user.uid || targetPoet.uid === 'canonical-archive') return;
+
+    const currentlyFollowing = followingUids.has(targetPoet.uid);
+    const connId = `${user.uid}__${targetPoet.uid}`;
+
+    // Optimistic update
+    setConnections((prev) =>
+      currentlyFollowing
+        ? prev.filter((c) => c.id !== connId)
+        : [
+            ...prev,
+            {
+              id: connId,
+              followerUid: user.uid,
+              targetUid: targetPoet.uid,
+              followerName: activeDisplayName,
+              targetName: targetPoet.displayName,
+              createdAtMs: Date.now(),
+            },
+          ]
+    );
+    setPoets((prev) =>
+      prev.map((p) => {
+        if (p.uid === targetPoet.uid) {
+          return {
+            ...p,
+            followersCount: Math.max(0, p.followersCount + (currentlyFollowing ? -1 : 1)),
+          };
+        }
+        if (p.uid === user.uid) {
+          return {
+            ...p,
+            followingCount: Math.max(0, p.followingCount + (currentlyFollowing ? -1 : 1)),
+          };
+        }
+        return p;
+      })
+    );
+
+    try {
+      await toggleFollowPoet(
+        user,
+        activeDisplayName,
+        targetPoet.uid,
+        targetPoet.displayName,
+        currentlyFollowing
+      );
+    } finally {
+      void refreshSocialData();
+    }
+  };
+
+  const handleOpenPoetProfile = (uid: string, fallbackName = 'साहित्यकार') => {
+    if (!uid || uid === 'canonical-archive') return;
+    const found = poets.find((p) => p.uid === uid);
+    if (found) {
+      setActivePoetModal(found);
+      return;
+    }
+    const samplePoem = allPoems.find((p) => p.authorUid === uid);
+    setActivePoetModal({
+      uid,
+      displayName: samplePoem?.poetName || fallbackName,
+      bio: 'शब्दसंध्या समुदाय के सक्रिय साहित्यकार व पाठक।',
+      favoriteForm: samplePoem?.form || 'ग़ज़ल',
+      followersCount: 0,
+      followingCount: 0,
+    });
+  };
+
+  const handleOpenShareForPoem = (poem: Poem) => {
+    setShareTarget({
+      type: 'poem',
+      id: poem.id,
+      title: poem.title,
+      author: poem.poetName,
+      excerpt: poem.lines.slice(0, 2).join(' / '),
+      imageUrl: poem.sceneryUrl,
+    });
+  };
+
+  const handleOpenShareForStory = (story: HindiStory) => {
+    setShareTarget({
+      type: 'story',
+      id: story.id,
+      title: story.title,
+      author: story.authorName,
+      excerpt: story.summary,
+      imageUrl: story.coverImageUrl,
+    });
+  };
+
+  const handlePublishShare = async (target: ShareTargetState, commentary: string) => {
+    if (!user) return;
+    const created = await createCommunityShare(
+      {
+        authorName: activeDisplayName,
+        targetType: target.type,
+        targetId: target.id,
+        targetTitle: target.title,
+        targetAuthor: target.author,
+        targetExcerpt: target.excerpt,
+        targetImageUrl: target.imageUrl,
+        commentary,
+      },
+      user
+    );
+    setCommunityShares((prev) => [created, ...prev]);
+  };
+
+  const handleDeleteShare = async (shareId: string) => {
+    await deleteCommunityShare(shareId);
+    setCommunityShares((prev) => prev.filter((s) => s.id !== shareId));
   };
 
   const handleUpdatePreferences = async (moods: string[], forms: PoemForm[]) => {
@@ -211,7 +544,21 @@ export default function App() {
   const handleUpdateDisplayName = async (name: string) => {
     if (!user || !profile) return;
     setProfile({ ...profile, displayName: name });
-    await updateUserProfilePreferences(user.uid, { displayName: name });
+    await Promise.all([
+      updateUserProfilePreferences(user.uid, { displayName: name }),
+      syncPublicPoetProfile(user, { displayName: name }),
+    ]);
+  };
+
+  const handleUpdatePublicBio = async (bio: string, favoriteForm: PoemForm) => {
+    if (!user) return;
+    const updated = await syncPublicPoetProfile(user, {
+      displayName: activeDisplayName,
+      bio,
+      favoriteForm,
+    });
+    setPoetProfile(updated);
+    setPoets((prev) => prev.map((p) => (p.uid === updated.uid ? updated : p)));
   };
 
   const handleOpenPoem = (poem: Poem) => {
@@ -312,21 +659,21 @@ export default function App() {
             </button>
             <button
               type="button"
+              onClick={() => setView('community')}
+              className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#1C1917] ${
+                view === 'community' ? 'text-[#1C1917] border-b border-[#9A3412]' : ''
+              }`}
+            >
+              समूह व महफ़िल
+            </button>
+            <button
+              type="button"
               onClick={() => setView('readingList')}
               className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#1C1917] ${
                 view === 'readingList' ? 'text-[#1C1917] border-b border-[#9A3412]' : ''
               }`}
             >
               पठन सूची
-            </button>
-            <button
-              type="button"
-              onClick={() => setView('compose')}
-              className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#1C1917] ${
-                view === 'compose' ? 'text-[#1C1917] border-b border-[#9A3412]' : ''
-              }`}
-            >
-              साझा करें
             </button>
             <button
               type="button"
@@ -352,7 +699,7 @@ export default function App() {
             ) : (
               <button
                 type="button"
-                onClick={handleSignIn}
+                onClick={() => void handleSignIn()}
                 className="px-4 py-2 text-xs sm:text-sm font-ui-hi font-medium bg-[#1C1917] text-[#FBF7F0] rounded-lg hover:bg-[#292524] transition-colors whitespace-nowrap shrink-0"
               >
                 प्रवेश करें
@@ -386,17 +733,17 @@ export default function App() {
           </button>
           <button
             type="button"
+            onClick={() => setView('community')}
+            className={view === 'community' ? 'text-[#9A3412] font-semibold' : ''}
+          >
+            महफ़िल
+          </button>
+          <button
+            type="button"
             onClick={() => setView('readingList')}
             className={view === 'readingList' ? 'text-[#9A3412] font-semibold' : ''}
           >
             पठन सूची
-          </button>
-          <button
-            type="button"
-            onClick={() => setView('compose')}
-            className={view === 'compose' ? 'text-[#9A3412] font-semibold' : ''}
-          >
-            साझा करें
           </button>
           <button
             type="button"
@@ -409,8 +756,16 @@ export default function App() {
       </header>
 
       {authMessage && (
-        <div className="bg-[#EFE6D6] border-b border-[#DDD3C2] px-6 py-2.5 text-center text-xs font-ui-hi text-[#9A3412]">
-          {authMessage}
+        <div className="bg-[#EFE6D6] border-b border-[#DDD3C2] px-4 sm:px-6 py-2.5 flex items-center justify-center gap-3 text-xs font-ui-hi text-[#9A3412]">
+          <span className="text-center">{authMessage}</span>
+          <button
+            type="button"
+            onClick={() => setAuthMessage('')}
+            className="p-1 text-[#57534E] hover:text-[#1C1917] shrink-0"
+            aria-label="संदेश बंद करें"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
@@ -422,13 +777,13 @@ export default function App() {
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch pb-10 border-b border-[#DDD3C2]">
               <div className="lg:col-span-6 flex flex-col justify-center space-y-5">
                 <p className="text-xs font-ui-hi text-[#9A3412]">
-                  शास्त्रीय एवं समकालीन हिंदी-उर्दू काव्य संकलन
+                  शास्त्रीय एवं समकालीन हिंदी-उर्दू काव्य समुदाय
                 </p>
                 <h1 className="font-display-hi text-4xl sm:text-5xl text-[#1C1917] leading-[1.2] text-balance">
                   जहाँ हर कविता अपने दृश्य में साँस लेती है
                 </h1>
                 <p className="font-prose-hi text-lg text-[#57534E] leading-relaxed max-w-xl">
-                  ग़ालिब, कबीर, महादेवी और फ़ैज़ से लेकर आज की नई कलमों तक—हर रचना को उसके भाव-अनुरूप दृश्य के भीतर पढ़ें, अर्थ समझें और पंक्ति-दर-पंक्ति सजीव संवाद करें।
+                  ग़ालिब, कबीर, महादेवी और फ़ैज़ से लेकर आज की नई कलमों तक—रचनाओं को उनके दृश्य के भीतर पढ़ें, साहित्यकारों से जुड़ें, समूहों में संवाद करें और मनपसंद पंक्तियाँ साझा करें।
                 </p>
 
                 <div className="pt-2 flex flex-wrap items-center gap-4">
@@ -442,10 +797,10 @@ export default function App() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setView('readingList')}
+                    onClick={() => setView('community')}
                     className="px-5 py-3 text-sm font-ui-hi font-medium text-[#1C1917] border border-[#DDD3C2] bg-[#F5EFE4] hover:bg-[#EFE6D6] rounded-lg transition-colors whitespace-nowrap"
                   >
-                    मेरी पठन सूची सँवारें
+                    समुदाय व महफ़िल देखें
                   </button>
                 </div>
               </div>
@@ -585,6 +940,9 @@ export default function App() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
                   {filteredPoems.map((poem) => {
                     const isSaved = activeSavedIds.includes(poem.id);
+                    const isLiked = likedPoemIds.has(poem.id);
+                    const likeCount = likeCountByPoemId.get(poem.id) || 0;
+                    const canOpenPoet = poem.authorUid && poem.authorUid !== 'canonical-archive';
                     return (
                       <article
                         key={poem.id}
@@ -630,9 +988,19 @@ export default function App() {
                               </h3>
                             </button>
 
-                            <p className="font-prose-hi text-sm text-[#9A3412] mt-1 mb-4">
-                              {poem.poetName}
-                            </p>
+                            {canOpenPoet ? (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenPoetProfile(poem.authorUid, poem.poetName)}
+                                className="font-prose-hi text-sm text-[#9A3412] hover:underline mt-1 mb-4 text-left block"
+                              >
+                                {poem.poetName}
+                              </button>
+                            ) : (
+                              <p className="font-prose-hi text-sm text-[#9A3412] mt-1 mb-4">
+                                {poem.poetName}
+                              </p>
+                            )}
 
                             <p className="font-prose-hi text-base text-[#57534E] leading-relaxed line-clamp-2">
                               {poem.lines.slice(0, 2).join('\n')}
@@ -650,8 +1018,31 @@ export default function App() {
                             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
 
-                          <div className="flex items-center gap-3 text-[#78716C]">
-                            <span className="tabular-nums">{poem.moods.slice(0, 2).join(' · ')}</span>
+                          <div className="flex items-center gap-2.5 text-[#78716C]">
+                            <button
+                              type="button"
+                              onClick={() => void handleToggleLikePoem(poem.id)}
+                              title="वाह कहें"
+                              className={`inline-flex items-center gap-1 p-1 transition-colors ${
+                                isLiked ? 'text-[#9A3412] font-medium' : 'hover:text-[#9A3412]'
+                              }`}
+                            >
+                              <Heart
+                                className={`w-4 h-4 ${isLiked ? 'fill-[#9A3412]' : ''}`}
+                                aria-hidden="true"
+                              />
+                              {likeCount > 0 && <span className="tabular-nums">{likeCount}</span>}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleOpenShareForPoem(poem)}
+                              title="साझा करें"
+                              className="p-1 hover:text-[#9A3412] transition-colors"
+                            >
+                              <Share2 className="w-4 h-4" aria-hidden="true" />
+                            </button>
+
                             <button
                               type="button"
                               onClick={() => void handleToggleSave(poem.id)}
@@ -680,7 +1071,12 @@ export default function App() {
             poem={activePoem}
             user={user}
             isSaved={activeSavedIds.includes(activePoem.id)}
+            isLiked={likedPoemIds.has(activePoem.id)}
+            likeCount={likeCountByPoemId.get(activePoem.id) || 0}
             onToggleSave={(id) => void handleToggleSave(id)}
+            onToggleLike={(id) => void handleToggleLikePoem(id)}
+            onSharePoem={handleOpenShareForPoem}
+            onOpenPoetProfile={handleOpenPoetProfile}
             onBack={() => setView('discover')}
             onSignIn={() => void handleSignIn()}
           />
@@ -705,6 +1101,8 @@ export default function App() {
           <StoryReaderView
             story={activeStory}
             user={user}
+            onShareStory={handleOpenShareForStory}
+            onOpenPoetProfile={handleOpenPoetProfile}
             onBack={() => setView('stories')}
             onSignIn={() => void handleSignIn()}
           />
@@ -721,6 +1119,36 @@ export default function App() {
               setView('storyReader');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
+          />
+        )}
+
+        {view === 'community' && (
+          <CommunityHubView
+            user={user}
+            displayName={activeDisplayName}
+            poems={allPoems}
+            stories={allStories}
+            poets={poets}
+            shares={communityShares}
+            groups={allGroups}
+            initialGroupId={deepLinkGroupId}
+            followingUids={followingUids}
+            likedPoemIds={likedPoemIds}
+            likeCountByPoemId={likeCountByPoemId}
+            onSignIn={() => void handleSignIn()}
+            onOpenPoem={handleOpenPoem}
+            onOpenStory={handleOpenStory}
+            onToggleLikePoem={handleToggleLikePoem}
+            onOpenShareForPoem={handleOpenShareForPoem}
+            onOpenShareForStory={handleOpenShareForStory}
+            onDeleteShare={handleDeleteShare}
+            onOpenPoetProfile={handleOpenPoetProfile}
+            onToggleFollow={handleToggleFollow}
+            onGroupCreated={(created) => {
+              setFirestoreGroups((prev) => [created, ...prev]);
+            }}
+            onGroupMembershipChanged={() => void refreshSocialData()}
+            onNavigateCompose={() => setView('compose')}
           />
         )}
 
@@ -748,11 +1176,13 @@ export default function App() {
           <ProfileView
             user={user}
             profile={profile}
+            poetProfile={poetProfile}
             myPoems={myPublishedPoems}
             myStories={myPublishedStories}
             onSignIn={() => void handleSignIn()}
             onSignOut={() => void handleSignOut()}
             onUpdateDisplayName={handleUpdateDisplayName}
+            onUpdatePublicBio={handleUpdatePublicBio}
             onOpenPoem={handleOpenPoem}
             onDeletePoem={handleDeletePoem}
             onOpenStory={handleOpenStory}
@@ -761,17 +1191,41 @@ export default function App() {
         )}
       </main>
 
+      {/* Modals for Sharing & Poet Social Profiles */}
+      <ShareModal
+        target={shareTarget}
+        user={user}
+        onClose={() => setShareTarget(null)}
+        onSignIn={() => void handleSignIn()}
+        onPublishShare={handlePublishShare}
+      />
+
+      <PoetProfileModal
+        poet={activePoetModal}
+        poems={allPoems}
+        stories={allStories}
+        currentUser={user}
+        isFollowing={activePoetModal ? followingUids.has(activePoetModal.uid) : false}
+        onClose={() => setActivePoetModal(null)}
+        onToggleFollow={handleToggleFollow}
+        onOpenPoem={handleOpenPoem}
+        onOpenStory={handleOpenStory}
+      />
+
       {/* Quiet Editorial Footer */}
       {view !== 'reader' && (
         <footer className="border-t border-[#DDD3C2] bg-[#F5EFE4] mt-16">
           <div className="max-w-[1320px] mx-auto px-4 sm:px-8 py-8 flex flex-wrap items-center justify-between gap-4 text-xs font-ui-hi text-[#78716C]">
-            <span>शब्दसंध्या — हिंदी एवं उर्दू काव्य, कथाएँ और सजीव विमर्श</span>
-            <div className="flex items-center gap-6">
+            <span>शब्दसंध्या — हिंदी एवं उर्दू काव्य, कथाएँ और साहित्यिक समुदाय</span>
+            <div className="flex flex-wrap items-center gap-6">
               <button type="button" onClick={() => setView('discover')} className="hover:text-[#1C1917]">
                 काव्य संग्रह
               </button>
               <button type="button" onClick={() => setView('stories')} className="hover:text-[#1C1917]">
                 कहानियाँ
+              </button>
+              <button type="button" onClick={() => setView('community')} className="hover:text-[#1C1917]">
+                समूह व महफ़िल
               </button>
               <button type="button" onClick={() => setView('readingList')} className="hover:text-[#1C1917]">
                 पठन सूची

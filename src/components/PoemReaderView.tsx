@@ -14,6 +14,8 @@ import {
   RefreshCw,
   Wand2,
   Loader2,
+  Heart,
+  Share2,
 } from 'lucide-react';
 import {
   CRITIQUE_ASPECTS,
@@ -37,7 +39,12 @@ interface PoemReaderViewProps {
   poem: Poem;
   user: User | null;
   isSaved: boolean;
+  isLiked?: boolean;
+  likeCount?: number;
   onToggleSave: (poemId: string) => void;
+  onToggleLike?: (poemId: string) => void;
+  onSharePoem?: (poem: Poem) => void;
+  onOpenPoetProfile?: (uid: string, fallbackName?: string) => void;
   onBack: () => void;
   onSignIn: () => void;
 }
@@ -48,7 +55,12 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
   poem,
   user,
   isSaved,
+  isLiked = false,
+  likeCount = 0,
   onToggleSave,
+  onToggleLike,
+  onSharePoem,
+  onOpenPoetProfile,
   onBack,
   onSignIn,
 }) => {
@@ -234,7 +246,33 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
             <span>संग्रह पर लौटें</span>
           </button>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {onToggleLike && (
+              <button
+                type="button"
+                onClick={() => onToggleLike(poem.id)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border text-sm font-ui-hi font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  isLiked
+                    ? 'bg-[#9A3412] text-[#FBF7F0] border-[#9A3412]'
+                    : 'bg-[#FBF7F0]/90 hover:bg-[#FBF7F0] text-[#1C1917] border-[#DDD3C2]'
+                }`}
+              >
+                <Heart className={`w-4 h-4 ${isLiked ? 'fill-[#FBF7F0]' : ''}`} aria-hidden="true" />
+                <span className="tabular-nums">वाह {likeCount > 0 ? `(${likeCount})` : ''}</span>
+              </button>
+            )}
+
+            {onSharePoem && (
+              <button
+                type="button"
+                onClick={() => onSharePoem(poem)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#FBF7F0]/90 hover:bg-[#FBF7F0] text-[#1C1917] border border-[#DDD3C2] text-sm font-ui-hi font-medium transition-colors whitespace-nowrap shrink-0"
+              >
+                <Share2 className="w-4 h-4" aria-hidden="true" />
+                <span>साझा करें</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => onToggleSave(poem.id)}
@@ -298,7 +336,17 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
               <h1 className="font-display-hi text-3xl sm:text-4xl text-[#1C1917] leading-snug text-balance">
                 {poem.title}
               </h1>
-              <p className="font-prose-hi text-lg text-[#9A3412] mt-2">{poem.poetName}</p>
+              {onOpenPoetProfile && poem.authorUid && poem.authorUid !== 'canonical-archive' ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenPoetProfile(poem.authorUid, poem.poetName)}
+                  className="font-prose-hi text-lg text-[#9A3412] hover:underline mt-2 text-left"
+                >
+                  {poem.poetName}
+                </button>
+              ) : (
+                <p className="font-prose-hi text-lg text-[#9A3412] mt-2">{poem.poetName}</p>
+              )}
             </header>
 
             {/* Clickable Verses */}
