@@ -16,20 +16,27 @@ import {
   composePoemScenery,
   publishNewPoem,
   transliteratePoemToDevanagari,
+  updateExistingPoem,
 } from '../services/poetryService';
 import { formatReadableAppError } from '../services/localLiteraryFallback';
 import { SceneryStage } from './SceneryStage';
 
 interface ComposePoemViewProps {
   user: User | null;
+  editingPoem?: Poem | null;
   onSignIn: () => void;
   onPublished: (newPoem: Poem) => void;
+  onUpdated?: (updatedPoem: Poem) => void;
+  onCancelEdit?: () => void;
 }
 
 export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
   user,
+  editingPoem = null,
   onSignIn,
   onPublished,
+  onUpdated,
+  onCancelEdit,
 }) => {
   const [title, setTitle] = useState('');
   const [poetName, setPoetName] = useState(user?.displayName || '');
@@ -56,11 +63,54 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
   const [publishing, setPublishing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
+  const isEditMode = Boolean(editingPoem);
+  const canEditTarget = Boolean(
+    editingPoem && user && editingPoem.authorUid === user.uid && !editingPoem.isCanonical
+  );
+
   useEffect(() => {
-    if (user?.displayName && !poetName) {
-      setPoetName(user.displayName);
+    if (editingPoem) {
+      setTitle(editingPoem.title);
+      setPoetName(editingPoem.poetName);
+      setEra(editingPoem.era);
+      setForm(editingPoem.form);
+      setLanguage(editingPoem.language);
+      setSelectedMoods(editingPoem.moods.length > 0 ? editingPoem.moods : ['शांत']);
+      setLinesText(editingPoem.lines.join('\n'));
+      setSelectedOption({
+        key: editingPoem.sceneryMood || 'solitude',
+        title: 'वर्तमान चयनित दृश्य',
+        sceneryCaption: editingPoem.sceneryCaption,
+        sceneryUrl: editingPoem.sceneryUrl,
+        reason: 'इस कविता में अभी यही दृश्य जुड़ा हुआ है। चाहें तो आप दाईं ओर से नया दृश्य चुन सकते हैं।',
+      });
+      setAiOptions([]);
+      setSeenSceneKeys([]);
+      setSceneryCycle(0);
+      setSceneryStatus('');
+      setSceneryError('');
+      setTransliterateNote('');
+      setRomanBackup(null);
+      setErrorMsg('');
+    } else {
+      setTitle('');
+      setPoetName(user?.displayName || '');
+      setEra('समकालीन');
+      setForm('नज़्म');
+      setLanguage('हिंदी');
+      setSelectedMoods(['शांत']);
+      setLinesText('');
+      setSelectedOption(null);
+      setAiOptions([]);
+      setSeenSceneKeys([]);
+      setSceneryCycle(0);
+      setSceneryStatus('');
+      setSceneryError('');
+      setTransliterateNote('');
+      setRomanBackup(null);
+      setErrorMsg('');
     }
-  }, [user?.displayName, poetName]);
+  }, [editingPoem?.id, user?.displayName]);
 
   const toggleMood = (mood: string) => {
     setSelectedMoods((prev) => {
@@ -186,13 +236,71 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
       return;
     }
 
-    // Require choosing from the 4 AI-suggested painterly scenes
-    if (!selectedOption || aiOptions.length === 0) {
+    // In create mode require choosing from the 4 AI-suggested scenes; in edit mode existing scenery is already selected
+    if (!selectedOption || (!isEditMode && aiOptions.length === 0)) {
       const generated = await runAiAnalysisForFourOptions();
       if (generated.length > 0) {
         setSceneryStatus(
           'AI ने आपकी पंक्तियों के लिए ४ दृश्य सुझाए हैं—कृपया दाईं ओर से अपना पसंदीदा दृश्य चुनकर फिर “कविता प्रकाशित करें” दबाएँ।'
         );
+      }
+      return;
+    }
+
+    if (isEditMode && editingPoem) {
+      if (editingPoem.authorUid !== user.uid || editingPoem.isCanonical) {
+        setErrorMsg('आप केवल अपनी प्रकाशित की हुई कविता ही संपादित कर सकते हैं।');
+        return;
+      }
+
+      setPublishing(true);
+      setErrorMsg('');
+      try {
+        const finalPoetName = poetName.trim() || user.displayName || 'अनाम कवि';
+        await updateExistingPoem(
+          editingPoem.id,
+          {
+            title: title.trim(),
+            poetName: finalPoetName,
+            era,
+            form,
+            language,
+            moods: selectedMoods,
+            lines: cleanLines,
+            sceneryUrl: selectedOption.sceneryUrl,
+            sceneryCaption: selectedOption.sceneryCaption,
+            sceneryMood: selectedOption.key,
+          },
+          user.uid
+        );
+
+        const updatedPoem: Poem = {
+          ...editingPoem,
+          title: title.trim(),
+          poetName: finalPoetName,
+          era,
+          form,
+          language,
+          moods: selectedMoods,
+          lines: cleanLines,
+          sceneryUrl: selectedOption.sceneryUrl,
+          sceneryCaption: selectedOption.sceneryCaption,
+          sceneryMood: selectedOption.key,
+        };
+        if (onUpdated) {
+          onUpdated(updatedPoem);
+        } else {
+          onPublished(updatedPoem);
+        }
+      } catch (err) {
+        setErrorMsg(
+          formatReadableAppError(
+            err,
+            'कविता के बदलाव सहेजने में त्रुटि हुई। कृपया पुनः प्रयास करें।'
+          )
+        );
+      } finally {
+        setPublishing(false);
       }
       return;
     }
@@ -246,16 +354,56 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
     }
   };
 
+  if (isEditMode && !canEditTarget) {
+    return (
+      <section className="max-w-xl mx-auto px-4 py-16 text-center">
+        <div className="bg-[#F5EFE4] border border-[#DDD3C2] rounded-2xl p-10 space-y-4">
+          <h1 className="font-display-hi text-2xl text-[#1C1917]">संपादन अनुमति सीमित है</h1>
+          <p className="text-sm font-ui-hi text-[#57534E] leading-relaxed">
+            सुरक्षा नीति के अनुसार केवल कविता के मूल रचनाकार ही अपनी प्रकाशित कविता को संपादित कर सकते हैं। आप किसी अन्य रचनाकार की कविता में बदलाव नहीं कर सकते।
+          </p>
+          {onCancelEdit && (
+            <button
+              type="button"
+              onClick={onCancelEdit}
+              className="px-5 py-2.5 text-sm font-ui-hi font-medium bg-[#1C1917] text-[#FBF7F0] rounded-lg hover:bg-[#9A3412] transition-colors"
+            >
+              वापस प्रोफ़ाइल पर जाएँ
+            </button>
+          )}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="max-w-[1200px] mx-auto px-4 sm:px-8 py-10">
-      <header className="mb-8 pb-6 border-b border-[#DDD3C2]">
-        <p className="text-xs font-ui-hi text-[#9A3412] mb-2">रचना पटल</p>
-        <h1 className="font-display-hi text-3xl sm:text-4xl text-[#1C1917] text-balance">
-          अपनी कविता और उसका दृश्य संसार साझा करें
-        </h1>
-        <p className="text-sm font-ui-hi text-[#57534E] mt-2 max-w-2xl leading-relaxed">
-          यहाँ अपनी कविता लिखें। शब्दसंध्या का AI आपकी पंक्तियों के भाव, बिंब और संवेदना का विश्लेषण करके स्वयं ४ जल-रंग दृश्य विकल्प प्रस्तुत करेगा—जिनमें से आप अपनी रचना के लिए सर्वश्रेष्ठ दृश्य चुन सकते हैं।
-        </p>
+      <header className="mb-8 pb-6 border-b border-[#DDD3C2] flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-ui-hi text-[#9A3412] mb-2">
+            {isEditMode ? 'कविता संपादन' : 'रचना पटल'}
+          </p>
+          <h1 className="font-display-hi text-3xl sm:text-4xl text-[#1C1917] text-balance">
+            {isEditMode
+              ? 'अपनी प्रकाशित कविता संपादित करें'
+              : 'अपनी कविता और उसका दृश्य संसार साझा करें'}
+          </h1>
+          <p className="text-sm font-ui-hi text-[#57534E] mt-2 max-w-2xl leading-relaxed">
+            {isEditMode
+              ? 'आप अपनी कविता का शीर्षक, पंक्तियाँ, रस-विधा और दृश्य यहाँ बदल सकते हैं। केवल आपकी अपनी रचना ही संपादन के लिए उपलब्ध है।'
+              : 'यहाँ अपनी कविता लिखें। शब्दसंध्या का AI आपकी पंक्तियों के भाव, बिंब और संवेदना का विश्लेषण करके स्वयं ४ जल-रंग दृश्य विकल्प प्रस्तुत करेगा—जिनमें से आप अपनी रचना के लिए सर्वश्रेष्ठ दृश्य चुन सकते हैं।'}
+          </p>
+        </div>
+
+        {isEditMode && onCancelEdit && (
+          <button
+            type="button"
+            onClick={onCancelEdit}
+            className="px-4 py-2 text-xs sm:text-sm font-ui-hi font-medium border border-[#DDD3C2] bg-[#F5EFE4] text-[#57534E] hover:text-[#1C1917] rounded-lg transition-colors whitespace-nowrap"
+          >
+            संपादन रद्द करें
+          </button>
+        )}
       </header>
 
       {!user && (
@@ -459,13 +607,30 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
               </span>
             </button>
 
-            <button
-              type="submit"
-              disabled={publishing || generatingScenery}
-              className="px-6 py-3 text-sm font-ui-hi font-medium bg-[#9A3412] text-[#FBF7F0] rounded-lg hover:bg-[#7C2D12] disabled:opacity-50 transition-colors"
-            >
-              {publishing ? 'प्रकाशित हो रहा है…' : 'कविता प्रकाशित करें'}
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {isEditMode && onCancelEdit && (
+                <button
+                  type="button"
+                  onClick={onCancelEdit}
+                  className="px-4 py-3 text-sm font-ui-hi font-medium border border-[#DDD3C2] bg-[#FBF7F0] text-[#57534E] rounded-lg hover:text-[#1C1917] transition-colors"
+                >
+                  रद्द करें
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={publishing || generatingScenery}
+                className="px-6 py-3 text-sm font-ui-hi font-medium bg-[#9A3412] text-[#FBF7F0] rounded-lg hover:bg-[#7C2D12] disabled:opacity-50 transition-colors"
+              >
+                {publishing
+                  ? isEditMode
+                    ? 'बदलाव सहेजे जा रहे हैं…'
+                    : 'प्रकाशित हो रहा है…'
+                  : isEditMode
+                  ? 'बदलाव सहेजें'
+                  : 'कविता प्रकाशित करें'}
+              </button>
+            </div>
           </div>
         </div>
 

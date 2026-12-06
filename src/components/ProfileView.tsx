@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
-import { LogOut, Trash2 } from 'lucide-react';
+import { LogOut, Pencil, Trash2 } from 'lucide-react';
 import {
   ALL_FORMS,
   HindiStory,
@@ -21,6 +21,7 @@ interface ProfileViewProps {
   onUpdateDisplayName: (name: string) => Promise<void>;
   onUpdatePublicBio: (bio: string, favoriteForm: PoemForm) => Promise<void>;
   onOpenPoem: (poem: Poem) => void;
+  onEditPoem: (poem: Poem) => void;
   onDeletePoem: (poemId: string) => Promise<void>;
   onOpenStory: (story: HindiStory) => void;
   onDeleteStory: (storyId: string) => Promise<void>;
@@ -37,6 +38,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onUpdateDisplayName,
   onUpdatePublicBio,
   onOpenPoem,
+  onEditPoem,
   onDeletePoem,
   onOpenStory,
   onDeleteStory,
@@ -238,43 +240,58 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </p>
         ) : (
           <div className="divide-y divide-[#DDD3C2] border border-[#DDD3C2] rounded-xl bg-[#F5EFE4]">
-            {myPoems.map((poem) => (
-              <div
-                key={poem.id}
-                className="p-5 flex flex-wrap items-center justify-between gap-4"
-              >
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => onOpenPoem(poem)}
-                    className="font-display-hi text-xl text-[#1C1917] hover:text-[#9A3412] text-left transition-colors"
-                  >
-                    {poem.title}
-                  </button>
-                  <p className="text-xs font-ui-hi text-[#78716C] mt-1">
-                    {poem.form} · {poem.language} · {poem.moods.join(', ')}
-                  </p>
-                </div>
+            {myPoems.map((poem) => {
+              const isOwner = Boolean(user && poem.authorUid === user.uid && !poem.isCanonical);
+              return (
+                <div
+                  key={poem.id}
+                  className="p-5 flex flex-wrap items-center justify-between gap-4"
+                >
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => onOpenPoem(poem)}
+                      className="font-display-hi text-xl text-[#1C1917] hover:text-[#9A3412] text-left transition-colors"
+                    >
+                      {poem.title}
+                    </button>
+                    <p className="text-xs font-ui-hi text-[#78716C] mt-1">
+                      {poem.form} · {poem.language} · {poem.moods.join(', ')}
+                    </p>
+                  </div>
 
-                <div className="flex items-center gap-4">
-                  <button
-                    type="button"
-                    onClick={() => onOpenPoem(poem)}
-                    className="text-xs font-ui-hi font-medium text-[#9A3412] hover:underline"
-                  >
-                    पढ़ें व संवाद देखें
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleRemovePoem(poem.id)}
-                    title="कविता हटाएँ"
-                    className="text-[#78716C] hover:text-[#9A3412] p-1"
-                  >
-                    <Trash2 className="w-4 h-4" aria-hidden="true" />
-                  </button>
+                  <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+                    <button
+                      type="button"
+                      onClick={() => onOpenPoem(poem)}
+                      className="text-xs font-ui-hi font-medium text-[#9A3412] hover:underline whitespace-nowrap"
+                    >
+                      पढ़ें व संवाद देखें
+                    </button>
+                    {isOwner && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onEditPoem(poem)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-ui-hi font-medium bg-[#FBF7F0] text-[#1C1917] border border-[#DDD3C2] rounded-lg hover:border-[#9A3412] hover:text-[#9A3412] transition-colors whitespace-nowrap"
+                        >
+                          <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>संपादित करें</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleRemovePoem(poem.id)}
+                          title="कविता हटाएँ"
+                          className="text-[#78716C] hover:text-[#9A3412] p-1"
+                        >
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

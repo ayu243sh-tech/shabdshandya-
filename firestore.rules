@@ -298,7 +298,8 @@ service cloud.firestore {
           (
             existing().authorUid == request.auth.uid
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'title', 'lines', 'moods', 'sceneryCaption', 'sceneryMood', 'sceneryUrl', 'scenerySvg', 'updatedAt'
+              'title', 'poetName', 'era', 'form', 'language', 'lines', 'moods',
+              'sceneryCaption', 'sceneryMood', 'sceneryUrl', 'scenerySvg', 'updatedAt'
             ])
           )
           ||

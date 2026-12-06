@@ -105,6 +105,7 @@ export default function App() {
   // Poems & Stories state
   const [firestorePoems, setFirestorePoems] = useState<Poem[]>([]);
   const [selectedPoemId, setSelectedPoemId] = useState<string>(CURATED_POEMS[0].id);
+  const [editingPoem, setEditingPoem] = useState<Poem | null>(null);
   const [firestoreStories, setFirestoreStories] = useState<HindiStory[]>([]);
   const [selectedStoryId, setSelectedStoryId] = useState<string>(CURATED_STORIES[0].id);
   const [loadingPoems, setLoadingPoems] = useState<boolean>(false);
@@ -568,9 +569,33 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleOpenNewCompose = () => {
+    setEditingPoem(null);
+    setView('compose');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleStartEditPoem = (poem: Poem) => {
+    if (!user || poem.authorUid !== user.uid || poem.isCanonical) return;
+    setEditingPoem(poem);
+    setView('compose');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handlePublishedPoem = (newPoem: Poem) => {
+    setEditingPoem(null);
     setFirestorePoems((prev) => [newPoem, ...prev]);
     setSelectedPoemId(newPoem.id);
+    setView('reader');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleUpdatedPoem = (updatedPoem: Poem) => {
+    setFirestorePoems((prev) =>
+      prev.map((p) => (p.id === updatedPoem.id ? updatedPoem : p))
+    );
+    setEditingPoem(null);
+    setSelectedPoemId(updatedPoem.id);
     setView('reader');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -692,7 +717,7 @@ export default function App() {
             {user ? (
               <button
                 type="button"
-                onClick={() => setView('compose')}
+                onClick={handleOpenNewCompose}
                 className="px-4 py-2 text-xs sm:text-sm font-ui-hi font-medium bg-[#9A3412] text-[#FBF7F0] rounded-lg hover:bg-[#7C2D12] transition-colors whitespace-nowrap shrink-0"
               >
                 कविता लिखें
@@ -1149,7 +1174,7 @@ export default function App() {
               setFirestoreGroups((prev) => [created, ...prev]);
             }}
             onGroupMembershipChanged={() => void refreshSocialData()}
-            onNavigateCompose={() => setView('compose')}
+            onNavigateCompose={handleOpenNewCompose}
           />
         )}
 
@@ -1168,8 +1193,14 @@ export default function App() {
         {view === 'compose' && (
           <ComposePoemView
             user={user}
+            editingPoem={editingPoem}
             onSignIn={() => void handleSignIn()}
             onPublished={handlePublishedPoem}
+            onUpdated={handleUpdatedPoem}
+            onCancelEdit={() => {
+              setEditingPoem(null);
+              setView('profile');
+            }}
           />
         )}
 
@@ -1185,6 +1216,7 @@ export default function App() {
             onUpdateDisplayName={handleUpdateDisplayName}
             onUpdatePublicBio={handleUpdatePublicBio}
             onOpenPoem={handleOpenPoem}
+            onEditPoem={handleStartEditPoem}
             onDeletePoem={handleDeletePoem}
             onOpenStory={handleOpenStory}
             onDeleteStory={handleDeleteStory}
@@ -1231,7 +1263,7 @@ export default function App() {
               <button type="button" onClick={() => setView('readingList')} className="hover:text-[#1C1917]">
                 पठन सूची
               </button>
-              <button type="button" onClick={() => setView('compose')} className="hover:text-[#1C1917]">
+              <button type="button" onClick={handleOpenNewCompose} className="hover:text-[#1C1917]">
                 रचना साझा करें
               </button>
             </div>

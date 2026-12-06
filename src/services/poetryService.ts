@@ -210,6 +210,54 @@ export async function publishNewPoem(input: PublishPoemInput, uid: string): Prom
   }
 }
 
+export async function updateExistingPoem(
+  poemId: string,
+  input: PublishPoemInput,
+  uid: string
+): Promise<void> {
+  const poemRef = doc(db, 'poems', poemId);
+  const path = `poems/${poemId}`;
+
+  try {
+    const existingSnap = await getDoc(poemRef);
+    if (!existingSnap.exists()) {
+      throw new Error('यह कविता डेटाबेस में उपलब्ध नहीं है।');
+    }
+    const existingAuthorUid = String(existingSnap.data()?.authorUid || '');
+    if (existingAuthorUid !== uid) {
+      throw new Error('आप केवल अपनी प्रकाशित की हुई कविता ही संपादित कर सकते हैं।');
+    }
+
+    const cleanLines = input.lines
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0)
+      .slice(0, 60);
+    const cleanMoods = input.moods.slice(0, 4);
+
+    await updateDoc(poemRef, {
+      title: input.title.trim().slice(0, 140),
+      poetName: input.poetName.trim().slice(0, 100),
+      era: input.era,
+      form: input.form,
+      language: input.language,
+      moods: cleanMoods.length > 0 ? cleanMoods : ['शांत'],
+      lines: cleanLines.length > 0 ? cleanLines : ['अनाम पंक्ति'],
+      sceneryUrl: input.sceneryUrl.slice(0, 500),
+      sceneryCaption: input.sceneryCaption.trim().slice(0, 300),
+      sceneryMood: input.sceneryMood.slice(0, 60) || 'solitude',
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      (error.message.includes('आप केवल अपनी प्रकाशित') || error.message.includes('डेटाबेस में उपलब्ध नहीं'))
+    ) {
+      throw error;
+    }
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
 export async function deletePoemById(poemId: string): Promise<void> {
   const path = `poems/${poemId}`;
   try {
