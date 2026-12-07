@@ -33,7 +33,9 @@ import {
   subscribeToCritiques,
 } from '../services/poetryService';
 import { usePoemRoomPresence } from '../hooks/usePoemRoomPresence';
+import { useVoiceRecitation } from '../hooks/useVoiceRecitation';
 import { SceneryStage } from './SceneryStage';
+import { VoiceRecitationBar } from './VoiceRecitationBar';
 
 interface PoemReaderViewProps {
   poem: Poem;
@@ -101,6 +103,14 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
     presenceUserId,
     presenceName
   );
+
+  const recitation = useVoiceRecitation({
+    cacheKey: `poem-${poem.id}`,
+    lines: poem.lines,
+    title: poem.title,
+    author: poem.poetName,
+    kind: 'poem',
+  });
 
   useEffect(() => {
     setAnalysis(poem.defaultAnalysis ?? null);
@@ -361,10 +371,27 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
               )}
             </header>
 
+            <div className="mb-6">
+              <VoiceRecitationBar
+                label="कविता सुनें"
+                status={recitation.status}
+                engine={recitation.engine}
+                rate={recitation.rate}
+                voicePreset={recitation.voicePreset}
+                progress={recitation.progress}
+                errorMessage={recitation.errorMessage}
+                onTogglePlayPause={recitation.togglePlayPause}
+                onStop={recitation.stop}
+                onChangeRate={recitation.setRate}
+                onChangeVoice={recitation.changeVoice}
+              />
+            </div>
+
             {/* Clickable Verses */}
             <div className="space-y-1.5">
               {poem.lines.map((line, index) => {
                 const isSelected = selectedLineIndex === index;
+                const isSpokenLine = recitation.activeLineIndex === index;
                 const lineCritiqueCount = critiqueCountsByLine.get(index) || 0;
                 const focusedPeers = readers.filter(
                   (r) => r.lineIndex === index && r.userId !== presenceUserId
@@ -376,9 +403,11 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
                     type="button"
                     onClick={() => handleSelectLine(index)}
                     className={`w-full text-left group flex items-baseline gap-4 px-3.5 py-2.5 rounded-lg transition-colors ease-editorial ${
-                      isSelected
-                        ? 'bg-[#EFE6D6] text-[#1C1917]'
-                        : 'hover:bg-[#F3ECE0]/80 text-[#1C1917]'
+                      isSpokenLine
+                        ? 'bg-[#9A3412]/12 ring-1 ring-[#9A3412]/40 text-[#1C1917]'
+                        : isSelected
+                          ? 'bg-[#EFE6D6] text-[#1C1917]'
+                          : 'hover:bg-[#F3ECE0]/80 text-[#1C1917]'
                     }`}
                   >
                     <span

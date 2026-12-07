@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
-import { LogOut, Pencil, Trash2 } from 'lucide-react';
+import { Bell, LogOut, Pencil, Trash2 } from 'lucide-react';
 import {
   ALL_FORMS,
   HindiStory,
@@ -9,6 +9,7 @@ import {
   PoetPublicProfile,
   UserPreferenceProfile,
 } from '../types/poetry';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface ProfileViewProps {
   user: User | null;
@@ -25,6 +26,8 @@ interface ProfileViewProps {
   onDeletePoem: (poemId: string) => Promise<void>;
   onOpenStory: (story: HindiStory) => void;
   onDeleteStory: (storyId: string) => Promise<void>;
+  unreadNotifications?: number;
+  onOpenNotifications?: () => void;
 }
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
@@ -42,6 +45,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onDeletePoem,
   onOpenStory,
   onDeleteStory,
+  unreadNotifications = 0,
+  onOpenNotifications,
 }) => {
   const [penName, setPenName] = useState(profile?.displayName || user?.displayName || '');
   const [bio, setBio] = useState(poetProfile?.bio || '');
@@ -128,15 +133,31 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </h1>
         </div>
 
-        <button
-          type="button"
-          onClick={onSignOut}
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-ui-hi font-medium border border-[#DDD3C2] bg-[#F5EFE4] text-[#57534E] hover:text-[#1C1917] rounded-lg transition-colors"
-        >
-          <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>प्रस्थान करें</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {onOpenNotifications && (
+            <button
+              type="button"
+              onClick={onOpenNotifications}
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-ui-hi font-medium border border-[#DDD3C2] bg-[#F5EFE4] text-[#1C1917] hover:border-[#9A3412] rounded-lg transition-colors"
+            >
+              <Bell className="w-3.5 h-3.5 text-[#9A3412]" aria-hidden="true" />
+              <span className="tabular-nums">
+                सूचनाएँ {unreadNotifications > 0 ? `(${unreadNotifications})` : ''}
+              </span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-ui-hi font-medium border border-[#DDD3C2] bg-[#F5EFE4] text-[#57534E] hover:text-[#1C1917] rounded-lg transition-colors"
+          >
+            <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>प्रस्थान करें</span>
+          </button>
+        </div>
       </header>
+
+      <PWAInstallButton variant="card" />
 
       {/* Summary Metrics (clean editorial rule, tabular numerals) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">

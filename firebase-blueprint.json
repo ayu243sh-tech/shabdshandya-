@@ -222,6 +222,57 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["groupId", "postId", "authorUid", "authorName", "body", "createdAt", "updatedAt"]
+    },
+    "MushairaEntry": {
+      "title": "MushairaEntry",
+      "description": "Weekly Mushaira poetry contest submission with prompt week key and community vote count.",
+      "type": "object",
+      "properties": {
+        "weekKey": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "lines": { "type": "array" },
+        "form": { "type": "string", "enum": ["ग़ज़ल", "नज़्म", "दोहा", "मुक्तछंद", "गीत"] },
+        "sceneryUrl": { "type": "string", "maxLength": 500 },
+        "voteCount": { "type": "integer" },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["weekKey", "authorUid", "authorName", "title", "lines", "form", "sceneryUrl", "voteCount", "isPublic", "createdAt", "updatedAt"]
+    },
+    "MushairaVote": {
+      "title": "MushairaVote",
+      "description": "Public applause vote (वाह-वाही) cast by a reader on a Weekly Mushaira entry.",
+      "type": "object",
+      "properties": {
+        "entryId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weekKey": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["entryId", "weekKey", "userUid", "isPublic", "createdAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Recipient-scoped community activity notification (likes, critiques, follows, shares, Mushaira votes).",
+      "type": "object",
+      "properties": {
+        "recipientUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "type": { "type": "string", "enum": ["like", "critique", "follow", "mushaira_vote", "share"] },
+        "targetType": { "type": "string", "enum": ["poem", "story", "poet", "mushaira"] },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetTitle": { "type": "string", "maxLength": 140 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientUid", "senderUid", "senderName", "type", "targetType", "targetId", "targetTitle", "message", "read", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -276,6 +327,18 @@
     "/groups/{groupId}/posts/{postId}/replies/{replyId}": {
       "schema": { "$ref": "#/entities/GroupPostReply" },
       "description": "Threaded replies on group wall posts"
+    },
+    "/mushairaEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/MushairaEntry" },
+      "description": "Weekly Mushaira contest entries submitted by verified users"
+    },
+    "/mushairaVotes/{voteId}": {
+      "schema": { "$ref": "#/entities/MushairaVote" },
+      "description": "Public applause votes on Weekly Mushaira entries"
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Recipient-scoped community notifications"
     }
   }
 }

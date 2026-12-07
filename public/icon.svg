@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#9A3412" />
+  <rect x="24" y="24" width="464" height="464" rx="92" stroke="#FBF7F0" stroke-opacity="0.35" stroke-width="6" />
+  <circle cx="256" cy="256" r="168" fill="#FBF7F0" fill-opacity="0.08" stroke="#EFE6D6" stroke-opacity="0.4" stroke-width="4" />
+  <!-- Crescent twilight moon -->
+  <path d="M326 118c-22 6-38 26-38 50 0 28 23 51 51 51 11 0 22-4 30-10-8 25-31 43-59 43-34 0-62-28-62-62 0-34 28-62 62-62 6 0 11 1 16 2z" fill="#FDE68A" fill-opacity="0.88" />
+  <!-- Gentle diya flame -->
+  <path d="M256 128c16 26 24 44 24 62 0 15-11 26-24 26s-24-11-24-26c0-18 8-36 24-62z" fill="#FBF7F0" />
+  <path d="M256 154c8 14 12 24 12 34 0 8-5 14-12 14s-12-6-12-14c0-10 4-20 12-34z" fill="#F59E0B" />
+  <!-- Earthen diya bowl -->
+  <path d="M188 228h136c-8 24-34 38-68 38s-60-14-68-38z" fill="#FBF7F0" />
+  <!-- Open literary manuscript pages -->
+  <path d="M126 292c40-14 90-8 130 14 40-22 90-28 130-14v96c-40-14-90-8-130 14-40-22-90-28-130-14v-96z" fill="#FBF7F0" />
+  <path d="M256 306v96" stroke="#9A3412" stroke-width="8" stroke-linecap="round" />
+  <!-- Subtle verse ink lines on pages -->
+  <path d="M154 326h66M154 352h58M292 326h66M292 352h58" stroke="#9A3412" stroke-opacity="0.55" stroke-width="7" stroke-linecap="round" />
+</svg>

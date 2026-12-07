@@ -273,6 +273,60 @@ service cloud.firestore {
       && data.updatedAt is timestamp;
     }
 
+    function isValidMushairaEntry(data) {
+      return data.keys().hasAll([
+        'weekKey', 'authorUid', 'authorName', 'title', 'lines',
+        'form', 'sceneryUrl', 'voteCount', 'isPublic', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'weekKey', 'authorUid', 'authorName', 'title', 'lines',
+        'form', 'sceneryUrl', 'voteCount', 'isPublic', 'createdAt', 'updatedAt'
+      ])
+      && data.weekKey is string && data.weekKey.size() >= 1 && data.weekKey.size() <= 64 && data.weekKey.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.authorUid is string && isValidId(data.authorUid)
+      && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && data.lines is list && data.lines.size() >= 1 && data.lines.size() <= 24 && data.lines[0] is string
+      && data.form is string && data.form in ['ग़ज़ल', 'नज़्म', 'दोहा', 'मुक्तछंद', 'गीत']
+      && data.sceneryUrl is string && data.sceneryUrl.size() <= 500
+      && data.voteCount is int && data.voteCount >= 0 && data.voteCount <= 1000000
+      && data.isPublic is bool && data.isPublic == true
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidMushairaVote(data) {
+      return data.keys().hasAll(['entryId', 'weekKey', 'userUid', 'isPublic', 'createdAt'])
+      && data.keys().hasOnly(['entryId', 'weekKey', 'userUid', 'isPublic', 'createdAt'])
+      && data.entryId is string && isValidId(data.entryId)
+      && data.weekKey is string && data.weekKey.size() >= 1 && data.weekKey.size() <= 64 && data.weekKey.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.userUid is string && isValidId(data.userUid)
+      && data.isPublic is bool && data.isPublic == true
+      && data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+        'recipientUid', 'senderUid', 'senderName', 'type', 'targetType',
+        'targetId', 'targetTitle', 'message', 'read', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'recipientUid', 'senderUid', 'senderName', 'type', 'targetType',
+        'targetId', 'targetTitle', 'message', 'read', 'createdAt', 'updatedAt'
+      ])
+      && data.recipientUid is string && isValidId(data.recipientUid)
+      && data.senderUid is string && isValidId(data.senderUid)
+      && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80
+      && data.type is string && data.type in ['like', 'critique', 'follow', 'mushaira_vote', 'share']
+      && data.targetType is string && data.targetType in ['poem', 'story', 'poet', 'mushaira']
+      && data.targetId is string && isValidId(data.targetId)
+      && data.targetTitle is string && data.targetTitle.size() <= 140
+      && data.message is string && data.message.size() >= 1 && data.message.size() <= 240
+      && data.read is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
     // --- Poems Collection ---
     match /poems/{poemId} {
       allow get: if isValidId(poemId) && (resource == null || existing().isPublic == true);
@@ -745,6 +799,107 @@ service cloud.firestore {
             && existing().authorUid == request.auth.uid;
         }
       }
+    }
+
+    // --- Weekly Mushaira Contest Entries ---
+    match /mushairaEntries/{entryId} {
+      allow get: if isValidId(entryId) && (resource == null || existing().isPublic == true);
+      allow list: if existing().isPublic == true;
+
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidId(entryId)
+        && isValidMushairaEntry(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().voteCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isVerified()
+        && isValidId(entryId)
+        && isValidMushairaEntry(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().weekKey == existing().weekKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['voteCount', 'updatedAt'])
+        && (
+          (
+            incoming().voteCount == existing().voteCount + 1
+            && existsAfter(/databases/$(database)/documents/mushairaVotes/$(entryId + '__' + request.auth.uid))
+          )
+          ||
+          (
+            existing().voteCount > 0
+            && incoming().voteCount == existing().voteCount - 1
+            && !existsAfter(/databases/$(database)/documents/mushairaVotes/$(entryId + '__' + request.auth.uid))
+          )
+        );
+
+      allow delete: if isSignedIn()
+        && isVerified()
+        && isValidId(entryId)
+        && existing().authorUid == request.auth.uid;
+    }
+
+    // --- Weekly Mushaira Applause Votes ---
+    match /mushairaVotes/{voteId} {
+      allow get: if isValidId(voteId) && (resource == null || existing().isPublic == true);
+      allow list: if existing().isPublic == true;
+
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidId(voteId)
+        && isValidMushairaVote(incoming())
+        && incoming().userUid == request.auth.uid
+        && voteId == incoming().entryId + '__' + request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/mushairaEntries/$(incoming().entryId));
+
+      allow update: if false;
+
+      allow delete: if isSignedIn()
+        && isVerified()
+        && isValidId(voteId)
+        && existing().userUid == request.auth.uid;
+    }
+
+    // --- Recipient-Scoped Community Notifications ---
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn()
+        && isValidId(notificationId)
+        && (resource == null || existing().recipientUid == request.auth.uid);
+
+      allow list: if isSignedIn()
+        && existing().recipientUid == request.auth.uid;
+
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().senderUid == request.auth.uid
+        && incoming().recipientUid != request.auth.uid
+        && incoming().read == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isVerified()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && existing().recipientUid == request.auth.uid
+        && incoming().recipientUid == existing().recipientUid
+        && incoming().senderUid == existing().senderUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt'])
+        && incoming().read == true;
+
+      allow delete: if isSignedIn()
+        && isVerified()
+        && isValidId(notificationId)
+        && existing().recipientUid == request.auth.uid;
     }
   }
 }

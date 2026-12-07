@@ -16,7 +16,9 @@ import {
   deleteStoryNote,
   subscribeToStoryNotes,
 } from '../services/poetryService';
+import { useVoiceRecitation } from '../hooks/useVoiceRecitation';
 import { SceneryStage } from './SceneryStage';
+import { VoiceRecitationBar } from './VoiceRecitationBar';
 
 interface StoryReaderViewProps {
   story: HindiStory;
@@ -94,6 +96,18 @@ export const StoryReaderView: React.FC<StoryReaderViewProps> = ({
   };
 
   const currentScene = story.scenes[activeSceneIndex] || story.scenes[0];
+  const activeNarrativeLines = (currentScene?.narrative || story.summary)
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  const storyRecitation = useVoiceRecitation({
+    cacheKey: `story-${story.id}-scene-${activeSceneIndex}`,
+    lines: activeNarrativeLines,
+    title: currentScene?.sceneTitle || story.title,
+    author: story.authorName,
+    kind: 'story',
+  });
 
   return (
     <article className="max-w-[1160px] mx-auto px-4 sm:px-8 py-8 sm:py-12 space-y-10">
@@ -178,6 +192,23 @@ export const StoryReaderView: React.FC<StoryReaderViewProps> = ({
         <p className="font-prose-hi text-base text-[#57534E] mt-4 leading-relaxed">
           {story.summary}
         </p>
+
+        <div className="mt-6">
+          <VoiceRecitationBar
+            label={`अध्याय ${currentScene?.sceneNumber ?? 1} सुनें`}
+            status={storyRecitation.status}
+            engine={storyRecitation.engine}
+            rate={storyRecitation.rate}
+            voicePreset={storyRecitation.voicePreset}
+            progress={storyRecitation.progress}
+            errorMessage={storyRecitation.errorMessage}
+            onTogglePlayPause={storyRecitation.togglePlayPause}
+            onStop={storyRecitation.stop}
+            onChangeRate={storyRecitation.setRate}
+            onChangeVoice={storyRecitation.changeVoice}
+            compact
+          />
+        </div>
       </header>
 
       {/* Book Mode 1: Complete Illustrated Book Flow */}

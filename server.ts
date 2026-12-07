@@ -20,6 +20,19 @@ const ai = new GoogleGenAI({
   },
 });
 
+// speechMetadata and speechConfig require v1beta (SDK 3.0+ defaults to v1).
+const ttsAi = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY,
+  apiVersion: 'v1beta',
+  httpOptions: {
+    headers: {
+      'User-Agent': 'aistudio-build',
+    },
+  },
+});
+
+const ttsAudioCache = new Map<string, string>();
+
 interface PainterlySceneMeta {
   key: string;
   url: string;
@@ -558,6 +571,83 @@ async function startServer() {
     } catch (err) {
       console.error('Error matching reading list:', err);
       res.status(500).json({ error: 'व्यक्तिगत पठन सूची सँवारने में त्रुटि हुई।' });
+    }
+  });
+
+  // --- API: Hindi Voice Recitation (Gemini 3.8 Flash Lite TTS, v1beta) ---
+  app.post('/api/audio/recite', async (req, res) => {
+    try {
+      const { text, kind, voiceName } = req.body ?? {};
+      const cleanText = typeof text === 'string' ? text.trim().slice(0, 2600) : '';
+      if (!cleanText) {
+        res.status(400).json({ error: 'वाचन के लिए पाठ आवश्यक है।' });
+        return;
+      }
+
+      const allowedVoices = new Set(['Kore', 'Charon', 'Puck', 'Fenrir', 'Zephyr']);
+      const chosenVoice =
+        typeof voiceName === 'string' && allowedVoices.has(voiceName) ? voiceName : 'Kore';
+      const speechKind = kind === 'story' ? 'story' : 'poem';
+      const cacheKey = `${speechKind}:${chosenVoice}:${cleanText}`;
+
+      const cachedBase64 = ttsAudioCache.get(cacheKey);
+      if (cachedBase64) {
+        res.json({ audioBase64: cachedBase64, mimeType: 'audio/wav', source: 'gemini-tts-cache' });
+        return;
+      }
+
+      const stylePrompt =
+        speechKind === 'story'
+          ? 'Warm, gentle, expressive Hindi storyteller reading a literary evening tale with calm pauses.'
+          : 'Soulful, unhurried, deeply expressive Hindi-Urdu poet reciting a nazm or ghazal at an intimate evening mushaira with natural pauses between lines.';
+
+      const ttsResponse = await ttsAi.models.generateContent({
+        model: 'gemini-3.8-flash-lite-tts',
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                text: cleanText,
+                speechMetadata: {
+                  style: stylePrompt,
+                },
+              },
+            ],
+          },
+        ],
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: chosenVoice },
+            },
+          },
+        },
+      });
+
+      const base64Audio =
+        ttsResponse.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+
+      if (!base64Audio) {
+        res.status(502).json({ error: 'स्वर तैयार नहीं हो सका।' });
+        return;
+      }
+
+      if (ttsAudioCache.size >= 40) {
+        const firstKey = ttsAudioCache.keys().next().value;
+        if (firstKey) ttsAudioCache.delete(firstKey);
+      }
+      ttsAudioCache.set(cacheKey, base64Audio);
+
+      res.json({
+        audioBase64: base64Audio,
+        mimeType: 'audio/wav',
+        source: 'gemini-tts',
+      });
+    } catch (err) {
+      console.error('Error generating TTS audio:', err);
+      res.status(500).json({ error: 'हिंदी वाचन तैयार करने में त्रुटि हुई।' });
     }
   });
 

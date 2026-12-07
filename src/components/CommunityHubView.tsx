@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { User } from 'firebase/auth';
 import {
   ArrowLeft,
+  Bell,
   Check,
   Copy,
   Heart,
@@ -43,6 +44,8 @@ import {
 } from '../services/socialService';
 import { usePoemRoomPresence } from '../hooks/usePoemRoomPresence';
 import { SceneryStage } from './SceneryStage';
+import { ShareTarget } from './ShareModal';
+import { WeeklyMushairaTab } from './WeeklyMushairaTab';
 
 interface CommunityHubViewProps {
   user: User | null;
@@ -53,6 +56,8 @@ interface CommunityHubViewProps {
   shares: CommunityShare[];
   groups: LiteraryGroup[];
   initialGroupId?: string | null;
+  initialTab?: 'feed' | 'mushaira' | 'groups' | 'poets';
+  unreadNotifications?: number;
   followingUids: Set<string>;
   likedPoemIds: Set<string>;
   likeCountByPoemId: Map<string, number>;
@@ -62,15 +67,17 @@ interface CommunityHubViewProps {
   onToggleLikePoem: (poemId: string) => Promise<void>;
   onOpenShareForPoem: (poem: Poem) => void;
   onOpenShareForStory: (story: HindiStory) => void;
+  onOpenShareTarget: (target: ShareTarget) => void;
   onDeleteShare: (shareId: string) => Promise<void>;
   onOpenPoetProfile: (uid: string, fallbackName?: string) => void;
   onToggleFollow: (poet: PoetPublicProfile) => Promise<void>;
   onGroupCreated: (group: LiteraryGroup) => void;
   onGroupMembershipChanged: () => void;
   onNavigateCompose: () => void;
+  onOpenNotifications: () => void;
 }
 
-type HubTab = 'feed' | 'groups' | 'poets';
+type HubTab = 'feed' | 'mushaira' | 'groups' | 'poets';
 
 const GroupPostCard: React.FC<{
   post: GroupPost;
@@ -272,6 +279,8 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
   shares,
   groups,
   initialGroupId,
+  initialTab,
+  unreadNotifications = 0,
   followingUids,
   likedPoemIds,
   likeCountByPoemId,
@@ -281,14 +290,18 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
   onToggleLikePoem,
   onOpenShareForPoem,
   onOpenShareForStory,
+  onOpenShareTarget,
   onDeleteShare,
   onOpenPoetProfile,
   onToggleFollow,
   onGroupCreated,
   onGroupMembershipChanged,
   onNavigateCompose,
+  onOpenNotifications,
 }) => {
-  const [activeTab, setActiveTab] = useState<HubTab>(initialGroupId ? 'groups' : 'feed');
+  const [activeTab, setActiveTab] = useState<HubTab>(
+    initialGroupId ? 'groups' : initialTab || 'feed'
+  );
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(initialGroupId || null);
 
   // Group filters & creation
@@ -319,8 +332,10 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
     if (initialGroupId) {
       setActiveTab('groups');
       setSelectedGroupId(initialGroupId);
+    } else if (initialTab) {
+      setActiveTab(initialTab);
     }
-  }, [initialGroupId]);
+  }, [initialGroupId, initialTab]);
 
   const poemsById = useMemo(() => new Map(poems.map((p) => [p.id, p])), [poems]);
   const storiesById = useMemo(() => new Map(stories.map((s) => [s.id, s])), [stories]);
@@ -523,49 +538,92 @@ export const CommunityHubView: React.FC<CommunityHubViewProps> = ({
           </p>
         </div>
 
-        {/* Clean Segmented Hub Switcher */}
-        <div className="flex items-center gap-1 p-1 bg-[#EFE6D6] rounded-lg self-start lg:self-auto">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('feed');
-              setSelectedGroupId(null);
-            }}
-            className={`px-4 py-2 text-xs sm:text-sm font-ui-hi font-medium rounded-md transition-colors whitespace-nowrap ${
-              activeTab === 'feed'
-                ? 'bg-[#FBF7F0] text-[#1C1917] shadow-sm'
-                : 'text-[#57534E] hover:text-[#1C1917]'
-            }`}
-          >
-            समुदाय फ़ीड
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('groups')}
-            className={`px-4 py-2 text-xs sm:text-sm font-ui-hi font-medium rounded-md transition-colors whitespace-nowrap ${
-              activeTab === 'groups'
-                ? 'bg-[#FBF7F0] text-[#1C1917] shadow-sm'
-                : 'text-[#57534E] hover:text-[#1C1917]'
-            }`}
-          >
-            साहित्यिक समूह ({groups.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('poets');
-              setSelectedGroupId(null);
-            }}
-            className={`px-4 py-2 text-xs sm:text-sm font-ui-hi font-medium rounded-md transition-colors whitespace-nowrap ${
-              activeTab === 'poets'
-                ? 'bg-[#FBF7F0] text-[#1C1917] shadow-sm'
-                : 'text-[#57534E] hover:text-[#1C1917]'
-            }`}
-          >
-            कवि व पाठक ({directoryPoets.length})
-          </button>
+        {/* Clean Segmented Hub Switcher + Notifications Trigger */}
+        <div className="flex flex-wrap items-center gap-3 self-start lg:self-auto">
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-[#EFE6D6] rounded-lg">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('feed');
+                setSelectedGroupId(null);
+              }}
+              className={`px-3.5 py-2 text-xs sm:text-sm font-ui-hi font-medium rounded-md transition-colors whitespace-nowrap ${
+                activeTab === 'feed'
+                  ? 'bg-[#FBF7F0] text-[#1C1917] shadow-sm'
+                  : 'text-[#57534E] hover:text-[#1C1917]'
+              }`}
+            >
+              समुदाय फ़ीड
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('mushaira');
+                setSelectedGroupId(null);
+              }}
+              className={`px-3.5 py-2 text-xs sm:text-sm font-ui-hi font-medium rounded-md transition-colors whitespace-nowrap ${
+                activeTab === 'mushaira'
+                  ? 'bg-[#FBF7F0] text-[#1C1917] shadow-sm'
+                  : 'text-[#57534E] hover:text-[#1C1917]'
+              }`}
+            >
+              साप्ताहिक मुशायरा
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('groups')}
+              className={`px-3.5 py-2 text-xs sm:text-sm font-ui-hi font-medium rounded-md transition-colors whitespace-nowrap ${
+                activeTab === 'groups'
+                  ? 'bg-[#FBF7F0] text-[#1C1917] shadow-sm'
+                  : 'text-[#57534E] hover:text-[#1C1917]'
+              }`}
+            >
+              समूह ({groups.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('poets');
+                setSelectedGroupId(null);
+              }}
+              className={`px-3.5 py-2 text-xs sm:text-sm font-ui-hi font-medium rounded-md transition-colors whitespace-nowrap ${
+                activeTab === 'poets'
+                  ? 'bg-[#FBF7F0] text-[#1C1917] shadow-sm'
+                  : 'text-[#57534E] hover:text-[#1C1917]'
+              }`}
+            >
+              रचनाकार ({directoryPoets.length})
+            </button>
+          </div>
+
+          {user && (
+            <button
+              type="button"
+              onClick={onOpenNotifications}
+              className="relative inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] text-xs font-ui-hi font-medium bg-[#F5EFE4] border border-[#DDD3C2] text-[#1C1917] rounded-lg hover:border-[#9A3412] transition-colors whitespace-nowrap"
+            >
+              <Bell className="w-4 h-4 text-[#9A3412]" aria-hidden="true" />
+              <span>सूचनाएँ</span>
+              {unreadNotifications > 0 && (
+                <span className="text-[#9A3412] font-semibold tabular-nums">
+                  ({unreadNotifications})
+                </span>
+              )}
+            </button>
+          )}
         </div>
       </header>
+
+      {/* TAB: WEEKLY MUSHAIRA */}
+      {activeTab === 'mushaira' && (
+        <WeeklyMushairaTab
+          user={user}
+          displayName={displayName}
+          onSignIn={onSignIn}
+          onOpenPoetProfile={onOpenPoetProfile}
+          onOpenShareTarget={onOpenShareTarget}
+        />
+      )}
 
       {/* TAB 1: COMMUNITY FEED */}
       {activeTab === 'feed' && (

@@ -252,3 +252,57 @@ export interface GroupPostReply {
   body: string;
   createdAtMs?: number;
 }
+
+export interface MushairaPrompt {
+  weekKey: string;
+  title: string;
+  misra: string;
+  guidance: string;
+  suggestedForms: PoemForm[];
+  moods: string[];
+  coverImageUrl: string;
+}
+
+export interface MushairaEntry {
+  id: string;
+  weekKey: string;
+  authorUid: string;
+  authorName: string;
+  title: string;
+  lines: string[];
+  form: PoemForm;
+  sceneryUrl: string;
+  voteCount: number;
+  isPublic: boolean;
+  createdAtMs?: number;
+}
+
+export interface MushairaVote {
+  id: string;
+  entryId: string;
+  weekKey: string;
+  userUid: string;
+  isPublic: boolean;
+}
+
+export type NotificationType =
+  | 'like'
+  | 'critique'
+  | 'follow'
+  | 'mushaira_vote'
+  | 'share';
+
+export interface AppNotification {
+  id: string;
+  recipientUid: string;
+  senderUid: string;
+  senderName: string;
+  type: NotificationType;
+  targetType: 'poem' | 'story' | 'poet' | 'mushaira';
+  targetId: string;
+  targetTitle: string;
+  message: string;
+  read: boolean;
+  createdAtMs?: number;
+}
+

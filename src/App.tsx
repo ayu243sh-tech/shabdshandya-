@@ -24,6 +24,7 @@ import {
   ALL_ERAS,
   ALL_FORMS,
   ALL_MOODS,
+  AppNotification,
   CommunityShare,
   HindiStory,
   LiteraryGroup,
@@ -57,6 +58,12 @@ import {
   toggleFollowPoet,
   togglePoemLike,
 } from './services/socialService';
+import {
+  createNotification,
+  markAllNotificationsRead,
+  markNotificationRead,
+  subscribeToNotifications,
+} from './services/mushairaAndNotificationsService';
 import { CalligraphyLogo } from './components/CalligraphyLogo';
 import { SceneryStage } from './components/SceneryStage';
 import { PoemReaderView } from './components/PoemReaderView';
@@ -67,8 +74,11 @@ import { StoriesSectionView } from './components/StoriesSectionView';
 import { StoryReaderView } from './components/StoryReaderView';
 import { ComposeStoryView } from './components/ComposeStoryView';
 import { CommunityHubView } from './components/CommunityHubView';
-import { ShareModal } from './components/ShareModal';
+import { ShareModal, ShareTarget } from './components/ShareModal';
 import { PoetProfileModal } from './components/PoetProfileModal';
+import { NotificationsPanel } from './components/NotificationsPanel';
+import { OfflineIndicator } from './components/OfflineIndicator';
+import { PWAInstallButton } from './components/PWAInstallButton';
 
 type AppView =
   | 'discover'
@@ -80,15 +90,6 @@ type AppView =
   | 'readingList'
   | 'compose'
   | 'profile';
-
-interface ShareTargetState {
-  type: 'poem' | 'story';
-  id: string;
-  title: string;
-  author: string;
-  excerpt: string;
-  imageUrl: string;
-}
 
 export default function App() {
   const [view, setView] = useState<AppView>('discover');
@@ -118,8 +119,13 @@ export default function App() {
   const [communityShares, setCommunityShares] = useState<CommunityShare[]>([]);
   const [firestoreGroups, setFirestoreGroups] = useState<LiteraryGroup[]>([]);
   const [deepLinkGroupId, setDeepLinkGroupId] = useState<string | null>(null);
-  const [shareTarget, setShareTarget] = useState<ShareTargetState | null>(null);
+  const [communityInitialTab, setCommunityInitialTab] = useState<
+    'feed' | 'mushaira' | 'groups' | 'poets' | undefined
+  >(undefined);
+  const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null);
   const [activePoetModal, setActivePoetModal] = useState<PoetPublicProfile | null>(null);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [notificationsOpen, setNotificationsOpen] = useState<boolean>(false);
 
   // Discover filters
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -177,6 +183,15 @@ export default function App() {
       .catch((err) => {
         console.error(err);
       });
+  }, [authReady, user]);
+
+  // Real-time user-scoped notifications listener
+  useEffect(() => {
+    if (!authReady || !user) {
+      setNotifications([]);
+      return;
+    }
+    return subscribeToNotifications(user.uid, setNotifications);
   }, [authReady, user]);
 
   // Load public poems, stories, and community social data
@@ -404,7 +419,22 @@ export default function App() {
     );
 
     try {
-      await togglePoemLike(poemId, user, activeDisplayName, currentlyLiked);
+      const nowLiked = await togglePoemLike(poemId, user, activeDisplayName, currentlyLiked);
+      if (nowLiked && !currentlyLiked) {
+        const targetPoem = allPoems.find((p) => p.id === poemId);
+        if (targetPoem) {
+          void createNotification({
+            recipientUid: targetPoem.authorUid,
+            sender: user,
+            senderName: activeDisplayName,
+            type: 'like',
+            targetType: 'poem',
+            targetId: targetPoem.id,
+            targetTitle: targetPoem.title,
+            message: 'ने आपकी कविता पर ‘वाह’ कहा।',
+          });
+        }
+      }
     } catch {
       void refreshSocialData();
     }
@@ -455,13 +485,25 @@ export default function App() {
     );
 
     try {
-      await toggleFollowPoet(
+      const nowFollowing = await toggleFollowPoet(
         user,
         activeDisplayName,
         targetPoet.uid,
         targetPoet.displayName,
         currentlyFollowing
       );
+      if (nowFollowing && !currentlyFollowing) {
+        void createNotification({
+          recipientUid: targetPoet.uid,
+          sender: user,
+          senderName: activeDisplayName,
+          type: 'follow',
+          targetType: 'poet',
+          targetId: user.uid,
+          targetTitle: '',
+          message: 'अब शब्दसंध्या पर आपकी रचनाओं का अनुसरण कर रहे हैं।',
+        });
+      }
     } finally {
       void refreshSocialData();
     }
@@ -493,6 +535,7 @@ export default function App() {
       author: poem.poetName,
       excerpt: poem.lines.slice(0, 2).join(' / '),
       imageUrl: poem.sceneryUrl,
+      lines: poem.lines,
     });
   };
 
@@ -507,7 +550,7 @@ export default function App() {
     });
   };
 
-  const handlePublishShare = async (target: ShareTargetState, commentary: string) => {
+  const handlePublishShare = async (target: ShareTarget, commentary: string) => {
     if (!user) return;
     const created = await createCommunityShare(
       {
@@ -523,6 +566,22 @@ export default function App() {
       user
     );
     setCommunityShares((prev) => [created, ...prev]);
+    const targetOwnerUid =
+      target.type === 'poem'
+        ? allPoems.find((p) => p.id === target.id)?.authorUid
+        : allStories.find((s) => s.id === target.id)?.authorUid;
+    if (targetOwnerUid) {
+      void createNotification({
+        recipientUid: targetOwnerUid,
+        sender: user,
+        senderName: activeDisplayName,
+        type: 'share',
+        targetType: target.type,
+        targetId: target.id,
+        targetTitle: target.title,
+        message: 'ने आपकी रचना को समुदाय फ़ीड पर साझा किया।',
+      });
+    }
   };
 
   const handleDeleteShare = async (shareId: string) => {
@@ -641,6 +700,32 @@ export default function App() {
   }, [firestoreStories, user]);
 
   const featuredPoem = allPoems[0];
+  const unreadNotificationsCount = useMemo(
+    () => notifications.filter((n) => !n.read).length,
+    [notifications]
+  );
+
+  const handleSelectNotification = (notif: AppNotification) => {
+    if (!notif.read) {
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === notif.id ? { ...n, read: true } : n))
+      );
+      void markNotificationRead(notif.id);
+    }
+    setNotificationsOpen(false);
+    if (notif.targetType === 'poem') {
+      const targetPoem = allPoems.find((p) => p.id === notif.targetId);
+      if (targetPoem) handleOpenPoem(targetPoem);
+    } else if (notif.targetType === 'story') {
+      const targetStory = allStories.find((s) => s.id === notif.targetId);
+      if (targetStory) handleOpenStory(targetStory);
+    } else if (notif.targetType === 'mushaira') {
+      setCommunityInitialTab('mushaira');
+      setView('community');
+    } else if (notif.targetType === 'poet') {
+      handleOpenPoetProfile(notif.senderUid, notif.senderName);
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col text-[#1C1917]">
@@ -781,6 +866,8 @@ export default function App() {
         </nav>
       </header>
 
+      <OfflineIndicator />
+
       {authMessage && (
         <div className="bg-[#EFE6D6] border-b border-[#DDD3C2] px-4 sm:px-6 py-2.5 flex items-center justify-center gap-3 text-xs font-ui-hi text-[#9A3412]">
           <span className="text-center">{authMessage}</span>
@@ -823,10 +910,13 @@ export default function App() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setView('community')}
+                    onClick={() => {
+                      setCommunityInitialTab('mushaira');
+                      setView('community');
+                    }}
                     className="px-5 py-3 text-sm font-ui-hi font-medium text-[#1C1917] border border-[#DDD3C2] bg-[#F5EFE4] hover:bg-[#EFE6D6] rounded-lg transition-colors whitespace-nowrap"
                   >
-                    समुदाय व महफ़िल देखें
+                    साप्ताहिक मुशायरा व महफ़िल
                   </button>
                 </div>
               </div>
@@ -1158,6 +1248,8 @@ export default function App() {
             shares={communityShares}
             groups={allGroups}
             initialGroupId={deepLinkGroupId}
+            initialTab={communityInitialTab}
+            unreadNotifications={unreadNotificationsCount}
             followingUids={followingUids}
             likedPoemIds={likedPoemIds}
             likeCountByPoemId={likeCountByPoemId}
@@ -1167,6 +1259,7 @@ export default function App() {
             onToggleLikePoem={handleToggleLikePoem}
             onOpenShareForPoem={handleOpenShareForPoem}
             onOpenShareForStory={handleOpenShareForStory}
+            onOpenShareTarget={setShareTarget}
             onDeleteShare={handleDeleteShare}
             onOpenPoetProfile={handleOpenPoetProfile}
             onToggleFollow={handleToggleFollow}
@@ -1175,6 +1268,7 @@ export default function App() {
             }}
             onGroupMembershipChanged={() => void refreshSocialData()}
             onNavigateCompose={handleOpenNewCompose}
+            onOpenNotifications={() => setNotificationsOpen(true)}
           />
         )}
 
@@ -1220,11 +1314,13 @@ export default function App() {
             onDeletePoem={handleDeletePoem}
             onOpenStory={handleOpenStory}
             onDeleteStory={handleDeleteStory}
+            unreadNotifications={unreadNotificationsCount}
+            onOpenNotifications={() => setNotificationsOpen(true)}
           />
         )}
       </main>
 
-      {/* Modals for Sharing & Poet Social Profiles */}
+      {/* Modals for Sharing, Poet Profiles & Community Notifications */}
       <ShareModal
         target={shareTarget}
         user={user}
@@ -1245,11 +1341,25 @@ export default function App() {
         onOpenStory={handleOpenStory}
       />
 
+      <NotificationsPanel
+        open={notificationsOpen}
+        notifications={notifications}
+        onClose={() => setNotificationsOpen(false)}
+        onSelectNotification={handleSelectNotification}
+        onMarkAllRead={() => {
+          setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+          void markAllNotificationsRead(notifications);
+        }}
+      />
+
       {/* Quiet Editorial Footer */}
       {view !== 'reader' && (
         <footer className="border-t border-[#DDD3C2] bg-[#F5EFE4] mt-16">
           <div className="max-w-[1320px] mx-auto px-4 sm:px-8 py-8 flex flex-wrap items-center justify-between gap-4 text-xs font-ui-hi text-[#78716C]">
-            <span>शब्दसंध्या — हिंदी एवं उर्दू काव्य, कथाएँ और साहित्यिक समुदाय</span>
+            <div className="flex flex-wrap items-center gap-3">
+              <span>शब्दसंध्या — हिंदी एवं उर्दू काव्य, कथाएँ और साहित्यिक समुदाय</span>
+              <PWAInstallButton variant="compact" />
+            </div>
             <div className="flex flex-wrap items-center gap-6">
               <button type="button" onClick={() => setView('discover')} className="hover:text-[#1C1917]">
                 काव्य संग्रह

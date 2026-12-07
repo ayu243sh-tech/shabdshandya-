@@ -41,6 +41,7 @@ import {
   buildLocalSceneryOptions,
   transliterateHinglishToHindiLocal,
 } from './localLiteraryFallback';
+import { createNotification } from './mushairaAndNotificationsService';
 
 const SOLITUDE_UPGRADE_URL = '/src/assets/images/scenery_solitude_dusk_1796558920336.jpg';
 const SOLITUDE_UPGRADE_CAPTION =
@@ -345,6 +346,19 @@ export async function addVerseCritique(
 
   try {
     await batch.commit();
+    void createNotification({
+      recipientUid: poem.authorUid,
+      sender: user,
+      senderName: authorName,
+      type: 'critique',
+      targetType: 'poem',
+      targetId: poem.id,
+      targetTitle: poem.title,
+      message:
+        lineIndex >= 0
+          ? `ने आपकी कविता की पंक्ति ${lineIndex + 1} पर सजीव समीक्षा लिखी।`
+          : 'ने आपकी कविता पर साहित्यिक समीक्षा लिखी।',
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `poems/${poem.id}/critiques/${critiqueRef.id}`);
   }
