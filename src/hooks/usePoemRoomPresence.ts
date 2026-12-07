@@ -48,6 +48,9 @@ export function usePoemRoomPresence(
           // Ignore malformed message
         }
       };
+      ws.onerror = () => {
+        // Ignore transient WebSocket errors on static hosts or closed tabs
+      };
     } catch {
       // Fallback gracefully if WS unavailable
     }

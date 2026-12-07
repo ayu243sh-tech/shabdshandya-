@@ -32,6 +32,7 @@ const ttsAi = new GoogleGenAI({
 });
 
 const ttsAudioCache = new Map<string, string>();
+const musicalPlanCache = new Map<string, Record<string, unknown>>();
 
 interface PainterlySceneMeta {
   key: string;
@@ -574,10 +575,157 @@ async function startServer() {
     }
   });
 
+  // --- API: AI Emotion, Raga & Musical Lay-Sur Arrangement Plan ---
+  app.post('/api/audio/musical-plan', async (req, res) => {
+    try {
+      const { title, poetName, form, language, moods, lines } = req.body ?? {};
+      const cleanLines = Array.isArray(lines)
+        ? lines.map((l) => String(l || '').trim()).filter(Boolean).slice(0, 40)
+        : [];
+      if (cleanLines.length === 0) {
+        res.status(400).json({ error: 'संगीत विश्लेषण के लिए कविता की पंक्तियाँ आवश्यक हैं।' });
+        return;
+      }
+
+      const cleanTitle = String(title || 'काव्य रचना').trim().slice(0, 140);
+      const cleanPoet = String(poetName || 'अज्ञात कवि').trim().slice(0, 100);
+      const cleanForm = String(form || 'नज़्म').trim();
+      const cleanLang = String(language || 'हिंदी').trim();
+      const cleanMoods = Array.isArray(moods) ? moods.map(String).slice(0, 4) : [];
+
+      const cacheKey = `${cleanTitle}|${cleanForm}|${cleanMoods.join(',')}|${cleanLines.join('\n')}`;
+      const cachedPlan = musicalPlanCache.get(cacheKey);
+      if (cachedPlan) {
+        res.json(cachedPlan);
+        return;
+      }
+
+      const ragaGuide = [
+        'yaman: Raag Yaman — romantic, evening beauty, devotion to love, uplifting shringar or tenderness (scale N_ R G M P D N S\').',
+        'bhairavi: Raag Bhairavi — virah, longing, karun ras, pathos, memory, tearful beauty (scale S r g m P d n S\').',
+        'pahadi: Raag Pahadi — nature, river ghats, mountains, dawn, serene nostalgic breeze (scale P_ D_ S R G P D S\').',
+        'darbari: Raag Darbari Kanhada — deep philosophy, midnight introspection, gravitas, dignity (scale S R g m P d n S\').',
+        'bhairav: Raag Bhairav — bhakti, spiritual awakening, Kabir/saint devotion, serene dawn clarity (scale S r G m P d N S\').',
+        'malkauns: Raag Malkauns — bold resolve, rebellion, solitude, deep night intensity (scale n_ S g m d n S\').',
+      ].join('\n');
+
+      const prompt = `You are an Indian classical musicologist and Hindi/Urdu mushaira director.
+Analyze this poem's emotions (ras), meter/rhythm (chhand/laya), and imagery, and design an expressive musical recitation + classical raga arrangement.
+
+Title: ${cleanTitle}
+Poet: ${cleanPoet}
+Form: ${cleanForm}
+Language: ${cleanLang}
+Mood tags: ${cleanMoods.join(', ') || 'शांत'}
+
+Poem lines (${cleanLines.length} lines):
+${cleanLines.map((l, i) => `${i + 1}. ${l}`).join('\n')}
+
+Available Ragas (choose exact ragaKey):
+${ragaGuide}
+
+Return strict JSON matching the schema:
+- ragaKey: one of yaman, bhairavi, pahadi, darbari, bhairav, malkauns
+- ragaName: Hindi name of chosen raga (e.g. "राग भैरवी")
+- rasLabel: Hindi emotion/ras summary in 2-5 words (e.g. "विप्रलंभ शृंगार व करुणा")
+- tempoBpm: integer between 54 and 88 matching poem pace
+- taal: one of dadra (6-beat romantic/ghazal), keherwa (8-beat flowing nazm/geet), rupak (7-beat meditative/doha), ektaal (12-beat deep/philosophical)
+- taalName: Hindi name with beats (e.g. "दादरा (६ मात्र)")
+- instrument: primary lead accompaniment from bansuri, santoor, sitar
+- voiceName: "Kore" (warm gentle expressive voice) or "Charon" (deep soulful baritone voice)
+- speechStyle: 1-2 sentences in English directing the TTS voice performer on exact rhythm, pauses, breath, warmth, and melodic intonation for this poem
+- poeticDirectionNote: 2 concise sentences in natural Hindi explaining why this Raga, Taal, and vocal cadence match the poem's lines and emotion
+- cadenceLines: array of EXACTLY ${cleanLines.length} strings — keep every word of the original poem lines intact in Devanagari/Hindi, adding only gentle lyrical punctuation pauses (like commas, "—", or "…") where a poet breathes and stresses rhythmically during musical mushaira recitation
+- sargamMelody: array of 16 swara tokens from the chosen raga's scale (using tokens like S, r, R, g, G, m, M, P, d, D, n, N, N_, D_, P_, S') forming a soothing melodic phrase tailored to this poem.`;
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: prompt,
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              ragaKey: { type: Type.STRING },
+              ragaName: { type: Type.STRING },
+              rasLabel: { type: Type.STRING },
+              tempoBpm: { type: Type.INTEGER },
+              taal: { type: Type.STRING },
+              taalName: { type: Type.STRING },
+              instrument: { type: Type.STRING },
+              voiceName: { type: Type.STRING },
+              speechStyle: { type: Type.STRING },
+              poeticDirectionNote: { type: Type.STRING },
+              cadenceLines: { type: Type.ARRAY, items: { type: Type.STRING } },
+              sargamMelody: { type: Type.ARRAY, items: { type: Type.STRING } },
+            },
+          },
+        },
+      });
+
+      const parsed = extractJson<Record<string, unknown>>(response.text, '{}');
+      const allowedRagas = new Set(['yaman', 'bhairavi', 'pahadi', 'darbari', 'bhairav', 'malkauns']);
+      const allowedTaals = new Set(['dadra', 'keherwa', 'rupak', 'ektaal']);
+      const allowedInstruments = new Set(['bansuri', 'santoor', 'sitar']);
+
+      const ragaKey = allowedRagas.has(String(parsed.ragaKey)) ? String(parsed.ragaKey) : 'bhairavi';
+      const taal = allowedTaals.has(String(parsed.taal)) ? String(parsed.taal) : 'dadra';
+      const instrument = allowedInstruments.has(String(parsed.instrument))
+        ? String(parsed.instrument)
+        : 'bansuri';
+      const voiceName = parsed.voiceName === 'Charon' ? 'Charon' : 'Kore';
+      const rawBpm = Number(parsed.tempoBpm);
+      const tempoBpm = Number.isFinite(rawBpm) ? Math.max(52, Math.min(92, Math.round(rawBpm))) : 64;
+
+      const rawCadence = Array.isArray(parsed.cadenceLines)
+        ? parsed.cadenceLines.map((s) => String(s || '').trim()).filter(Boolean)
+        : [];
+      const cadenceLines =
+        rawCadence.length === cleanLines.length ? rawCadence : cleanLines;
+
+      const rawSargam = Array.isArray(parsed.sargamMelody)
+        ? parsed.sargamMelody.map((s) => String(s || '').trim()).filter(Boolean).slice(0, 24)
+        : [];
+
+      const plan = {
+        ragaKey,
+        ragaName: String(parsed.ragaName || 'राग भैरवी').slice(0, 60),
+        rasLabel: String(parsed.rasLabel || cleanMoods.join(' व ') || 'शांत रस').slice(0, 80),
+        tempoBpm,
+        taal,
+        taalName: String(parsed.taalName || 'दादरा (६ मात्र)').slice(0, 40),
+        instrument,
+        voiceName,
+        speechStyle: String(
+          parsed.speechStyle ||
+            'Deeply expressive, melodic Hindi-Urdu mushaira recitation with unhurried rhythm, gentle pitch rises, and heartfelt pauses at the end of every verse.'
+        ).slice(0, 420),
+        poeticDirectionNote: String(
+          parsed.poeticDirectionNote ||
+            'पंक्तियों के भाव और लय के अनुरूप इस राग की कोमल स्वर-संगत चुनी गई है।'
+        ).slice(0, 400),
+        cadenceLines,
+        sargamMelody: rawSargam,
+        source: 'ai',
+      };
+
+      if (musicalPlanCache.size >= 60) {
+        const firstKey = musicalPlanCache.keys().next().value;
+        if (firstKey) musicalPlanCache.delete(firstKey);
+      }
+      musicalPlanCache.set(cacheKey, plan);
+      res.json(plan);
+    } catch (err) {
+      console.error('Error building musical plan:', err);
+      res.status(500).json({ error: 'संगीत व राग विश्लेषण तैयार करने में त्रुटि हुई।' });
+    }
+  });
+
   // --- API: Hindi Voice Recitation (Gemini 3.8 Flash Lite TTS, v1beta) ---
   app.post('/api/audio/recite', async (req, res) => {
     try {
-      const { text, kind, voiceName } = req.body ?? {};
+      const { text, kind, voiceName, speechStyle } = req.body ?? {};
       const cleanText = typeof text === 'string' ? text.trim().slice(0, 2600) : '';
       if (!cleanText) {
         res.status(400).json({ error: 'वाचन के लिए पाठ आवश्यक है।' });
@@ -588,18 +736,23 @@ async function startServer() {
       const chosenVoice =
         typeof voiceName === 'string' && allowedVoices.has(voiceName) ? voiceName : 'Kore';
       const speechKind = kind === 'story' ? 'story' : 'poem';
-      const cacheKey = `${speechKind}:${chosenVoice}:${cleanText}`;
+      const customStyle =
+        typeof speechStyle === 'string' && speechStyle.trim().length > 4
+          ? speechStyle.trim().slice(0, 420)
+          : '';
+      const stylePrompt =
+        customStyle ||
+        (speechKind === 'story'
+          ? 'Warm, gentle, expressive Hindi storyteller reading a literary evening tale with calm pauses.'
+          : 'Soulful, unhurried, deeply expressive Hindi-Urdu poet reciting a nazm or ghazal at an intimate evening mushaira with natural pauses between lines.');
+
+      const cacheKey = `${speechKind}:${chosenVoice}:${stylePrompt}:${cleanText}`;
 
       const cachedBase64 = ttsAudioCache.get(cacheKey);
       if (cachedBase64) {
         res.json({ audioBase64: cachedBase64, mimeType: 'audio/wav', source: 'gemini-tts-cache' });
         return;
       }
-
-      const stylePrompt =
-        speechKind === 'story'
-          ? 'Warm, gentle, expressive Hindi storyteller reading a literary evening tale with calm pauses.'
-          : 'Soulful, unhurried, deeply expressive Hindi-Urdu poet reciting a nazm or ghazal at an intimate evening mushaira with natural pauses between lines.';
 
       const ttsResponse = await ttsAi.models.generateContent({
         model: 'gemini-3.8-flash-lite-tts',
@@ -648,6 +801,97 @@ async function startServer() {
     } catch (err) {
       console.error('Error generating TTS audio:', err);
       res.status(500).json({ error: 'हिंदी वाचन तैयार करने में त्रुटि हुई।' });
+    }
+  });
+
+  // --- API: Mindful Evening Sanctuary Reflection (AI) ---
+  const wellnessReflectionCache = new Map<
+    string,
+    { reflectionHi: string; affirmationHi: string; suggestedBreathCycles: number }
+  >();
+
+  app.post('/api/wellness/reflect', async (req, res) => {
+    try {
+      const { prayerId, title, traditionLabelHi, eveningContextHi, feelingNote } =
+        req.body ?? {};
+      if (!title || typeof title !== 'string') {
+        res.status(400).json({ error: 'प्रार्थना का शीर्षक आवश्यक है।' });
+        return;
+      }
+
+      const feelingClean =
+        typeof feelingNote === 'string' ? feelingNote.trim().slice(0, 200) : '';
+      const cacheKey = `${String(prayerId || title).slice(0, 60)}:${feelingClean}`;
+      const cached = wellnessReflectionCache.get(cacheKey);
+      if (cached) {
+        res.json({ ...cached, source: 'ai' });
+        return;
+      }
+
+      const prompt = `आप संध्या सुकून कक्ष के संवेदनशील आध्यात्मिक एवं मानसिक शांति मार्गदर्शक हैं।
+प्रार्थना: ${title} (${traditionLabelHi || 'सर्वधर्म परंपरा'})
+संध्या संदर्भ: ${eveningContextHi || 'शाम का विश्राम व आंतरिक शांति'}
+पाठक का वर्तमान भाव/मनोदशा: ${feelingClean || 'शाम की शांति, थकान से विश्राम और आभार'}
+
+सरल, आत्मीय और सद्भावपूर्ण हिंदी (देवनागरी) में उत्तर दें। कोई उपदेशात्मक या कठोर भाषा न लिखें।`;
+
+      const response = await generateWithFallback({
+        contents: prompt,
+        config: {
+          systemInstruction:
+            'आप एक शांत, करुणामय हिंदी साहित्य एवं आध्यात्मिक शांति मार्गदर्शक हैं। सभी धर्मों व परंपराओं के प्रति पूर्ण सम्मान रखते हुए संध्या के सुकून पर संक्षिप्त आत्म-चिंतन और एक सौम्य संकल्प दें।',
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              reflectionHi: {
+                type: Type.STRING,
+                description: 'शाम के लिए २ से ३ सरल, सुकून भरे वाक्यों का चिंतन',
+              },
+              affirmationHi: {
+                type: Type.STRING,
+                description: 'सोने से पूर्व दोहराने योग्य १ छोटा शांति-संकल्प वाक्य',
+              },
+              suggestedBreathCycles: {
+                type: Type.INTEGER,
+                description: 'सुझाए गए ४-७-८ श्वास चक्र (३ से ६ के बीच)',
+              },
+            },
+            required: ['reflectionHi', 'affirmationHi', 'suggestedBreathCycles'],
+          },
+        },
+      });
+
+      const parsed = extractJson<{
+        reflectionHi?: string;
+        affirmationHi?: string;
+        suggestedBreathCycles?: number;
+      }>(response.text);
+
+      const cycles =
+        typeof parsed.suggestedBreathCycles === 'number'
+          ? Math.max(3, Math.min(6, Math.round(parsed.suggestedBreathCycles)))
+          : 4;
+
+      const result = {
+        reflectionHi:
+          parsed.reflectionHi ||
+          'ढलती शाम की इस वेला में दिन भर के सभी बोझ धरती को सौंप दें और भीतर की शांत लय को अनुभव करें।',
+        affirmationHi:
+          parsed.affirmationHi || 'मेरा मन शांत है, और मैं कृतज्ञता के साथ इस संध्या में विश्राम करता हूँ।',
+        suggestedBreathCycles: cycles,
+      };
+
+      if (wellnessReflectionCache.size >= 40) {
+        const first = wellnessReflectionCache.keys().next().value;
+        if (first) wellnessReflectionCache.delete(first);
+      }
+      wellnessReflectionCache.set(cacheKey, result);
+      res.json({ ...result, source: 'ai' });
+    } catch (err) {
+      console.error('Error generating evening reflection:', err);
+      res.status(500).json({ error: 'संध्या चिंतन तैयार नहीं हो सका।' });
     }
   });
 
@@ -769,6 +1013,35 @@ async function startServer() {
 
   // --- Vite / Static Serving ---
   if (process.env.NODE_ENV !== 'production') {
+    app.get('/manifest.webmanifest', (_req, res) => {
+      res.type('application/manifest+json').json({
+        id: '/',
+        name: 'शब्दसंध्या — हिंदी काव्य व साहित्य',
+        short_name: 'शब्दसंध्या',
+        description:
+          'शास्त्रीय एवं समकालीन हिंदी-उर्दू कविताएँ, सचित्र कहानियाँ, साप्ताहिक मुशायरा और साहित्यिक समुदाय।',
+        theme_color: '#9A3412',
+        background_color: '#FBF7F0',
+        display: 'standalone',
+        start_url: '/',
+        scope: '/',
+        lang: 'hi',
+        icons: [
+          { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/pwa-maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      });
+    });
+
+    app.get('/dev-sw.js', (_req, res) => {
+      res
+        .type('application/javascript')
+        .send(
+          'self.addEventListener("install",()=>self.skipWaiting());self.addEventListener("activate",()=>self.registration.unregister());'
+        );
+    });
+
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },

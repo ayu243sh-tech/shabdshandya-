@@ -64,7 +64,7 @@ export function handleFirestoreError(
 
 async function testConnection() {
   try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
+    await getDocFromServer(doc(db, 'poems', 'connection-check'));
   } catch (error) {
     if (error instanceof Error && error.message.includes('the client is offline')) {
       console.error('कृपया अपनी Firebase सेटिंग्स जाँचें — क्लाइंट ऑफ़लाइन प्रतीत होता है।');

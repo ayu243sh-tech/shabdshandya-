@@ -1,11 +1,16 @@
 import { SCENERY_PRESETS } from '../data/curatedPoems';
 import {
   CuratedRecommendation,
+  EveningReflectionResult,
+  MusicalArrangementPlan,
   Poem,
   PoemForm,
   PoeticAnalysis,
+  RagaKey,
+  SacredPrayer,
   SceneryOption,
 } from '../types/poetry';
+import { RAGA_PRESETS, TAAL_LABELS } from '../data/ragaPresets';
 
 interface SceneMatchDescriptor {
   key: string;
@@ -1044,3 +1049,82 @@ export function formatReadableAppError(err: unknown, fallback: string): string {
   }
   return msg;
 }
+
+export function buildLocalMusicalPlan(poem: Poem): MusicalArrangementPlan {
+  const joined = `${poem.title} ${poem.moods.join(' ')} ${poem.lines.join(' ')}`;
+  let ragaKey: RagaKey = 'yaman';
+
+  if (
+    poem.moods.includes('विरह') ||
+    poem.moods.includes('करुण') ||
+    /दर्द|आँसू|याद|बिछड़|ख़त|इंतज़ार|अधूरा|पीड़ा/.test(joined)
+  ) {
+    ragaKey = 'bhairavi';
+  } else if (
+    poem.moods.includes('विद्रोह') ||
+    /आग|क्रांति|जंग|तलवार|तूफ़ान|अँधेरा|ललकार/.test(joined)
+  ) {
+    ragaKey = 'malkauns';
+  } else if (
+    poem.moods.includes('प्रकृति') ||
+    /नदी|पहाड़|बर्फ़|बरगद|सावन|बारिश|चाँद|भोर|सरसों/.test(joined)
+  ) {
+    ragaKey = 'pahadi';
+  } else if (
+    /कबीर|ईश्वर|साधु|भक्ति|दीया|घाट|स्वाँस|प्रार्थना/.test(joined)
+  ) {
+    ragaKey = 'bhairav';
+  } else if (poem.moods.includes('दर्शन') || poem.moods.includes('शांत')) {
+    ragaKey = 'darbari';
+  } else if (poem.moods.includes('शृंगार') || poem.moods.includes('उल्लास')) {
+    ragaKey = 'yaman';
+  }
+
+  const preset = RAGA_PRESETS[ragaKey];
+  const taal = poem.form === 'ग़ज़ल' ? 'dadra' : poem.form === 'दोहा' ? 'rupak' : preset.defaultTaal;
+  const taalInfo = TAAL_LABELS[taal];
+  const voiceName = ragaKey === 'darbari' || ragaKey === 'malkauns' ? 'Charon' : 'Kore';
+
+  const cadenceLines = poem.lines.map((line) => {
+    const trimmed = line.trim();
+    if (!trimmed) return trimmed;
+    if (/[।,!?.—…]$/.test(trimmed)) return trimmed;
+    return `${trimmed}…`;
+  });
+
+  return {
+    ragaKey,
+    ragaName: preset.nameHi,
+    rasLabel: poem.moods.length > 0 ? `${poem.moods.slice(0, 2).join(' व ')} रस` : 'शांत काव्य रस',
+    tempoBpm: preset.defaultTempoBpm,
+    taal,
+    taalName: taalInfo.nameHi,
+    instrument: preset.defaultInstrument,
+    voiceName,
+    speechStyle:
+      ragaKey === 'bhairavi' || ragaKey === 'darbari'
+        ? 'Deeply soulful, unhurried Hindi-Urdu mushaira recitation in a tender, reflective mood with lingering pauses between couplets.'
+        : 'Melodic, lyrical, warmly expressive Hindi poetry recitation with rhythmic cadence, gentle pitch contour, and graceful pauses.',
+    poeticDirectionNote: `रचना के “${poem.moods.join(' / ') || 'शांत'}” भाव और ${poem.form} की लय के अनुसार ${preset.nameHi} (${preset.moodSummaryHi}) तथा ${taalInfo.nameHi} की संगत चुनी गई है।`,
+    cadenceLines,
+    sargamMelody: preset.defaultBandish,
+    source: 'local',
+  };
+}
+
+export function buildLocalEveningReflection(
+  prayer: SacredPrayer,
+  feelingNote?: string
+): EveningReflectionResult {
+  const notePart = feelingNote?.trim()
+    ? `आपकी “${feelingNote.trim()}” की अनुभूति को कोमलता से स्वीकार करते हुए, `
+    : '';
+  return {
+    reflectionHi: `${notePart}${prayer.traditionLabelHi} परंपरा की “${prayer.title}” हमें याद दिलाती है कि दिन भर की दौड़ के बाद रुकना और साँस लेना भी एक साधना है। इस संध्या वेला में हर चिंता को धीरे-धीरे ढलती रोशनी के साथ विदा करें।`,
+    affirmationHi: 'हर श्वास के साथ मेरा मन हल्का, शांत और करुणामय हो रहा है।',
+    suggestedBreathCycles: 4,
+    source: 'local',
+  };
+}
+
+

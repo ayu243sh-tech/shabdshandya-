@@ -79,6 +79,7 @@ import { PoetProfileModal } from './components/PoetProfileModal';
 import { NotificationsPanel } from './components/NotificationsPanel';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { MindfulSanctuaryView } from './components/MindfulSanctuaryView';
 
 type AppView =
   | 'discover'
@@ -86,6 +87,7 @@ type AppView =
   | 'stories'
   | 'storyReader'
   | 'composeStory'
+  | 'sanctuary'
   | 'community'
   | 'readingList'
   | 'compose'
@@ -770,6 +772,15 @@ export default function App() {
             </button>
             <button
               type="button"
+              onClick={() => setView('sanctuary')}
+              className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#1C1917] ${
+                view === 'sanctuary' ? 'text-[#1C1917] border-b border-[#9A3412]' : ''
+              }`}
+            >
+              संध्या सुकून
+            </button>
+            <button
+              type="button"
               onClick={() => setView('community')}
               className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#1C1917] ${
                 view === 'community' ? 'text-[#1C1917] border-b border-[#9A3412]' : ''
@@ -779,18 +790,11 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setView('readingList')}
-              className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#1C1917] ${
-                view === 'readingList' ? 'text-[#1C1917] border-b border-[#9A3412]' : ''
-              }`}
-            >
-              पठन सूची
-            </button>
-            <button
-              type="button"
               onClick={() => setView('profile')}
               className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#1C1917] ${
-                view === 'profile' ? 'text-[#1C1917] border-b border-[#9A3412]' : ''
+                view === 'profile' || view === 'readingList'
+                  ? 'text-[#1C1917] border-b border-[#9A3412]'
+                  : ''
               }`}
             >
               प्रोफ़ाइल
@@ -844,6 +848,13 @@ export default function App() {
           </button>
           <button
             type="button"
+            onClick={() => setView('sanctuary')}
+            className={view === 'sanctuary' ? 'text-[#9A3412] font-semibold' : ''}
+          >
+            संध्या सुकून
+          </button>
+          <button
+            type="button"
             onClick={() => setView('community')}
             className={view === 'community' ? 'text-[#9A3412] font-semibold' : ''}
           >
@@ -851,15 +862,10 @@ export default function App() {
           </button>
           <button
             type="button"
-            onClick={() => setView('readingList')}
-            className={view === 'readingList' ? 'text-[#9A3412] font-semibold' : ''}
-          >
-            पठन सूची
-          </button>
-          <button
-            type="button"
             onClick={() => setView('profile')}
-            className={view === 'profile' ? 'text-[#9A3412] font-semibold' : ''}
+            className={
+              view === 'profile' || view === 'readingList' ? 'text-[#9A3412] font-semibold' : ''
+            }
           >
             प्रोफ़ाइल
           </button>
@@ -910,13 +916,17 @@ export default function App() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setCommunityInitialTab('mushaira');
-                      setView('community');
-                    }}
+                    onClick={() => setView('sanctuary')}
                     className="px-5 py-3 text-sm font-ui-hi font-medium text-[#1C1917] border border-[#DDD3C2] bg-[#F5EFE4] hover:bg-[#EFE6D6] rounded-lg transition-colors whitespace-nowrap"
                   >
-                    साप्ताहिक मुशायरा व महफ़िल
+                    संध्या सुकून (प्रार्थना व ध्यान)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setView('readingList')}
+                    className="px-4 py-3 text-sm font-ui-hi font-medium text-[#57534E] hover:text-[#1C1917] underline-offset-4 hover:underline transition-colors whitespace-nowrap"
+                  >
+                    पठन सूची ({activeSavedIds.length})
                   </button>
                 </div>
               </div>
@@ -1298,6 +1308,8 @@ export default function App() {
           />
         )}
 
+        {view === 'sanctuary' && <MindfulSanctuaryView userUid={user?.uid} />}
+
         {view === 'profile' && (
           <ProfileView
             user={user}
@@ -1314,6 +1326,7 @@ export default function App() {
             onDeletePoem={handleDeletePoem}
             onOpenStory={handleOpenStory}
             onDeleteStory={handleDeleteStory}
+            onOpenReadingList={() => setView('readingList')}
             unreadNotifications={unreadNotificationsCount}
             onOpenNotifications={() => setNotificationsOpen(true)}
           />
@@ -1353,7 +1366,7 @@ export default function App() {
       />
 
       {/* Quiet Editorial Footer */}
-      {view !== 'reader' && (
+      {view !== 'reader' && view !== 'sanctuary' && (
         <footer className="border-t border-[#DDD3C2] bg-[#F5EFE4] mt-16">
           <div className="max-w-[1320px] mx-auto px-4 sm:px-8 py-8 flex flex-wrap items-center justify-between gap-4 text-xs font-ui-hi text-[#78716C]">
             <div className="flex flex-wrap items-center gap-3">
@@ -1366,6 +1379,9 @@ export default function App() {
               </button>
               <button type="button" onClick={() => setView('stories')} className="hover:text-[#1C1917]">
                 कहानियाँ
+              </button>
+              <button type="button" onClick={() => setView('sanctuary')} className="hover:text-[#1C1917]">
+                संध्या सुकून
               </button>
               <button type="button" onClick={() => setView('community')} className="hover:text-[#1C1917]">
                 समूह व महफ़िल

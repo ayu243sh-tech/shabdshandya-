@@ -26,6 +26,7 @@ interface ProfileViewProps {
   onDeletePoem: (poemId: string) => Promise<void>;
   onOpenStory: (story: HindiStory) => void;
   onDeleteStory: (storyId: string) => Promise<void>;
+  onOpenReadingList?: () => void;
   unreadNotifications?: number;
   onOpenNotifications?: () => void;
 }
@@ -45,6 +46,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onDeletePoem,
   onOpenStory,
   onDeleteStory,
+  onOpenReadingList,
   unreadNotifications = 0,
   onOpenNotifications,
 }) => {
@@ -179,12 +181,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             {poetProfile?.followingCount || 0}
           </p>
         </div>
-        <div className="bg-[#F5EFE4] border border-[#DDD3C2] rounded-xl p-5">
-          <p className="text-xs font-ui-hi text-[#78716C] mb-1">पठन सूची</p>
+        <button
+          type="button"
+          onClick={() => onOpenReadingList?.()}
+          className="bg-[#F5EFE4] border border-[#DDD3C2] hover:border-[#9A3412] rounded-xl p-5 text-left transition-colors"
+        >
+          <p className="text-xs font-ui-hi text-[#78716C] mb-1">पठन सूची →</p>
           <p className="font-display-hi text-3xl text-[#1C1917] tabular-nums">
             {profile?.savedPoemIds.length || 0}
           </p>
-        </div>
+        </button>
       </div>
 
       {/* Pen Name & Public Bio Settings */}

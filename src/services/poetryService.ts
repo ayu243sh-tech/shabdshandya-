@@ -22,20 +22,25 @@ import {
   Critique,
   CritiqueAspect,
   CuratedRecommendation,
+  EveningReflectionResult,
   Poem,
   PoemEra,
   PoemForm,
   PoemLanguage,
   PoeticAnalysis,
+  SacredPrayer,
   SceneryOption,
   UserPreferenceProfile,
   HindiStory,
+  MusicalArrangementPlan,
   StoryGenre,
   StoryNote,
   StoryScene,
   StoryStatus,
 } from '../types/poetry';
 import {
+  buildLocalEveningReflection,
+  buildLocalMusicalPlan,
   buildLocalPoeticAnalysis,
   buildLocalRecommendations,
   buildLocalSceneryOptions,
@@ -549,6 +554,24 @@ export async function transliteratePoemToDevanagari(params: {
   return transliterateHinglishToHindiLocal(params);
 }
 
+export async function fetchMusicalArrangementPlan(
+  poem: Poem
+): Promise<MusicalArrangementPlan> {
+  const data = await safePostJson<MusicalArrangementPlan>('/api/audio/musical-plan', {
+    title: poem.title,
+    poetName: poem.poetName,
+    form: poem.form,
+    language: poem.language,
+    moods: poem.moods,
+    lines: poem.lines,
+  });
+
+  if (data && data.ragaKey && Array.isArray(data.cadenceLines)) {
+    return data;
+  }
+  return buildLocalMusicalPlan(poem);
+}
+
 export async function fetchPersonalizedMatches(
   preferredMoods: string[],
   preferredForms: PoemForm[],
@@ -772,4 +795,23 @@ export async function deleteStoryNote(storyId: string, noteId: string): Promise<
     handleFirestoreError(error, OperationType.DELETE, `stories/${storyId}/notes/${noteId}`);
   }
 }
+
+export async function fetchEveningReflection(
+  prayer: SacredPrayer,
+  feelingNote?: string
+): Promise<EveningReflectionResult> {
+  const data = await safePostJson<EveningReflectionResult>('/api/wellness/reflect', {
+    prayerId: prayer.id,
+    title: prayer.title,
+    traditionLabelHi: prayer.traditionLabelHi,
+    eveningContextHi: prayer.eveningContextHi,
+    feelingNote,
+  });
+
+  if (data && data.reflectionHi && data.affirmationHi) {
+    return data;
+  }
+  return buildLocalEveningReflection(prayer, feelingNote);
+}
+
 
