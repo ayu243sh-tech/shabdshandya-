@@ -186,7 +186,7 @@ export const FounderArchiveFolder: React.FC<FounderArchiveFolderProps> = ({
                   </>
                 )}
                 <span aria-hidden="true">·</span>
-                <span>ढाई अक्षर प्यार के (भाग 1 व 2) तथा बस एक बार तुमसे कहना है......</span>
+                <span>ढाई अक्षर प्यार के (भाग 1 व 2), बस एक बार तुमसे कहना है...... तथा मैं और मेरी तन्हाई</span>
               </div>
             </div>
           </div>
