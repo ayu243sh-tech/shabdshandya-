@@ -33,9 +33,9 @@ import {
   subscribeToCritiques,
 } from '../services/poetryService';
 import { usePoemRoomPresence } from '../hooks/usePoemRoomPresence';
-import { useMusicalRecitation } from '../hooks/useMusicalRecitation';
+import { useVoiceRecitation } from '../hooks/useVoiceRecitation';
 import { SceneryStage } from './SceneryStage';
-import { MusicalPoetryBar } from './MusicalPoetryBar';
+import { VoiceRecitationBar } from './VoiceRecitationBar';
 
 interface PoemReaderViewProps {
   poem: Poem;
@@ -104,7 +104,13 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
     presenceName
   );
 
-  const recitation = useMusicalRecitation(poem);
+  const recitation = useVoiceRecitation({
+    cacheKey: `poem-${poem.id}`,
+    lines: poem.lines,
+    title: poem.title,
+    author: poem.poetName,
+    kind: 'poem',
+  });
 
   useEffect(() => {
     setAnalysis(poem.defaultAnalysis ?? null);
@@ -366,31 +372,18 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
             </header>
 
             <div className="mb-6">
-              <MusicalPoetryBar
-                mode={recitation.mode}
+              <VoiceRecitationBar
+                label="कविता सुनें"
                 status={recitation.status}
                 engine={recitation.engine}
-                analyzingPlan={recitation.analyzingPlan}
-                plan={recitation.plan}
-                selectedRaga={recitation.selectedRaga}
-                selectedInstrument={recitation.selectedInstrument}
-                voicePreset={recitation.voicePreset}
-                musicVolume={recitation.musicVolume}
                 rate={recitation.rate}
-                activeSwara={recitation.activeSwara}
+                voicePreset={recitation.voicePreset}
                 progress={recitation.progress}
                 errorMessage={recitation.errorMessage}
-                exportingWav={recitation.exportingWav}
-                onChangeMode={recitation.changeMode}
                 onTogglePlayPause={recitation.togglePlayPause}
                 onStop={recitation.stop}
-                onChangeRaga={recitation.changeRaga}
-                onChangeInstrument={recitation.changeInstrument}
-                onChangeVoice={recitation.changeVoice}
-                onChangeMusicVolume={recitation.setMusicVolume}
                 onChangeRate={recitation.setRate}
-                onExportWav={() => void recitation.exportWav()}
-                onAnalyzePreview={() => void recitation.ensureMusicalPlan()}
+                onChangeVoice={recitation.changeVoice}
               />
             </div>
 

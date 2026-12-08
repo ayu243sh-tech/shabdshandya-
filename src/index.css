@@ -45,6 +45,10 @@
   font-family: 'Noto Sans Devanagari', sans-serif;
 }
 
+.font-brush-calligraphy {
+  font-family: 'Amita', 'Kalam', 'Kaushan Script', 'Rozha One', serif;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
