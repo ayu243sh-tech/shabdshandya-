@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, CheckCheck, Heart, MessageSquare, Trophy, UserPlus, X } from 'lucide-react';
+import { Bell, CheckCheck, Heart, MessageSquare, UserPlus, X } from 'lucide-react';
 import { AppNotification } from '../types/poetry';
 
 interface NotificationsPanelProps {
@@ -18,8 +18,6 @@ function getNotificationIcon(type: AppNotification['type']) {
       return <MessageSquare className="w-4 h-4 text-[#9A3412]" aria-hidden="true" />;
     case 'follow':
       return <UserPlus className="w-4 h-4 text-[#9A3412]" aria-hidden="true" />;
-    case 'mushaira_vote':
-      return <Trophy className="w-4 h-4 text-[#9A3412]" aria-hidden="true" />;
     default:
       return <Bell className="w-4 h-4 text-[#9A3412]" aria-hidden="true" />;
   }
@@ -41,7 +39,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
       className="fixed inset-0 z-50 bg-[#1C1917]/50 backdrop-blur-sm flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="सामुदायिक सूचनाएँ"
+      aria-label="सूचनाएँ"
     >
       <div className="w-full max-w-lg bg-[#FBF7F0] border border-[#DDD3C2] rounded-2xl shadow-xl overflow-hidden max-h-[85vh] flex flex-col">
         <div className="px-6 py-4 border-b border-[#DDD3C2] flex items-center justify-between">
@@ -84,7 +82,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
                 अभी कोई नई सूचना नहीं है।
               </p>
               <p className="text-xs font-ui-hi text-[#78716C]">
-                जब कोई पाठक आपकी कविता पर ‘वाह’, समीक्षा या मुशायरा मत देगा तो यहाँ दिखेगा।
+                जब कोई पाठक आपकी कविता पर ‘वाह’ या समीक्षा लिखेगा तो यहाँ दिखेगा।
               </p>
             </div>
           ) : (

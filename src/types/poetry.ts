@@ -171,126 +171,7 @@ export interface PoemLike {
   createdAtMs?: number;
 }
 
-export interface CommunityShare {
-  id: string;
-  authorUid: string;
-  authorName: string;
-  targetType: 'poem' | 'story';
-  targetId: string;
-  targetTitle: string;
-  targetAuthor: string;
-  targetExcerpt: string;
-  targetImageUrl: string;
-  commentary: string;
-  createdAtMs?: number;
-}
-
-export type GroupCategory =
-  | 'ग़ज़ल महफ़िल'
-  | 'हिंदी कविता'
-  | 'कहानी चौपाल'
-  | 'उर्दू अदब'
-  | 'मुक्त संवाद';
-
-export const ALL_GROUP_CATEGORIES: GroupCategory[] = [
-  'ग़ज़ल महफ़िल',
-  'हिंदी कविता',
-  'कहानी चौपाल',
-  'उर्दू अदब',
-  'मुक्त संवाद',
-];
-
-export interface LiteraryGroup {
-  id: string;
-  name: string;
-  description: string;
-  category: GroupCategory;
-  coverImageUrl: string;
-  creatorUid: string;
-  creatorName: string;
-  memberCount: number;
-  isPublic: boolean;
-  createdAtMs?: number;
-  isCuratedStarter?: boolean;
-}
-
-export interface GroupMember {
-  id: string;
-  groupId: string;
-  uid: string;
-  displayName: string;
-  role: 'admin' | 'member';
-  joinedAtMs?: number;
-}
-
-export type GroupPostType = 'शेर / पंक्ति' | 'विमर्श' | 'रचना साझा';
-
-export const ALL_GROUP_POST_TYPES: GroupPostType[] = [
-  'शेर / पंक्ति',
-  'विमर्श',
-  'रचना साझा',
-];
-
-export interface GroupPost {
-  id: string;
-  groupId: string;
-  authorUid: string;
-  authorName: string;
-  postType: GroupPostType;
-  body: string;
-  attachedPoemId: string;
-  attachedPoemTitle: string;
-  createdAtMs?: number;
-}
-
-export interface GroupPostReply {
-  id: string;
-  groupId: string;
-  postId: string;
-  authorUid: string;
-  authorName: string;
-  body: string;
-  createdAtMs?: number;
-}
-
-export interface MushairaPrompt {
-  weekKey: string;
-  title: string;
-  misra: string;
-  guidance: string;
-  suggestedForms: PoemForm[];
-  moods: string[];
-  coverImageUrl: string;
-}
-
-export interface MushairaEntry {
-  id: string;
-  weekKey: string;
-  authorUid: string;
-  authorName: string;
-  title: string;
-  lines: string[];
-  form: PoemForm;
-  sceneryUrl: string;
-  voteCount: number;
-  isPublic: boolean;
-  createdAtMs?: number;
-}
-
-export interface MushairaVote {
-  id: string;
-  entryId: string;
-  weekKey: string;
-  userUid: string;
-  isPublic: boolean;
-}
-
-export type NotificationType =
-  | 'like'
-  | 'critique'
-  | 'follow'
-  | 'mushaira_vote'
-  | 'share';
+export type NotificationType = 'like' | 'critique' | 'follow';
 
 export interface AppNotification {
   id: string;
@@ -298,7 +179,7 @@ export interface AppNotification {
   senderUid: string;
   senderName: string;
   type: NotificationType;
-  targetType: 'poem' | 'story' | 'poet' | 'mushaira';
+  targetType: 'poem' | 'story' | 'poet';
   targetId: string;
   targetTitle: string;
   message: string;

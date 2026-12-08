@@ -57,6 +57,26 @@ export function isAyushPeedaPoem(poem: Pick<Poem, 'title' | 'lines'>): boolean {
   );
 }
 
+export function isAllowedPoetPoem(
+  poem: Pick<Poem, 'poetName' | 'title' | 'lines'>
+): boolean {
+  const lower = poem.poetName.trim().toLowerCase();
+  const isMaurya =
+    lower.includes('maurya') ||
+    lower.includes('मौर्या') ||
+    lower.includes('मौरया') ||
+    lower.includes('ashish') ||
+    lower.includes('आशीष') ||
+    lower.includes('ayush') ||
+    lower.includes('आयुष') ||
+    isAyushPeedaPoem(poem);
+  const isGhalib =
+    lower.includes('ग़ालिब') ||
+    lower.includes('गालिब') ||
+    lower.includes('ghalib');
+  return isMaurya || isGhalib;
+}
+
 function toMillis(ts: unknown): number {
   if (ts instanceof Timestamp) return ts.toMillis();
   return Date.now();

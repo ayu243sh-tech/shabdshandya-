@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { User } from 'firebase/auth';
 import {
   Check,
   Copy,
@@ -24,26 +23,17 @@ export interface ShareTarget {
 
 interface ShareModalProps {
   target: ShareTarget | null;
-  user: User | null;
   onClose: () => void;
-  onSignIn: () => void;
-  onPublishShare: (target: ShareTarget, commentary: string) => Promise<void>;
 }
 
-type ModalTab = 'community' | 'poster';
+type ModalTab = 'poster' | 'link';
 
 export const ShareModal: React.FC<ShareModalProps> = ({
   target,
-  user,
   onClose,
-  onSignIn,
-  onPublishShare,
 }) => {
   const [activeTab, setActiveTab] = useState<ModalTab>('poster');
-  const [commentary, setCommentary] = useState('');
-  const [submitting, setSubmitting] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [doneMessage, setDoneMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
   // Poster Studio State
@@ -70,7 +60,6 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     if (!target) return;
     setSelectedLineIndices(availableLines.slice(0, 4).map((_, i) => i));
     setPosterFeedback('');
-    setDoneMessage('');
     setErrorMessage('');
   }, [target, availableLines]);
 
@@ -173,29 +162,6 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     }
   };
 
-  const handleRepost = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) {
-      onSignIn();
-      return;
-    }
-    setSubmitting(true);
-    setErrorMessage('');
-    try {
-      await onPublishShare(target, commentary.trim());
-      setDoneMessage('रचना समुदाय फ़ीड में सफलतापूर्वक साझा हो गई!');
-      setCommentary('');
-      window.setTimeout(() => {
-        setDoneMessage('');
-        onClose();
-      }, 1100);
-    } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'साझा करने में त्रुटि हुई।');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
     <div
       className="fixed inset-0 z-50 bg-[#1C1917]/55 backdrop-blur-sm flex items-center justify-center p-4"
@@ -238,15 +204,15 @@ export const ShareModal: React.FC<ShareModalProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('community')}
+              onClick={() => setActiveTab('link')}
               className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-xs sm:text-sm font-ui-hi font-medium rounded-md transition-colors ${
-                activeTab === 'community'
+                activeTab === 'link'
                   ? 'bg-[#FBF7F0] text-[#1C1917] shadow-sm'
                   : 'text-[#57534E] hover:text-[#1C1917]'
               }`}
             >
-              <Share2 className="w-4 h-4 text-[#9A3412]" aria-hidden="true" />
-              <span>समुदाय फ़ीड व लिंक</span>
+              <Link2 className="w-4 h-4 text-[#9A3412]" aria-hidden="true" />
+              <span>सीधा लिंक व WhatsApp</span>
             </button>
           </div>
         </div>
@@ -410,39 +376,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                 )}
               </div>
 
-              {/* Repost to Community Feed */}
-              <form onSubmit={handleRepost} className="space-y-3">
-                <label className="block text-xs font-ui-hi font-medium text-[#57534E]">
-                  समुदाय फ़ीड पर अपनी टिप्पणी के साथ साझा करें
-                </label>
-                <textarea
-                  rows={3}
-                  value={commentary}
-                  onChange={(e) => setCommentary(e.target.value)}
-                  maxLength={400}
-                  placeholder="इस रचना के बारे में अपने विचार या पसंदीदा पंक्ति लिखें…"
-                  className="w-full px-3.5 py-2.5 text-sm font-ui-hi bg-[#F5EFE4] border border-[#DDD3C2] rounded-lg focus:outline-none focus:border-[#9A3412] resize-none text-[#1C1917]"
-                />
-
-                {errorMessage && (
-                  <p className="text-xs font-ui-hi text-[#9A3412]">{errorMessage}</p>
-                )}
-                {doneMessage && (
-                  <p className="text-xs font-ui-hi text-[#1C1917] font-medium">{doneMessage}</p>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full py-2.5 px-4 min-h-[44px] text-sm font-ui-hi font-medium bg-[#9A3412] text-[#FBF7F0] rounded-lg hover:bg-[#7C2D12] disabled:opacity-50 transition-colors"
-                >
-                  {user
-                    ? submitting
-                      ? 'समुदाय फ़ीड पर भेजा जा रहा है…'
-                      : 'समुदाय फ़ीड पर साझा करें'
-                    : 'साझा करने के लिए प्रवेश करें'}
-                </button>
-              </form>
+              {/* Direct Shareable Link + WhatsApp */}
+              {errorMessage && (
+                <p className="text-xs font-ui-hi text-[#9A3412]">{errorMessage}</p>
+              )}
 
               {/* Direct Shareable Link + WhatsApp */}
               <div className="pt-4 border-t border-[#DDD3C2] space-y-2.5">
