@@ -371,68 +371,78 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
               )}
             </header>
 
-            <div className="mb-6">
-              <VoiceRecitationBar
-                label="कविता सुनें"
-                status={recitation.status}
-                engine={recitation.engine}
-                rate={recitation.rate}
-                voicePreset={recitation.voicePreset}
-                progress={recitation.progress}
-                errorMessage={recitation.errorMessage}
-                onTogglePlayPause={recitation.togglePlayPause}
-                onStop={recitation.stop}
-                onChangeRate={recitation.setRate}
-                onChangeVoice={recitation.changeVoice}
-              />
-            </div>
+            {poem.lines.length > 0 && (
+              <div className="mb-6">
+                <VoiceRecitationBar
+                  label="कविता सुनें"
+                  status={recitation.status}
+                  engine={recitation.engine}
+                  rate={recitation.rate}
+                  voicePreset={recitation.voicePreset}
+                  progress={recitation.progress}
+                  errorMessage={recitation.errorMessage}
+                  onTogglePlayPause={recitation.togglePlayPause}
+                  onStop={recitation.stop}
+                  onChangeRate={recitation.setRate}
+                  onChangeVoice={recitation.changeVoice}
+                />
+              </div>
+            )}
 
             {/* Clickable Verses */}
-            <div className="space-y-1.5">
-              {poem.lines.map((line, index) => {
-                const isSelected = selectedLineIndex === index;
-                const isSpokenLine = recitation.activeLineIndex === index;
-                const lineCritiqueCount = critiqueCountsByLine.get(index) || 0;
-                const focusedPeers = readers.filter(
-                  (r) => r.lineIndex === index && r.userId !== presenceUserId
-                );
+            {poem.lines.length === 0 ? (
+              <div className="py-16 px-6 rounded-xl border border-dashed border-[#D6C7B2] bg-[#F5EFE4]/60 text-center">
+                <p className="font-prose-hi text-lg text-[#78716C] italic">
+                  कोरा पृष्ठ — पंक्तियाँ अभी रिक्त हैं।
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                {poem.lines.map((line, index) => {
+                  const isSelected = selectedLineIndex === index;
+                  const isSpokenLine = recitation.activeLineIndex === index;
+                  const lineCritiqueCount = critiqueCountsByLine.get(index) || 0;
+                  const focusedPeers = readers.filter(
+                    (r) => r.lineIndex === index && r.userId !== presenceUserId
+                  );
 
-                return (
-                  <button
-                    key={index}
-                    type="button"
-                    onClick={() => handleSelectLine(index)}
-                    className={`w-full text-left group flex items-baseline gap-4 px-3.5 py-2.5 rounded-lg transition-colors ease-editorial ${
-                      isSpokenLine
-                        ? 'bg-[#9A3412]/12 ring-1 ring-[#9A3412]/40 text-[#1C1917]'
-                        : isSelected
-                          ? 'bg-[#EFE6D6] text-[#1C1917]'
-                          : 'hover:bg-[#F3ECE0]/80 text-[#1C1917]'
-                    }`}
-                  >
-                    <span
-                      className={`text-xs font-ui-hi tabular-nums w-6 shrink-0 select-none ${
-                        isSelected ? 'text-[#9A3412] font-semibold' : 'text-[#A8A29E]'
+                  return (
+                    <button
+                      key={index}
+                      type="button"
+                      onClick={() => handleSelectLine(index)}
+                      className={`w-full text-left group flex items-baseline gap-4 px-3.5 py-2.5 rounded-lg transition-colors ease-editorial ${
+                        isSpokenLine
+                          ? 'bg-[#9A3412]/12 ring-1 ring-[#9A3412]/40 text-[#1C1917]'
+                          : isSelected
+                            ? 'bg-[#EFE6D6] text-[#1C1917]'
+                            : 'hover:bg-[#F3ECE0]/80 text-[#1C1917]'
                       }`}
                     >
-                      {index + 1}
-                    </span>
-
-                    <span className="flex-1 font-prose-hi text-lg sm:text-xl leading-[1.9]">
-                      {line}
-                    </span>
-
-                    {(lineCritiqueCount > 0 || focusedPeers.length > 0) && (
-                      <span className="text-xs font-ui-hi text-[#78716C] tabular-nums shrink-0 whitespace-nowrap">
-                        {lineCritiqueCount > 0 && `${lineCritiqueCount} समीक्षा`}
-                        {lineCritiqueCount > 0 && focusedPeers.length > 0 && ' · '}
-                        {focusedPeers.length > 0 && `${focusedPeers.length} पाठक`}
+                      <span
+                        className={`text-xs font-ui-hi tabular-nums w-6 shrink-0 select-none ${
+                          isSelected ? 'text-[#9A3412] font-semibold' : 'text-[#A8A29E]'
+                        }`}
+                      >
+                        {index + 1}
                       </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+
+                      <span className="flex-1 font-prose-hi text-lg sm:text-xl leading-[1.9]">
+                        {line}
+                      </span>
+
+                      {(lineCritiqueCount > 0 || focusedPeers.length > 0) && (
+                        <span className="text-xs font-ui-hi text-[#78716C] tabular-nums shrink-0 whitespace-nowrap">
+                          {lineCritiqueCount > 0 && `${lineCritiqueCount} समीक्षा`}
+                          {lineCritiqueCount > 0 && focusedPeers.length > 0 && ' · '}
+                          {focusedPeers.length > 0 && `${focusedPeers.length} पाठक`}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             <footer className="mt-8 pt-5 border-t border-[#DDD3C2] flex flex-wrap items-center justify-between gap-4 text-xs font-ui-hi text-[#78716C]">
               <span>किसी भी पंक्ति पर क्लिक कर उस पर सजीव समीक्षा लिखें या पढ़ें</span>
