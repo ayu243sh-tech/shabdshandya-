@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, BookOpenText, Feather } from 'lucide-react';
+import { ArrowRight, BookOpenText, Feather, Lock } from 'lucide-react';
 import { ALL_STORY_GENRES, HindiStory, StoryGenre } from '../types/poetry';
 import { SceneryStage } from './SceneryStage';
 
@@ -7,12 +7,14 @@ interface StoriesSectionViewProps {
   stories: HindiStory[];
   onOpenStory: (story: HindiStory) => void;
   onStartComposeStory: () => void;
+  onLockStories?: () => void;
 }
 
 export const StoriesSectionView: React.FC<StoriesSectionViewProps> = ({
   stories,
   onOpenStory,
   onStartComposeStory,
+  onLockStories,
 }) => {
   const [genreFilter, setGenreFilter] = useState<'सभी' | StoryGenre>('सभी');
 
@@ -57,6 +59,16 @@ export const StoriesSectionView: React.FC<StoriesSectionViewProps> = ({
               <Feather className="w-4 h-4 text-[#9A3412]" aria-hidden="true" />
               <span>नई चित्रित कहानी लिखें</span>
             </button>
+            {onLockStories && (
+              <button
+                type="button"
+                onClick={onLockStories}
+                className="inline-flex items-center gap-1.5 px-4 py-3 text-sm font-ui-hi font-medium text-[#9A3412] border border-[#DDD3C2] bg-[#FBF7F0] hover:bg-[#EFE6D6] rounded-lg transition-colors whitespace-nowrap"
+              >
+                <Lock className="w-4 h-4" aria-hidden="true" />
+                <span>पृष्ठ लॉक करें</span>
+              </button>
+            )}
           </div>
         </div>
 

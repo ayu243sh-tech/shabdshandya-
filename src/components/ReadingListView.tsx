@@ -195,6 +195,8 @@ export const ReadingListView: React.FC<ReadingListViewProps> = ({
               >
                 <SceneryStage
                   sceneryUrl={poem.sceneryUrl}
+                  scenerySvg={poem.scenerySvg}
+                  preferSvg={Boolean(poem.scenerySvg)}
                   sceneryCaption={poem.sceneryCaption}
                   title={poem.title}
                   variant="card"

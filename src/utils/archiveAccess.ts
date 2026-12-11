@@ -1,0 +1,106 @@
+import { Poem } from '../types/poetry';
+import { GAON_SERIES_POEM_IDS } from '../data/gaonSeriesPoems';
+import { SCHOOL_SERIES_POEM_IDS } from '../data/schoolSeriesPoems';
+import { SANGAM_SERIES_POEM_IDS } from '../data/sangamSeriesPoems';
+import { GHAT_SERIES_POEM_IDS } from '../data/ghatSeriesPoems';
+import { isAyushPeedaPoem } from '../services/poetryService';
+
+export const MAURYA_EARLIER_POEM_IDS = new Set<string>([
+  'maurya-tarane-us-pe-likhta-hun',
+  'maurya-chand-jaisa-pyaar',
+  'maurya-gunahgar-hun-main-tumhara',
+  'maurya-ho-sake-toh-maaf-karna',
+  'maurya-begunah-thi-vo',
+  'maurya-maaf-karna-ae-dil',
+  'maurya-adhoori-neend-aur-poori-yaadein',
+  'maurya-main-hun-paapi',
+  'maurya-mirchi-hai-vo',
+  'maurya-main-aur-meri-radha',
+  'maurya-radha-hai-vo-meri',
+  'maurya-main-aur-woh',
+  'maurya-main-aur-meri-tanhayi',
+  'maurya-meri-dost-meri-kalam',
+]);
+
+export const LOVE_SERIES_POEM_IDS = new Set<string>([
+  'maurya-aakhiri-bench-compass-naam',
+  'maurya-shaam-ki-tuition-cycle-ghanti',
+  'maurya-sawan-ki-kajari-jhoola-bagiya',
+]);
+
+const LOVE_KEYWORD_REGEX =
+  /(प्यार|प्रेम|इश्क़|मोहब्बत|महबूब|आशिक़|सनम|दिलबर|राधा|इज़हार|बेवफ़ा|प्रेमिका|pyaar|pyar|love|ishq|mohabbat)/i;
+
+export function isSeriesPoemId(poemId: string): boolean {
+  return (
+    GAON_SERIES_POEM_IDS.has(poemId) ||
+    SCHOOL_SERIES_POEM_IDS.has(poemId) ||
+    SANGAM_SERIES_POEM_IDS.has(poemId) ||
+    GHAT_SERIES_POEM_IDS.has(poemId)
+  );
+}
+
+export function isFounderNameMatch(name: string): boolean {
+  const lower = name.trim().toLowerCase();
+  return (
+    lower.includes('maurya') ||
+    lower.includes('मौर्या') ||
+    lower.includes('मौरया') ||
+    lower.includes('ashish') ||
+    lower.includes('आशीष') ||
+    lower.includes('ayush') ||
+    lower.includes('आयुष')
+  );
+}
+
+export function isLoveRelatedPoem(poem: Poem): boolean {
+  if (LOVE_SERIES_POEM_IDS.has(poem.id)) return true;
+  if (poem.id === 'classic-ghalib-dil-e-nadan') return true;
+  if (
+    MAURYA_EARLIER_POEM_IDS.has(poem.id) &&
+    poem.id !== 'maurya-meri-dost-meri-kalam'
+  ) {
+    return true;
+  }
+  if (isSeriesPoemId(poem.id)) return false;
+
+  if (poem.moods.includes('शृंगार')) return true;
+  const text = `${poem.title} ${poem.lines.join(' ')}`;
+  return LOVE_KEYWORD_REGEX.test(text);
+}
+
+export function isMauryaFolderPoem(poem: Poem): boolean {
+  if (MAURYA_EARLIER_POEM_IDS.has(poem.id)) return true;
+  if (isAyushPeedaPoem(poem)) return true;
+  if (isLoveRelatedPoem(poem)) return true;
+  if (!isSeriesPoemId(poem.id) && isFounderNameMatch(poem.poetName)) return true;
+  return false;
+}
+
+export function isProtectedPoem(poem: Poem): boolean {
+  return isMauryaFolderPoem(poem);
+}
+
+export function isTodayMainPagePoem(poem: Poem): boolean {
+  if (isProtectedPoem(poem)) return false;
+  if (poem.id === 'classic-ghalib-dil-e-nadan') return false;
+  if (isSeriesPoemId(poem.id)) return true;
+  return !poem.isCanonical;
+}
+
+export function getTodayMainPagePoems(poems: Poem[]): Poem[] {
+  const filtered = poems.filter(isTodayMainPagePoem);
+  const rank = (p: Poem): number => {
+    if (p.id === 'maurya-farewell-shirt-autograph-selfie') return 0;
+    if (SCHOOL_SERIES_POEM_IDS.has(p.id)) return 1;
+    if (GAON_SERIES_POEM_IDS.has(p.id)) return 2;
+    if (SANGAM_SERIES_POEM_IDS.has(p.id)) return 3;
+    if (GHAT_SERIES_POEM_IDS.has(p.id)) return 4;
+    return 5;
+  };
+  return filtered.slice().sort((a, b) => rank(a) - rank(b));
+}
+
+export function getMauryaFolderPoems(poems: Poem[]): Poem[] {
+  return poems.filter(isMauryaFolderPoem);
+}

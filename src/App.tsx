@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   getRedirectResult,
   onAuthStateChanged,
@@ -13,12 +13,20 @@ import {
   Bookmark,
   BookmarkCheck,
   Heart,
+  Lock,
   Share2,
   X,
 } from 'lucide-react';
 import { auth, googleProvider } from './lib/firebase';
 import { CURATED_POEMS } from './data/curatedPoems';
 import { CURATED_STORIES } from './data/curatedStories';
+import { SCHOOL_SERIES_CHAPTERS } from './data/schoolSeriesPoems';
+import { SANGAM_SERIES_CHAPTERS } from './data/sangamSeriesPoems';
+import { GHAT_SERIES_CHAPTERS } from './data/ghatSeriesPoems';
+import {
+  getTodayMainPagePoems,
+  isProtectedPoem,
+} from './utils/archiveAccess';
 import {
   ALL_ERAS,
   ALL_MOODS,
@@ -72,9 +80,14 @@ import { NotificationsPanel } from './components/NotificationsPanel';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { FounderArchiveFolder } from './components/FounderArchiveFolder';
+import { GaonSeriesFolder } from './components/GaonSeriesFolder';
+import { SeriesArchiveFolder } from './components/SeriesArchiveFolder';
+import { FolderDetailView, FolderId } from './components/FolderDetailView';
+import { PrivateArchiveModal, UnlockPromptReason } from './components/PrivateArchiveModal';
 
 type AppView =
   | 'discover'
+  | 'folderDetail'
   | 'reader'
   | 'stories'
   | 'storyReader'
@@ -83,12 +96,30 @@ type AppView =
   | 'compose'
   | 'profile';
 
+type PendingUnlockAction =
+  | { type: 'folder'; folderId: FolderId }
+  | { type: 'stories' }
+  | { type: 'composeStory' }
+  | { type: 'poem'; poem: Poem; fromFolderId?: FolderId }
+  | { type: 'story'; story: HindiStory; fromFolderId?: FolderId };
+
+const DEFAULT_PUBLIC_POEM_ID = 'maurya-farewell-shirt-autograph-selfie';
+
 export default function App() {
   const [view, setView] = useState<AppView>('discover');
+  const [activeFolderId, setActiveFolderId] = useState<FolderId>('founder');
+  const [returnFolderId, setReturnFolderId] = useState<FolderId | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState<boolean>(false);
   const [profile, setProfile] = useState<UserPreferenceProfile | null>(null);
   const [poetProfile, setPoetProfile] = useState<PoetPublicProfile | null>(null);
+
+  // Server-verified in-memory passcode unlock state for Maurya Sahab's folder & Kahaniyan
+  const [vaultToken, setVaultToken] = useState<string | null>(null);
+  const isVaultUnlocked = Boolean(vaultToken);
+  const [unlockPromptReason, setUnlockPromptReason] = useState<UnlockPromptReason | null>(null);
+  const [pendingUnlockAction, setPendingUnlockAction] = useState<PendingUnlockAction | null>(null);
+  const handledDeepLinkRef = useRef(false);
 
   // Local fallback preferences when signed out
   const [guestMoods, setGuestMoods] = useState<string[]>(['शांत', 'विरह']);
@@ -97,7 +128,7 @@ export default function App() {
 
   // Poems & Stories state
   const [firestorePoems, setFirestorePoems] = useState<Poem[]>([]);
-  const [selectedPoemId, setSelectedPoemId] = useState<string>(CURATED_POEMS[0].id);
+  const [selectedPoemId, setSelectedPoemId] = useState<string>(DEFAULT_PUBLIC_POEM_ID);
   const [editingPoem, setEditingPoem] = useState<Poem | null>(null);
   const [firestoreStories, setFirestoreStories] = useState<HindiStory[]>([]);
   const [selectedStoryId, setSelectedStoryId] = useState<string>(CURATED_STORIES[0].id);
@@ -244,13 +275,22 @@ export default function App() {
     return Array.from(byId.values());
   }, [firestorePoems]);
 
+  const mainPagePoems = useMemo(() => {
+    return getTodayMainPagePoems(allPoems);
+  }, [allPoems]);
+
+  const accessiblePoems = useMemo(
+    () => (isVaultUnlocked ? allPoems : allPoems.filter((p) => !isProtectedPoem(p))),
+    [allPoems, isVaultUnlocked]
+  );
+
   const availableForms = useMemo(() => {
     const set = new Set<PoemForm>();
-    for (const p of allPoems) {
+    for (const p of mainPagePoems) {
       set.add(p.form);
     }
     return Array.from(set);
-  }, [allPoems]);
+  }, [mainPagePoems]);
 
   // Merge curated stories with Firestore stories
   const allStories = useMemo(() => {
@@ -266,25 +306,54 @@ export default function App() {
     return Array.from(byId.values());
   }, [firestoreStories]);
 
-  // Deep-link URL handling (?poem=... / ?story=...)
+  const accessibleStories = useMemo(
+    () => (isVaultUnlocked ? allStories : []),
+    [allStories, isVaultUnlocked]
+  );
+
+  // Deep-link URL handling (?poem=... / ?story=...) with passcode protection
   useEffect(() => {
+    if (handledDeepLinkRef.current) return;
     const params = new URLSearchParams(window.location.search);
     const poemParam = params.get('poem');
     const storyParam = params.get('story');
 
-    if (poemParam && allPoems.some((p) => p.id === poemParam)) {
-      setSelectedPoemId(poemParam);
-      setView('reader');
-    } else if (storyParam && allStories.some((s) => s.id === storyParam)) {
-      setSelectedStoryId(storyParam);
-      setView('storyReader');
+    if (poemParam) {
+      const targetPoem = allPoems.find((p) => p.id === poemParam);
+      if (targetPoem) {
+        handledDeepLinkRef.current = true;
+        if (isProtectedPoem(targetPoem) && !isVaultUnlocked) {
+          setPendingUnlockAction({ type: 'poem', poem: targetPoem });
+          setUnlockPromptReason('poem');
+        } else {
+          setSelectedPoemId(poemParam);
+          setView('reader');
+        }
+      }
+    } else if (storyParam) {
+      const targetStory = allStories.find((s) => s.id === storyParam);
+      if (targetStory) {
+        handledDeepLinkRef.current = true;
+        if (!isVaultUnlocked) {
+          setPendingUnlockAction({ type: 'story', story: targetStory });
+          setUnlockPromptReason('story');
+        } else {
+          setSelectedStoryId(storyParam);
+          setView('storyReader');
+        }
+      }
+    } else {
+      handledDeepLinkRef.current = true;
     }
-  }, [allPoems, allStories]);
+  }, [allPoems, allStories, isVaultUnlocked]);
 
-  const activePoem = useMemo(
-    () => allPoems.find((p) => p.id === selectedPoemId) || allPoems[0],
-    [allPoems, selectedPoemId]
-  );
+  const activePoem = useMemo(() => {
+    const found = allPoems.find((p) => p.id === selectedPoemId);
+    if (found && (isVaultUnlocked || !isProtectedPoem(found))) {
+      return found;
+    }
+    return mainPagePoems[0] || accessiblePoems[0] || allPoems[0];
+  }, [allPoems, selectedPoemId, isVaultUnlocked, mainPagePoems, accessiblePoems]);
 
   const activeStory = useMemo(
     () => allStories.find((s) => s.id === selectedStoryId) || allStories[0],
@@ -559,7 +628,92 @@ export default function App() {
     setPoets((prev) => prev.map((p) => (p.uid === updated.uid ? updated : p)));
   };
 
-  const handleOpenPoem = (poem: Poem) => {
+  const requestUnlock = (reason: UnlockPromptReason, action: PendingUnlockAction) => {
+    setPendingUnlockAction(action);
+    setUnlockPromptReason(reason);
+  };
+
+  const handleVaultUnlocked = (token: string) => {
+    setVaultToken(token);
+    setUnlockPromptReason(null);
+    const action = pendingUnlockAction;
+    setPendingUnlockAction(null);
+
+    if (!action) return;
+    if (action.type === 'folder') {
+      setActiveFolderId(action.folderId);
+      setView('folderDetail');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (action.type === 'stories') {
+      setView('stories');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (action.type === 'composeStory') {
+      setView('composeStory');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (action.type === 'poem') {
+      setReturnFolderId(action.fromFolderId ?? null);
+      setSelectedPoemId(action.poem.id);
+      setView('reader');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (action.type === 'story') {
+      setReturnFolderId(action.fromFolderId ?? null);
+      setSelectedStoryId(action.story.id);
+      setView('storyReader');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleLockVault = () => {
+    setVaultToken(null);
+    setPendingUnlockAction(null);
+    setUnlockPromptReason(null);
+    if (
+      view === 'stories' ||
+      view === 'storyReader' ||
+      view === 'composeStory' ||
+      (view === 'folderDetail' && activeFolderId === 'founder') ||
+      (view === 'reader' && activePoem && isProtectedPoem(activePoem))
+    ) {
+      setReturnFolderId(null);
+      setView('discover');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleOpenFolder = (folderId: FolderId) => {
+    if (folderId === 'founder' && !isVaultUnlocked) {
+      requestUnlock('founder', { type: 'folder', folderId: 'founder' });
+      return;
+    }
+    setActiveFolderId(folderId);
+    setView('folderDetail');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenStoriesView = () => {
+    if (!isVaultUnlocked) {
+      requestUnlock('stories', { type: 'stories' });
+      return;
+    }
+    setView('stories');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenComposeStoryView = () => {
+    if (!isVaultUnlocked) {
+      requestUnlock('stories', { type: 'composeStory' });
+      return;
+    }
+    setView('composeStory');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenPoem = (poem: Poem, fromFolderId?: FolderId) => {
+    if (isProtectedPoem(poem) && !isVaultUnlocked) {
+      requestUnlock('poem', { type: 'poem', poem, fromFolderId });
+      return;
+    }
+    setReturnFolderId(fromFolderId ?? null);
     setSelectedPoemId(poem.id);
     setView('reader');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -601,7 +755,12 @@ export default function App() {
     setFirestorePoems((prev) => prev.filter((p) => p.id !== poemId));
   };
 
-  const handleOpenStory = (story: HindiStory) => {
+  const handleOpenStory = (story: HindiStory, fromFolderId?: FolderId) => {
+    if (!isVaultUnlocked) {
+      requestUnlock('story', { type: 'story', story, fromFolderId });
+      return;
+    }
+    setReturnFolderId(fromFolderId ?? null);
     setSelectedStoryId(story.id);
     setView('storyReader');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -614,7 +773,7 @@ export default function App() {
 
   const filteredPoems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return allPoems.filter((poem) => {
+    return mainPagePoems.filter((poem) => {
       if (eraFilter !== 'सभी' && poem.era !== eraFilter) return false;
       if (formFilter !== 'सभी' && poem.form !== formFilter) return false;
       if (moodFilter !== 'सभी' && !poem.moods.includes(moodFilter)) return false;
@@ -624,7 +783,7 @@ export default function App() {
       }
       return true;
     });
-  }, [allPoems, eraFilter, formFilter, moodFilter, searchQuery]);
+  }, [mainPagePoems, eraFilter, formFilter, moodFilter, searchQuery]);
 
   const myPublishedPoems = useMemo(() => {
     if (!user) return [];
@@ -636,7 +795,7 @@ export default function App() {
     return firestoreStories.filter((s) => s.authorUid === user.uid && !s.isCanonical);
   }, [firestoreStories, user]);
 
-  const featuredPoem = allPoems[0];
+  const featuredPoem = mainPagePoems[0] || allPoems[0];
   const unreadNotificationsCount = useMemo(
     () => notifications.filter((n) => !n.read).length,
     [notifications]
@@ -669,7 +828,10 @@ export default function App() {
           {/* Zone 1: Single-element Calligraphy Wordmark */}
           <button
             type="button"
-            onClick={() => setView('discover')}
+            onClick={() => {
+              setReturnFolderId(null);
+              setView('discover');
+            }}
             className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A3412] rounded-md shrink-0"
           >
             <CalligraphyLogo size="sm" />
@@ -682,9 +844,12 @@ export default function App() {
           >
             <button
               type="button"
-              onClick={() => setView('discover')}
+              onClick={() => {
+                setReturnFolderId(null);
+                setView('discover');
+              }}
               className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#1C1917] ${
-                view === 'discover' || view === 'reader'
+                view === 'discover' || view === 'folderDetail' || view === 'reader'
                   ? 'text-[#1C1917] border-b border-[#9A3412]'
                   : ''
               }`}
@@ -693,14 +858,15 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setView('stories')}
-              className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#1C1917] ${
+              onClick={handleOpenStoriesView}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#1C1917] ${
                 view === 'stories' || view === 'storyReader' || view === 'composeStory'
                   ? 'text-[#1C1917] border-b border-[#9A3412]'
                   : ''
               }`}
             >
-              कहानियाँ
+              {!isVaultUnlocked && <Lock className="w-3.5 h-3.5 text-[#9A3412]" aria-hidden="true" />}
+              <span>कहानियाँ</span>
             </button>
             <button
               type="button"
@@ -744,21 +910,29 @@ export default function App() {
         >
           <button
             type="button"
-            onClick={() => setView('discover')}
-            className={view === 'discover' || view === 'reader' ? 'text-[#9A3412] font-semibold' : ''}
+            onClick={() => {
+              setReturnFolderId(null);
+              setView('discover');
+            }}
+            className={
+              view === 'discover' || view === 'folderDetail' || view === 'reader'
+                ? 'text-[#9A3412] font-semibold'
+                : ''
+            }
           >
             संग्रह
           </button>
           <button
             type="button"
-            onClick={() => setView('stories')}
-            className={
+            onClick={handleOpenStoriesView}
+            className={`inline-flex items-center gap-1 ${
               view === 'stories' || view === 'storyReader' || view === 'composeStory'
                 ? 'text-[#9A3412] font-semibold'
                 : ''
-            }
+            }`}
           >
-            कहानियाँ
+            {!isVaultUnlocked && <Lock className="w-3 h-3" aria-hidden="true" />}
+            <span>कहानियाँ</span>
           </button>
           <button
             type="button"
@@ -796,13 +970,13 @@ export default function App() {
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch pb-10 border-b border-[#DDD3C2]">
               <div className="lg:col-span-6 flex flex-col justify-center space-y-5">
                 <p className="text-xs font-ui-hi text-[#9A3412]">
-                  मौर्या साहब एवं मिर्ज़ा ग़ालिब काव्य संग्रह
+                  शब्दसंध्या · आज की समकालीन हिंदी एवं अवधी कविताएँ
                 </p>
                 <h1 className="font-display-hi text-4xl sm:text-5xl text-[#1C1917] leading-[1.2] text-balance">
                   जहाँ हर कविता अपने दृश्य में साँस लेती है
                 </h1>
                 <p className="font-prose-hi text-lg text-[#57534E] leading-relaxed max-w-xl">
-                  मौर्या साहब और मिर्ज़ा ग़ालिब की चुनिंदा रचनाओं तथा सचित्र कहानियों को उनके शांत दृश्य, सादे वाचन और गहन भावार्थ के भीतर पढ़ें।
+                  गाँव, बचपन, संगम और घाट की आज की चुनिंदा रचनाओं तथा सुरक्षित काव्य-कथा वीथिकाओं को शांत दृश्य, सादे वाचन और गहन भावार्थ के भीतर पढ़ें।
                 </p>
 
                 <div className="pt-2 flex flex-wrap items-center gap-4">
@@ -816,10 +990,11 @@ export default function App() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setView('stories')}
-                    className="px-5 py-3 text-sm font-ui-hi font-medium text-[#1C1917] border border-[#DDD3C2] bg-[#F5EFE4] hover:bg-[#EFE6D6] rounded-lg transition-colors whitespace-nowrap"
+                    onClick={handleOpenStoriesView}
+                    className="inline-flex items-center gap-2 px-5 py-3 text-sm font-ui-hi font-medium text-[#1C1917] border border-[#DDD3C2] bg-[#F5EFE4] hover:bg-[#EFE6D6] rounded-lg transition-colors whitespace-nowrap"
                   >
-                    सचित्र कहानियाँ पढ़ें
+                    {!isVaultUnlocked && <Lock className="w-3.5 h-3.5 text-[#9A3412]" aria-hidden="true" />}
+                    <span>सचित्र कहानियाँ पढ़ें</span>
                   </button>
                   <button
                     type="button"
@@ -840,6 +1015,8 @@ export default function App() {
                 >
                   <SceneryStage
                     sceneryUrl={featuredPoem.sceneryUrl}
+                    scenerySvg={featuredPoem.scenerySvg}
+                    preferSvg={Boolean(featuredPoem.scenerySvg)}
                     sceneryCaption={featuredPoem.sceneryCaption}
                     title={featuredPoem.title}
                     variant="card"
@@ -860,12 +1037,51 @@ export default function App() {
               </div>
             </section>
 
-            {/* Founder Archival Calligraphy Folder (Maurya Sahab) */}
+            {/* Founder Archival Calligraphy Folder (Maurya Sahab - Password Protected) */}
             <FounderArchiveFolder
               stories={allStories}
               poems={allPoems}
-              onOpenStory={handleOpenStory}
-              onOpenPoem={handleOpenPoem}
+              isUnlocked={isVaultUnlocked}
+              onOpenFolder={() => handleOpenFolder('founder')}
+            />
+
+            {/* Dedicated 10-Poem Awadhi Village Anthology Folder + Interactive Apna Gaon Map */}
+            <GaonSeriesFolder onOpenFolder={() => handleOpenFolder('gaon')} />
+
+            {/* 10-Poem 2000s-2019 UP School & Childhood Series Folder */}
+            <SeriesArchiveFolder
+              ariaLabel="स्कूल और बचपन शृंखला — 2000 से 2019"
+              folderTabLabel="स्कूल व बचपन शृंखला"
+              regionSubtitle="यूपी के कस्बों-शहरों का बचपन (2000–2019) · आधुनिक हिंदी काव्य शृंखला"
+              title="स्कूल और बचपन — साइकिल, एक रुपये वाली पेप्सी व आख़िरी बेंच"
+              summaryText="बारिश में भीगते घर आना, ट्यूशन की राहें, बोर्ड इम्तिहान व बिछड़े दोस्त"
+              chapterCount={SCHOOL_SERIES_CHAPTERS.length}
+              emblemVariant="school"
+              onOpenFolder={() => handleOpenFolder('school')}
+            />
+
+            {/* 10-Poem Sangam, Hostel & Train Journey Series Folder */}
+            <SeriesArchiveFolder
+              ariaLabel="संगम, हॉस्टल और शहर का सफ़र शृंखला"
+              folderTabLabel="संगम व हॉस्टल शृंखला"
+              regionSubtitle="प्रयागराज, लखनऊ व काशी के दिन · ट्रेन का सफ़र, लॉज व कुल्हड़ की चाय"
+              title="संगम, हॉस्टल और शहर का सफ़र — घर की याद से मंज़िल तक"
+              summaryText="किराए का कमरा, रात की मैगी, माँ का टिफ़िन व परदेस की शामें"
+              chapterCount={SANGAM_SERIES_CHAPTERS.length}
+              emblemVariant="sangam"
+              onOpenFolder={() => handleOpenFolder('sangam')}
+            />
+
+            {/* 8-Poem Ganga-Saryu Sacred Ghats & Peace Series Folder */}
+            <SeriesArchiveFolder
+              ariaLabel="पवित्र घाट और सुकून शृंखला"
+              folderTabLabel="पवित्र घाट व सुकून"
+              regionSubtitle="गंगा व सरयू के पावन तट · संध्या आरती, भक्ति व आत्मिक शांति"
+              title="पवित्र घाट और सुकून — गंगा-सरयू किनारे अध्यात्म"
+              summaryText="पानी में बहते दीये, मंदिर की सीढ़ियाँ, संन्यासी मौन व मन का विसर्जन"
+              chapterCount={GHAT_SERIES_CHAPTERS.length}
+              emblemVariant="ghat"
+              onOpenFolder={() => handleOpenFolder('ghat')}
             />
 
             {/* Discovery Filter & Search Toolbar */}
@@ -944,9 +1160,9 @@ export default function App() {
             </section>
 
             {/* Poetry Cards Grid */}
-            <section aria-label="कविता सूची">
+            <section aria-label="आज की कविताएँ">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="font-display-hi text-2xl text-[#1C1917]">काव्य वीथिका</h2>
+                <h2 className="font-display-hi text-2xl text-[#1C1917]">आज की कविताएँ</h2>
                 <span className="text-xs font-ui-hi text-[#78716C] tabular-nums">
                   {loadingPoems ? 'संकलन लोड हो रहा है…' : `${filteredPoems.length} रचनाएँ`}
                 </span>
@@ -990,6 +1206,8 @@ export default function App() {
                           >
                             <SceneryStage
                               sceneryUrl={poem.sceneryUrl}
+                              scenerySvg={poem.scenerySvg}
+                              preferSvg={Boolean(poem.scenerySvg)}
                               sceneryCaption={poem.sceneryCaption}
                               title={poem.title}
                               variant="card"
@@ -1100,7 +1318,24 @@ export default function App() {
           </div>
         )}
 
-        {view === 'reader' && activePoem && (
+        {view === 'folderDetail' && (activeFolderId !== 'founder' || isVaultUnlocked) && (
+          <FolderDetailView
+            folderId={activeFolderId}
+            poems={allPoems}
+            stories={allStories}
+            isFounderUnlocked={isVaultUnlocked}
+            onLockFounder={handleLockVault}
+            onOpenPoem={(poem) => handleOpenPoem(poem, activeFolderId)}
+            onOpenStory={(story) => handleOpenStory(story, activeFolderId)}
+            onBack={() => {
+              setReturnFolderId(null);
+              setView('discover');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        )}
+
+        {view === 'reader' && activePoem && (isVaultUnlocked || !isProtectedPoem(activePoem)) && (
           <PoemReaderView
             poem={activePoem}
             user={user}
@@ -1111,38 +1346,46 @@ export default function App() {
             onToggleLike={(id) => void handleToggleLikePoem(id)}
             onSharePoem={handleOpenShareForPoem}
             onOpenPoetProfile={handleOpenPoetProfile}
-            onBack={() => setView('discover')}
+            onBack={() => {
+              if (returnFolderId) {
+                setActiveFolderId(returnFolderId);
+                setView('folderDetail');
+              } else {
+                setView('discover');
+              }
+            }}
             onSignIn={() => void handleSignIn()}
           />
         )}
 
-        {view === 'stories' && (
+        {view === 'stories' && isVaultUnlocked && (
           <StoriesSectionView
             stories={allStories}
-            onOpenStory={(story) => {
-              setSelectedStoryId(story.id);
-              setView('storyReader');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onStartComposeStory={() => {
-              setView('composeStory');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
+            onOpenStory={(story) => handleOpenStory(story)}
+            onStartComposeStory={handleOpenComposeStoryView}
+            onLockStories={handleLockVault}
           />
         )}
 
-        {view === 'storyReader' && activeStory && (
+        {view === 'storyReader' && activeStory && isVaultUnlocked && (
           <StoryReaderView
             story={activeStory}
             user={user}
             onShareStory={handleOpenShareForStory}
             onOpenPoetProfile={handleOpenPoetProfile}
-            onBack={() => setView('stories')}
+            onBack={() => {
+              if (returnFolderId) {
+                setActiveFolderId(returnFolderId);
+                setView('folderDetail');
+              } else {
+                setView('stories');
+              }
+            }}
             onSignIn={() => void handleSignIn()}
           />
         )}
 
-        {view === 'composeStory' && (
+        {view === 'composeStory' && isVaultUnlocked && (
           <ComposeStoryView
             user={user}
             onSignIn={() => void handleSignIn()}
@@ -1158,7 +1401,7 @@ export default function App() {
 
         {view === 'readingList' && (
           <ReadingListView
-            poems={allPoems}
+            poems={accessiblePoems}
             preferredMoods={activeMoods}
             preferredForms={activeForms}
             savedPoemIds={activeSavedIds}
@@ -1205,7 +1448,17 @@ export default function App() {
         )}
       </main>
 
-      {/* Modals for Sharing, Poet Profiles & Notifications */}
+      {/* Modals for Private Archive Lock, Sharing, Poet Profiles & Notifications */}
+      <PrivateArchiveModal
+        open={unlockPromptReason !== null}
+        reason={unlockPromptReason ?? 'founder'}
+        onClose={() => {
+          setUnlockPromptReason(null);
+          setPendingUnlockAction(null);
+        }}
+        onUnlocked={handleVaultUnlocked}
+      />
+
       <ShareModal
         target={shareTarget}
         onClose={() => setShareTarget(null)}
@@ -1213,8 +1466,8 @@ export default function App() {
 
       <PoetProfileModal
         poet={activePoetModal}
-        poems={allPoems}
-        stories={allStories}
+        poems={accessiblePoems}
+        stories={accessibleStories}
         currentUser={user}
         isFollowing={activePoetModal ? followingUids.has(activePoetModal.uid) : false}
         onClose={() => setActivePoetModal(null)}
@@ -1246,7 +1499,7 @@ export default function App() {
               <button type="button" onClick={() => setView('discover')} className="hover:text-[#1C1917]">
                 काव्य संग्रह
               </button>
-              <button type="button" onClick={() => setView('stories')} className="hover:text-[#1C1917]">
+              <button type="button" onClick={handleOpenStoriesView} className="hover:text-[#1C1917]">
                 कहानियाँ
               </button>
               <button type="button" onClick={() => setView('readingList')} className="hover:text-[#1C1917]">

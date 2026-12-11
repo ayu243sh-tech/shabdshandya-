@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import http from 'http';
+import crypto from 'node:crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { WebSocketServer, WebSocket } from 'ws';
@@ -271,12 +272,118 @@ function extractJson<T>(rawText: string | undefined, fallback = '{}'): T {
   return JSON.parse(cleaned || fallback) as T;
 }
 
+const VAULT_SESSION_SECRET =
+  process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16
+    ? process.env.SESSION_SECRET
+    : crypto.randomBytes(32).toString('hex');
+
+const DEFAULT_ARCHIVE_SALT = '2c366ea0ca4fa88ab8e66c53a6c8bc3d';
+const DEFAULT_ARCHIVE_HASH =
+  '9d4e08904566ef5ec99df0d4678c4ec63e1d4c89253e43b65cb145b13a4c07aac3f41d63a8a66085d81ad20a543c3b3d6dec2b6a5bf5fb6f693b4771228f65fc';
+
+const vaultAttempts = new Map<string, { count: number; resetAt: number }>();
+
+function verifyArchivePasscode(candidate: string): boolean {
+  const configured = process.env.ARCHIVE_PASSCODE?.trim();
+  if (configured) {
+    const a = Buffer.from(candidate, 'utf8');
+    const b = Buffer.from(configured, 'utf8');
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+  const derived = crypto.scryptSync(candidate, DEFAULT_ARCHIVE_SALT, 64);
+  const expected = Buffer.from(DEFAULT_ARCHIVE_HASH, 'hex');
+  return derived.length === expected.length && crypto.timingSafeEqual(derived, expected);
+}
+
+function issueVaultToken(): string {
+  const payload = JSON.stringify({ scope: 'private-archive', iat: Date.now() });
+  const encoded = Buffer.from(payload, 'utf8').toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', VAULT_SESSION_SECRET)
+    .update(encoded)
+    .digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+function verifyVaultToken(token: string | undefined): boolean {
+  if (!token || !token.includes('.')) return false;
+  const [encoded, sig] = token.split('.');
+  if (!encoded || !sig) return false;
+  const expectedSig = crypto
+    .createHmac('sha256', VAULT_SESSION_SECRET)
+    .update(encoded)
+    .digest('base64url');
+  const a = Buffer.from(sig, 'utf8');
+  const b = Buffer.from(expectedSig, 'utf8');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as {
+      scope?: string;
+      iat?: number;
+    };
+    const twelveHoursMs = 12 * 60 * 60 * 1000;
+    return (
+      parsed.scope === 'private-archive' &&
+      typeof parsed.iat === 'number' &&
+      Date.now() - parsed.iat < twelveHoursMs
+    );
+  } catch {
+    return false;
+  }
+}
+
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, aiReady: Boolean(process.env.GEMINI_API_KEY) });
+  });
+
+  app.post('/api/vault/unlock', (req, res) => {
+    const clientIp = req.ip || 'local';
+    const now = Date.now();
+    const record = vaultAttempts.get(clientIp);
+    if (record && record.resetAt > now && record.count >= 20) {
+      res.status(429).json({
+        unlocked: false,
+        error: 'बहुत अधिक प्रयास हो चुके हैं। कृपया कुछ मिनट बाद पुनः प्रयास करें।',
+      });
+      return;
+    }
+
+    const rawPasscode = (req.body as { passcode?: unknown } | undefined)?.passcode;
+    const candidate = typeof rawPasscode === 'string' ? rawPasscode.trim() : '';
+
+    if (!candidate || candidate.length > 128) {
+      res.status(400).json({
+        unlocked: false,
+        error: 'कृपया पासवर्ड दर्ज करें।',
+      });
+      return;
+    }
+
+    if (!verifyArchivePasscode(candidate)) {
+      const nextCount = record && record.resetAt > now ? record.count + 1 : 1;
+      vaultAttempts.set(clientIp, {
+        count: nextCount,
+        resetAt: record && record.resetAt > now ? record.resetAt : now + 10 * 60 * 1000,
+      });
+      res.status(401).json({
+        unlocked: false,
+        error: 'गलत पासवर्ड — कृपया सही पासवर्ड दर्ज करें।',
+      });
+      return;
+    }
+
+    vaultAttempts.delete(clientIp);
+    res.json({ unlocked: true, token: issueVaultToken() });
+  });
+
+  app.get('/api/vault/status', (req, res) => {
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    res.json({ unlocked: verifyVaultToken(token) });
   });
 
   // --- API: Poetic Analysis & Farhang (Hindi/Urdu Lexicon) ---

@@ -1,4 +1,4 @@
-export type PosterFormat = 'instagram' | 'whatsapp';
+export type PosterFormat = 'full' | 'instagram' | 'whatsapp';
 export type PosterTheme = 'parchment' | 'twilight';
 
 export interface PosterRenderOptions {
@@ -24,6 +24,29 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   });
 }
 
+function wrapSingleParagraph(
+  ctx: CanvasRenderingContext2D,
+  raw: string,
+  maxWidth: number
+): string[] {
+  const clean = raw.trim();
+  if (!clean) return [];
+  const words = clean.split(/\s+/);
+  const out: string[] = [];
+  let current = '';
+  for (const word of words) {
+    const test = current ? `${current} ${word}` : word;
+    if (ctx.measureText(test).width <= maxWidth) {
+      current = test;
+    } else {
+      if (current) out.push(current);
+      current = word;
+    }
+  }
+  if (current) out.push(current);
+  return out;
+}
+
 function wrapLines(
   ctx: CanvasRenderingContext2D,
   paragraphs: string[],
@@ -32,26 +55,50 @@ function wrapLines(
 ): string[] {
   const result: string[] = [];
   for (const raw of paragraphs) {
-    const clean = raw.trim();
-    if (!clean) continue;
-    const words = clean.split(/\s+/);
-    let current = '';
-    for (const word of words) {
-      const test = current ? `${current} ${word}` : word;
-      if (ctx.measureText(test).width <= maxWidth) {
-        current = test;
-      } else {
-        if (current) result.push(current);
-        current = word;
-        if (result.length >= maxOutputLines) return result;
-      }
-    }
-    if (current) {
-      result.push(current);
+    const wrapped = wrapSingleParagraph(ctx, raw, maxWidth);
+    for (const line of wrapped) {
+      result.push(line);
       if (result.length >= maxOutputLines) return result;
     }
   }
   return result.slice(0, maxOutputLines);
+}
+
+interface VerseRenderBlock {
+  wrappedLines: string[];
+  coupleBreakAfter: boolean;
+}
+
+function layoutVerseBlocks(
+  ctx: CanvasRenderingContext2D,
+  lines: string[],
+  maxWidth: number,
+  maxTotalOutputLines: number
+): VerseRenderBlock[] {
+  const blocks: VerseRenderBlock[] = [];
+  let count = 0;
+  const totalParagraphs = lines.length;
+
+  for (let i = 0; i < totalParagraphs; i++) {
+    const wrapped = wrapSingleParagraph(ctx, lines[i], maxWidth);
+    if (wrapped.length === 0) continue;
+    const clipped: string[] = [];
+    for (const w of wrapped) {
+      if (count >= maxTotalOutputLines) break;
+      clipped.push(w);
+      count++;
+    }
+    if (clipped.length > 0) {
+      blocks.push({
+        wrappedLines: clipped,
+        // Gentle extra stanza breathing room every two lines on longer poems
+        coupleBreakAfter: totalParagraphs >= 8 && i % 2 === 1 && i < totalParagraphs - 1,
+      });
+    }
+    if (count >= maxTotalOutputLines) break;
+  }
+
+  return blocks;
 }
 
 function drawCoverImage(
@@ -91,16 +138,79 @@ export async function renderShayariPoster(
   }
 
   const width = 1080;
-  const height = options.format === 'whatsapp' ? 1920 : 1350;
-  canvas.width = width;
-  canvas.height = height;
+  const padX = 88;
+  const contentWidth = width - padX * 2;
+  const img = await loadImage(options.imageUrl);
 
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const img = await loadImage(options.imageUrl);
-  const padX = 88;
-  const contentWidth = width - padX * 2;
+  const isFullPoem = options.format === 'full';
+
+  // Measure title + verse lines upfront so 'full' mode calculates exact dynamic height
+  ctx.font = `400 ${options.theme === 'parchment' ? 54 : 58}px "Rozha One", "Tiro Devanagari Hindi", serif`;
+  const titleLines = wrapLines(ctx, [options.title], contentWidth, 3);
+
+  const fontSize = isFullPoem
+    ? options.lines.length > 14
+      ? 33
+      : 36
+    : options.format === 'whatsapp'
+      ? options.lines.length > 6
+        ? 36
+        : 44
+      : options.lines.length > 6
+        ? 32
+        : 38;
+
+  const lineStep = isFullPoem
+    ? options.lines.length > 14
+      ? 52
+      : 56
+    : options.format === 'whatsapp'
+      ? options.lines.length > 6
+        ? 56
+        : 72
+      : options.lines.length > 6
+        ? 50
+        : 60;
+
+  const stanzaGap = isFullPoem ? 16 : 8;
+
+  ctx.font = `400 ${fontSize}px "Tiro Devanagari Hindi", serif`;
+  const maxVerseLines = isFullPoem
+    ? Number.POSITIVE_INFINITY
+    : options.format === 'whatsapp'
+      ? Math.max(10, options.lines.length * 2)
+      : Math.max(8, options.lines.length * 2);
+
+  const verseBlocks = layoutVerseBlocks(ctx, options.lines, contentWidth, maxVerseLines);
+
+  let verseContentHeight = 0;
+  for (const block of verseBlocks) {
+    verseContentHeight += block.wrappedLines.length * lineStep;
+    if (block.coupleBreakAfter) verseContentHeight += stanzaGap;
+  }
+
+  const baseHeight = options.format === 'whatsapp' ? 1920 : 1350;
+  const artHeight = options.theme === 'parchment' ? (options.format === 'whatsapp' ? 760 : isFullPoem ? 480 : 520) : 0;
+  const artTop = 56;
+  const titleBlockStart =
+    options.theme === 'parchment'
+      ? artTop + artHeight + (options.format === 'whatsapp' ? 88 : 64)
+      : options.format === 'whatsapp'
+        ? 260
+        : 170;
+
+  const titleHeight = titleLines.length * (options.theme === 'parchment' ? 68 : 72);
+  const dividerAndGap = options.theme === 'parchment' ? 64 + 8 + 56 : 72 + 16 + 66;
+  const verseStartY = titleBlockStart + dividerAndGap + titleHeight;
+  const requiredHeight = verseStartY + verseContentHeight + 200;
+
+  const height = isFullPoem ? Math.max(1350, requiredHeight) : Math.max(baseHeight, requiredHeight);
+
+  canvas.width = width;
+  canvas.height = height;
 
   if (options.theme === 'parchment') {
     // Archival handmade paper background
@@ -112,9 +222,8 @@ export async function renderShayariPoster(
     ctx.lineWidth = 3;
     ctx.strokeRect(36, 36, width - 72, height - 72);
 
-    const artHeight = options.format === 'whatsapp' ? 800 : 540;
     const artX = 56;
-    const artY = 56;
+    const artY = artTop;
     const artW = width - 112;
 
     if (img) {
@@ -134,17 +243,16 @@ export async function renderShayariPoster(
       ctx.fillRect(artX, artY, artW, artHeight);
     }
 
-    let cursorY = artY + artHeight + (options.format === 'whatsapp' ? 96 : 68);
+    let cursorY = titleBlockStart;
 
     // Title kicker & headline
     ctx.fillStyle = '#9A3412';
     ctx.font = '600 26px "Noto Sans Devanagari", sans-serif';
-    ctx.fillText('शब्दसंध्या · काव्य प्रसंग', padX, cursorY);
+    ctx.fillText(isFullPoem ? 'शब्दसंध्या · संपूर्ण काव्य पोस्टर' : 'शब्दसंध्या · काव्य प्रसंग', padX, cursorY);
     cursorY += 64;
 
     ctx.fillStyle = '#1C1917';
     ctx.font = '400 54px "Rozha One", "Tiro Devanagari Hindi", serif';
-    const titleLines = wrapLines(ctx, [options.title], contentWidth, 2);
     for (const tl of titleLines) {
       ctx.fillText(tl, padX, cursorY);
       cursorY += 68;
@@ -156,20 +264,17 @@ export async function renderShayariPoster(
     ctx.fillRect(padX, cursorY, 96, 3);
     cursorY += 56;
 
-    // Verse body
+    // Verse body (all selected lines)
     ctx.fillStyle = '#292524';
-    const fontSize = options.format === 'whatsapp' ? 44 : 38;
-    const lineStep = options.format === 'whatsapp' ? 72 : 60;
     ctx.font = `400 ${fontSize}px "Tiro Devanagari Hindi", serif`;
-    const wrapped = wrapLines(
-      ctx,
-      options.lines,
-      contentWidth,
-      options.format === 'whatsapp' ? 8 : 6
-    );
-    for (const line of wrapped) {
-      ctx.fillText(line, padX, cursorY);
-      cursorY += lineStep;
+    for (const block of verseBlocks) {
+      for (const line of block.wrappedLines) {
+        ctx.fillText(line, padX, cursorY);
+        cursorY += lineStep;
+      }
+      if (block.coupleBreakAfter) {
+        cursorY += stanzaGap;
+      }
     }
 
     // Footer signature
@@ -200,9 +305,9 @@ export async function renderShayariPoster(
     }
 
     const grad = ctx.createLinearGradient(0, 0, 0, height);
-    grad.addColorStop(0, 'rgba(20, 16, 14, 0.55)');
-    grad.addColorStop(0.45, 'rgba(20, 16, 14, 0.72)');
-    grad.addColorStop(1, 'rgba(15, 12, 10, 0.90)');
+    grad.addColorStop(0, 'rgba(20, 16, 14, 0.62)');
+    grad.addColorStop(0.45, 'rgba(20, 16, 14, 0.78)');
+    grad.addColorStop(1, 'rgba(15, 12, 10, 0.92)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
 
@@ -211,16 +316,15 @@ export async function renderShayariPoster(
     ctx.lineWidth = 2.5;
     ctx.strokeRect(46, 46, width - 92, height - 92);
 
-    let cursorY = options.format === 'whatsapp' ? 320 : 210;
+    let cursorY = titleBlockStart;
 
     ctx.fillStyle = '#FDBA74';
     ctx.font = '500 26px "Noto Sans Devanagari", sans-serif';
-    ctx.fillText('संध्या चयन · हिंदी साहित्य', padX, cursorY);
+    ctx.fillText(isFullPoem ? 'संध्या चयन · संपूर्ण कविता' : 'संध्या चयन · हिंदी साहित्य', padX, cursorY);
     cursorY += 72;
 
     ctx.fillStyle = '#FBF7F0';
     ctx.font = '400 58px "Rozha One", "Tiro Devanagari Hindi", serif';
-    const titleLines = wrapLines(ctx, [options.title], contentWidth, 2);
     for (const tl of titleLines) {
       ctx.fillText(tl, padX, cursorY);
       cursorY += 72;
@@ -232,18 +336,15 @@ export async function renderShayariPoster(
     cursorY += 66;
 
     ctx.fillStyle = '#F5EFE4';
-    const fontSize = options.format === 'whatsapp' ? 46 : 40;
-    const lineStep = options.format === 'whatsapp' ? 76 : 64;
     ctx.font = `400 ${fontSize}px "Tiro Devanagari Hindi", serif`;
-    const wrapped = wrapLines(
-      ctx,
-      options.lines,
-      contentWidth,
-      options.format === 'whatsapp' ? 9 : 7
-    );
-    for (const line of wrapped) {
-      ctx.fillText(line, padX, cursorY);
-      cursorY += lineStep;
+    for (const block of verseBlocks) {
+      for (const line of block.wrappedLines) {
+        ctx.fillText(line, padX, cursorY);
+        cursorY += lineStep;
+      }
+      if (block.coupleBreakAfter) {
+        cursorY += stanzaGap;
+      }
     }
 
     const footerY = height - 96;

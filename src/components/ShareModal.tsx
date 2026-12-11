@@ -37,7 +37,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   const [errorMessage, setErrorMessage] = useState('');
 
   // Poster Studio State
-  const [posterFormat, setPosterFormat] = useState<PosterFormat>('instagram');
+  const [posterFormat, setPosterFormat] = useState<PosterFormat>('full');
   const [posterTheme, setPosterTheme] = useState<PosterTheme>('parchment');
   const [selectedLineIndices, setSelectedLineIndices] = useState<number[]>([]);
   const [posterReady, setPosterReady] = useState(false);
@@ -47,18 +47,19 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   const availableLines = useMemo(() => {
     if (!target) return [];
     if (target.lines && target.lines.length > 0) {
-      return target.lines.slice(0, 14);
+      return target.lines;
     }
     return target.excerpt
       .split(/\n|।/)
       .map((s) => s.trim())
-      .filter(Boolean)
-      .slice(0, 4);
+      .filter(Boolean);
   }, [target]);
 
   useEffect(() => {
     if (!target) return;
-    setSelectedLineIndices(availableLines.slice(0, 4).map((_, i) => i));
+    const defaultFormat: PosterFormat = availableLines.length > 4 ? 'full' : 'instagram';
+    setPosterFormat(defaultFormat);
+    setSelectedLineIndices(availableLines.map((_, i) => i));
     setPosterFeedback('');
     setErrorMessage('');
   }, [target, availableLines]);
@@ -70,7 +71,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       .sort((a, b) => a - b)
       .map((idx) => availableLines[idx])
       .filter(Boolean);
-    return picked.length > 0 ? picked : availableLines.slice(0, 4);
+    return picked.length > 0 ? picked : availableLines;
   }, [availableLines, selectedLineIndices, target?.excerpt]);
 
   useEffect(() => {
@@ -104,9 +105,6 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     setSelectedLineIndices((prev) => {
       if (prev.includes(idx)) {
         return prev.length > 1 ? prev.filter((i) => i !== idx) : prev;
-      }
-      if (prev.length >= 4) {
-        return [...prev.slice(1), idx];
       }
       return [...prev, idx];
     });
@@ -225,7 +223,9 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                 <canvas
                   ref={canvasRef}
                   className={`rounded-lg shadow-md border border-[#DDD3C2] max-w-full ${
-                    posterFormat === 'whatsapp' ? 'max-h-[410px] w-auto' : 'max-h-[380px] w-auto'
+                    posterFormat === 'whatsapp' || posterFormat === 'full'
+                      ? 'max-h-[430px] w-auto'
+                      : 'max-h-[380px] w-auto'
                   }`}
                 />
                 {!posterReady && (
@@ -241,28 +241,42 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                   <p className="text-xs font-ui-hi font-medium text-[#57534E] mb-2">
                     १. पोस्टर आकार चुनें
                   </p>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPosterFormat('full');
+                        setSelectedLineIndices(availableLines.map((_, i) => i));
+                      }}
+                      className={`py-2 px-2.5 min-h-[44px] text-xs font-ui-hi rounded-lg border transition-colors ${
+                        posterFormat === 'full'
+                          ? 'bg-[#9A3412] text-[#FBF7F0] border-[#9A3412]'
+                          : 'bg-[#F5EFE4] text-[#1C1917] border-[#DDD3C2]'
+                      }`}
+                    >
+                      पूरी कविता
+                    </button>
                     <button
                       type="button"
                       onClick={() => setPosterFormat('instagram')}
-                      className={`py-2 px-3 min-h-[44px] text-xs font-ui-hi rounded-lg border transition-colors ${
+                      className={`py-2 px-2.5 min-h-[44px] text-xs font-ui-hi rounded-lg border transition-colors ${
                         posterFormat === 'instagram'
                           ? 'bg-[#9A3412] text-[#FBF7F0] border-[#9A3412]'
                           : 'bg-[#F5EFE4] text-[#1C1917] border-[#DDD3C2]'
                       }`}
                     >
-                      Instagram कार्ड (4:5)
+                      Instagram (4:5)
                     </button>
                     <button
                       type="button"
                       onClick={() => setPosterFormat('whatsapp')}
-                      className={`py-2 px-3 min-h-[44px] text-xs font-ui-hi rounded-lg border transition-colors ${
+                      className={`py-2 px-2.5 min-h-[44px] text-xs font-ui-hi rounded-lg border transition-colors ${
                         posterFormat === 'whatsapp'
                           ? 'bg-[#9A3412] text-[#FBF7F0] border-[#9A3412]'
                           : 'bg-[#F5EFE4] text-[#1C1917] border-[#DDD3C2]'
                       }`}
                     >
-                      WhatsApp स्टेटस (9:16)
+                      WhatsApp (9:16)
                     </button>
                   </div>
                 </div>
@@ -299,9 +313,31 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 
                 {availableLines.length > 1 && (
                   <div>
-                    <p className="text-xs font-ui-hi font-medium text-[#57534E] mb-2">
-                      ३. पोस्टर की पंक्तियाँ चुनें (अधिकतम ४)
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                      <p className="text-xs font-ui-hi font-medium text-[#57534E]">
+                        ३. पोस्टर की पंक्तियाँ ({chosenLines.length}/{availableLines.length})
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedLineIndices(availableLines.map((_, i) => i))}
+                          className="text-[11px] font-ui-hi text-[#9A3412] hover:underline"
+                        >
+                          सभी चुनें
+                        </button>
+                        {availableLines.length > 4 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelectedLineIndices(availableLines.slice(0, 4).map((_, i) => i))
+                            }
+                            className="text-[11px] font-ui-hi text-[#57534E] hover:underline"
+                          >
+                            प्रथम ४
+                          </button>
+                        )}
+                      </div>
+                    </div>
                     <div className="max-h-36 overflow-y-auto space-y-1.5 pr-1">
                       {availableLines.map((ln, idx) => {
                         const selected = selectedLineIndices.includes(idx);

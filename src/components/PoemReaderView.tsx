@@ -248,6 +248,8 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
       <div className="fixed inset-0 top-[68px] z-0 pointer-events-none">
         <SceneryStage
           sceneryUrl={activeSceneUrl}
+          scenerySvg={activeSceneUrl === poem.sceneryUrl ? poem.scenerySvg : undefined}
+          preferSvg={Boolean(poem.scenerySvg && activeSceneUrl === poem.sceneryUrl)}
           sceneryCaption={activeSceneCaption}
           title={poem.title}
           variant="immersive"
@@ -397,7 +399,7 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
                 </p>
               </div>
             ) : (
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 {poem.lines.map((line, index) => {
                   const isSelected = selectedLineIndex === index;
                   const isSpokenLine = recitation.activeLineIndex === index;
@@ -405,13 +407,14 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
                   const focusedPeers = readers.filter(
                     (r) => r.lineIndex === index && r.userId !== presenceUserId
                   );
+                  const hindiMeaning = poem.hindiLines?.[index];
 
                   return (
                     <button
                       key={index}
                       type="button"
                       onClick={() => handleSelectLine(index)}
-                      className={`w-full text-left group flex items-baseline gap-4 px-3.5 py-2.5 rounded-lg transition-colors ease-editorial ${
+                      className={`w-full text-left group flex items-start gap-4 px-3.5 py-2.5 rounded-lg transition-colors ease-editorial ${
                         isSpokenLine
                           ? 'bg-[#9A3412]/12 ring-1 ring-[#9A3412]/40 text-[#1C1917]'
                           : isSelected
@@ -420,19 +423,26 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
                       }`}
                     >
                       <span
-                        className={`text-xs font-ui-hi tabular-nums w-6 shrink-0 select-none ${
+                        className={`text-xs font-ui-hi tabular-nums w-6 pt-1.5 shrink-0 select-none ${
                           isSelected ? 'text-[#9A3412] font-semibold' : 'text-[#A8A29E]'
                         }`}
                       >
                         {index + 1}
                       </span>
 
-                      <span className="flex-1 font-prose-hi text-lg sm:text-xl leading-[1.9]">
-                        {line}
-                      </span>
+                      <div className="flex-1 flex flex-col gap-1.5">
+                        <span className="font-prose-hi text-lg sm:text-xl leading-[1.9]">
+                          {line}
+                        </span>
+                        {hindiMeaning && (
+                          <div className="px-3.5 py-2 rounded-lg bg-[#FAF0E6] border border-[#EBD8C5] font-prose-hi text-sm sm:text-[15px] text-[#57534E] leading-relaxed">
+                            {hindiMeaning}
+                          </div>
+                        )}
+                      </div>
 
                       {(lineCritiqueCount > 0 || focusedPeers.length > 0) && (
-                        <span className="text-xs font-ui-hi text-[#78716C] tabular-nums shrink-0 whitespace-nowrap">
+                        <span className="text-xs font-ui-hi text-[#78716C] tabular-nums pt-1.5 shrink-0 whitespace-nowrap">
                           {lineCritiqueCount > 0 && `${lineCritiqueCount} समीक्षा`}
                           {lineCritiqueCount > 0 && focusedPeers.length > 0 && ' · '}
                           {focusedPeers.length > 0 && `${focusedPeers.length} पाठक`}
@@ -782,6 +792,8 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
                   <div className="aspect-video w-full rounded-xl overflow-hidden border border-[#DDD3C2]">
                     <SceneryStage
                       sceneryUrl={activeSceneUrl}
+                      scenerySvg={activeSceneUrl === poem.sceneryUrl ? poem.scenerySvg : undefined}
+                      preferSvg={Boolean(poem.scenerySvg && activeSceneUrl === poem.sceneryUrl)}
                       sceneryCaption={activeSceneCaption}
                       title={poem.title}
                       variant="preview"
