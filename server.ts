@@ -277,19 +277,13 @@ const VAULT_SESSION_SECRET =
     ? process.env.SESSION_SECRET
     : crypto.randomBytes(32).toString('hex');
 
-const DEFAULT_ARCHIVE_SALT = '2c366ea0ca4fa88ab8e66c53a6c8bc3d';
+const DEFAULT_ARCHIVE_SALT = 'df0c0c91be22ac1407ee6e946ad5bd92';
 const DEFAULT_ARCHIVE_HASH =
-  '9d4e08904566ef5ec99df0d4678c4ec63e1d4c89253e43b65cb145b13a4c07aac3f41d63a8a66085d81ad20a543c3b3d6dec2b6a5bf5fb6f693b4771228f65fc';
+  '15ef7462d1c4f0d574b0bc73da6e05480a6bcd708c1f6be95ef9bda8af57d623336ebcb5458388859e070b3dda396ecb157726f0f572f4145b7c0cd2acfc41c4';
 
 const vaultAttempts = new Map<string, { count: number; resetAt: number }>();
 
 function verifyArchivePasscode(candidate: string): boolean {
-  const configured = process.env.ARCHIVE_PASSCODE?.trim();
-  if (configured) {
-    const a = Buffer.from(candidate, 'utf8');
-    const b = Buffer.from(configured, 'utf8');
-    return a.length === b.length && crypto.timingSafeEqual(a, b);
-  }
   const derived = crypto.scryptSync(candidate, DEFAULT_ARCHIVE_SALT, 64);
   const expected = Buffer.from(DEFAULT_ARCHIVE_HASH, 'hex');
   return derived.length === expected.length && crypto.timingSafeEqual(derived, expected);

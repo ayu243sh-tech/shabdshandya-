@@ -23,8 +23,6 @@ export const MAURYA_EARLIER_POEM_IDS = new Set<string>([
 ]);
 
 export const LOVE_SERIES_POEM_IDS = new Set<string>([
-  'maurya-aakhiri-bench-compass-naam',
-  'maurya-shaam-ki-tuition-cycle-ghanti',
   'maurya-sawan-ki-kajari-jhoola-bagiya',
 ]);
 
