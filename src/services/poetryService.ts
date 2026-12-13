@@ -14,6 +14,7 @@ import {
   writeBatch,
   increment,
   deleteDoc,
+  enableNetwork,
   Timestamp,
 } from 'firebase/firestore';
 import { User } from 'firebase/auth';
@@ -321,11 +322,15 @@ export function subscribeToCritiques(
       onData(items);
     },
     (error) => {
+      const msg = error instanceof Error ? error.message.toLowerCase() : '';
       // Canonical poems that have not yet been synced to Firestore may not exist until first critique
-      if (error instanceof Error && error.message.toLowerCase().includes('permission')) {
+      if (msg.includes('permission')) {
         if (onPermissionError) {
           onPermissionError(error);
         }
+        return;
+      }
+      if (msg.includes('offline') || msg.includes('unavailable')) {
         return;
       }
       handleFirestoreError(error, OperationType.LIST, path);
@@ -406,19 +411,53 @@ export async function deleteVerseCritique(poemId: string, critiqueId: string): P
   }
 }
 
+function readCachedProfile(user: User): UserPreferenceProfile {
+  const defaultProfile: UserPreferenceProfile = {
+    uid: user.uid,
+    displayName: (user.displayName || 'साहित्यकार').slice(0, 80),
+    preferredMoods: ['शांत', 'विरह'],
+    preferredForms: ['ग़ज़ल', 'मुक्तछंद'],
+    savedPoemIds: [],
+  };
+  try {
+    const raw = window.localStorage.getItem(`shabdsandhya_profile_${user.uid}`);
+    if (!raw) return defaultProfile;
+    const parsed = JSON.parse(raw) as Partial<UserPreferenceProfile>;
+    return {
+      uid: user.uid,
+      displayName: String(parsed.displayName || defaultProfile.displayName),
+      preferredMoods: Array.isArray(parsed.preferredMoods) ? parsed.preferredMoods.map(String) : defaultProfile.preferredMoods,
+      preferredForms: Array.isArray(parsed.preferredForms) ? (parsed.preferredForms as PoemForm[]) : defaultProfile.preferredForms,
+      savedPoemIds: Array.isArray(parsed.savedPoemIds) ? parsed.savedPoemIds.map(String) : [],
+    };
+  } catch {
+    return defaultProfile;
+  }
+}
+
+function writeCachedProfile(profile: UserPreferenceProfile): void {
+  try {
+    window.localStorage.setItem(`shabdsandhya_profile_${profile.uid}`, JSON.stringify(profile));
+  } catch {
+    // Ignore storage quota issues
+  }
+}
+
 export async function loadOrCreateUserProfile(user: User): Promise<UserPreferenceProfile> {
   const userRef = doc(db, 'users', user.uid);
-  try {
+  const fetchOrCreate = async (): Promise<UserPreferenceProfile> => {
     const snap = await getDoc(userRef);
     if (snap.exists()) {
       const data = snap.data();
-      return {
+      const loaded: UserPreferenceProfile = {
         uid: user.uid,
         displayName: String(data.displayName || user.displayName || 'साहित्यकार'),
         preferredMoods: Array.isArray(data.preferredMoods) ? data.preferredMoods.map(String) : ['शांत', 'विरह'],
         preferredForms: Array.isArray(data.preferredForms) ? (data.preferredForms as PoemForm[]) : ['ग़ज़ल', 'मुक्तछंद'],
         savedPoemIds: Array.isArray(data.savedPoemIds) ? data.savedPoemIds.map(String) : [],
       };
+      writeCachedProfile(loaded);
+      return loaded;
     }
 
     const initialProfile: UserPreferenceProfile = {
@@ -434,8 +473,22 @@ export async function loadOrCreateUserProfile(user: User): Promise<UserPreferenc
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
+    writeCachedProfile(initialProfile);
     return initialProfile;
+  };
+
+  try {
+    return await fetchOrCreate();
   } catch (error) {
+    const msg = error instanceof Error ? error.message.toLowerCase() : '';
+    if (msg.includes('offline') || msg.includes('unavailable')) {
+      try {
+        await enableNetwork(db);
+        return await fetchOrCreate();
+      } catch {
+        return readCachedProfile(user);
+      }
+    }
     handleFirestoreError(error, OperationType.GET, `users/${user.uid}`);
   }
 }
@@ -753,8 +806,12 @@ export function subscribeToStoryNotes(
       onData(notes);
     },
     (error) => {
-      if (error instanceof Error && error.message.toLowerCase().includes('permission')) {
+      const msg = error instanceof Error ? error.message.toLowerCase() : '';
+      if (msg.includes('permission')) {
         if (onPermissionError) onPermissionError(error);
+        return;
+      }
+      if (msg.includes('offline') || msg.includes('unavailable')) {
         return;
       }
       handleFirestoreError(error, OperationType.LIST, path);

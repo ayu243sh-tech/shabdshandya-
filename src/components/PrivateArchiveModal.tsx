@@ -38,6 +38,22 @@ const REASON_COPY: Record<
   },
 };
 
+const STATIC_ARCHIVE_SALT = 'shabdsandhya-vault-2026-v3';
+const STATIC_ARCHIVE_SHA256 =
+  '55b9752b076c3456e4affd1f16637a17b22031b4b4720f1405fc9b0516e06c4b';
+
+async function verifyStaticArchivePasscode(candidate: string): Promise<boolean> {
+  if (typeof crypto === 'undefined' || !crypto.subtle) {
+    return false;
+  }
+  const encoded = new TextEncoder().encode(`${STATIC_ARCHIVE_SALT}:${candidate}`);
+  const digest = await crypto.subtle.digest('SHA-256', encoded);
+  const hex = Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  return hex === STATIC_ARCHIVE_SHA256;
+}
+
 export const PrivateArchiveModal: React.FC<PrivateArchiveModalProps> = ({
   open,
   reason,
@@ -73,22 +89,45 @@ export const PrivateArchiveModal: React.FC<PrivateArchiveModalProps> = ({
     setSubmitting(true);
     setErrorMessage('');
     try {
-      const res = await fetch('/api/vault/unlock', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ passcode: cleaned }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        unlocked?: boolean;
-        token?: string;
-        error?: string;
-      };
-      if (!res.ok || !data.unlocked || !data.token) {
-        setErrorMessage(data.error || 'गलत पासवर्ड — कृपया सही पासवर्ड दर्ज करें।');
-        return;
+      let shouldUseStaticFallback = false;
+
+      try {
+        const res = await fetch('/api/vault/unlock', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ passcode: cleaned }),
+        });
+
+        const contentType = res.headers.get('content-type') || '';
+        if (res.status === 404 || res.status === 405 || !contentType.includes('application/json')) {
+          shouldUseStaticFallback = true;
+        } else {
+          const data = (await res.json().catch(() => ({}))) as {
+            unlocked?: boolean;
+            token?: string;
+            error?: string;
+          };
+          if (!res.ok || !data.unlocked || !data.token) {
+            setErrorMessage(data.error || 'गलत पासवर्ड — कृपया सही पासवर्ड दर्ज करें।');
+            return;
+          }
+          setPasscode('');
+          onUnlocked(data.token);
+          return;
+        }
+      } catch {
+        shouldUseStaticFallback = true;
       }
-      setPasscode('');
-      onUnlocked(data.token);
+
+      if (shouldUseStaticFallback) {
+        const matched = await verifyStaticArchivePasscode(cleaned);
+        if (!matched) {
+          setErrorMessage('गलत पासवर्ड — कृपया सही पासवर्ड दर्ज करें।');
+          return;
+        }
+        setPasscode('');
+        onUnlocked(`static-vault-${Date.now()}`);
+      }
     } catch {
       setErrorMessage('पासवर्ड सत्यापन में समस्या आई। कृपया पुनः प्रयास करें।');
     } finally {

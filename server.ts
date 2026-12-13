@@ -277,9 +277,9 @@ const VAULT_SESSION_SECRET =
     ? process.env.SESSION_SECRET
     : crypto.randomBytes(32).toString('hex');
 
-const DEFAULT_ARCHIVE_SALT = 'df0c0c91be22ac1407ee6e946ad5bd92';
+const DEFAULT_ARCHIVE_SALT = '36cc6a52e1a8a0fa826d4cfe9b7f726c';
 const DEFAULT_ARCHIVE_HASH =
-  '15ef7462d1c4f0d574b0bc73da6e05480a6bcd708c1f6be95ef9bda8af57d623336ebcb5458388859e070b3dda396ecb157726f0f572f4145b7c0cd2acfc41c4';
+  '7f61b6fbb0499a57c38d1a9ae3c5a736e240086e7794978ecab322b11ce2f0dfd52f8a0e794149c5500d25608a7b3e9ca6a6a05be40c8ccff4aeabc2f0d8c723';
 
 const vaultAttempts = new Map<string, { count: number; resetAt: number }>();
 
