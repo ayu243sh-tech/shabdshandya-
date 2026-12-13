@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
 import { Bell, LogOut, Pencil, Trash2 } from 'lucide-react';
 import {
-  ALL_FORMS,
   HindiStory,
   Poem,
   PoemForm,
@@ -198,36 +197,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         onSubmit={handleSaveName}
         className="bg-[#F5EFE4] border border-[#DDD3C2] rounded-xl p-6 space-y-4"
       >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-ui-hi text-[#57534E] mb-1.5">
-              आपका साहित्यिक / उपनाम (तख़ल्लुस)
-            </label>
-            <input
-              type="text"
-              value={penName}
-              onChange={(e) => setPenName(e.target.value)}
-              maxLength={80}
-              className="w-full px-3.5 py-2 text-sm font-ui-hi bg-[#FBF7F0] border border-[#DDD3C2] rounded-lg focus:outline-none focus:border-[#9A3412]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-ui-hi text-[#57534E] mb-1.5">
-              प्रिय साहित्यिक विधा
-            </label>
-            <select
-              value={favoriteForm}
-              onChange={(e) => setFavoriteForm(e.target.value as PoemForm)}
-              className="w-full px-3.5 py-2 text-sm font-ui-hi bg-[#FBF7F0] border border-[#DDD3C2] rounded-lg focus:outline-none focus:border-[#9A3412]"
-            >
-              {ALL_FORMS.map((f) => (
-                <option key={f} value={f}>
-                  {f}
-                </option>
-              ))}
-            </select>
-          </div>
+        <div>
+          <label className="block text-xs font-ui-hi text-[#57534E] mb-1.5">
+            आपका साहित्यिक / उपनाम (तख़ल्लुस)
+          </label>
+          <input
+            type="text"
+            value={penName}
+            onChange={(e) => setPenName(e.target.value)}
+            maxLength={80}
+            className="w-full px-3.5 py-2 text-sm font-ui-hi bg-[#FBF7F0] border border-[#DDD3C2] rounded-lg focus:outline-none focus:border-[#9A3412]"
+          />
         </div>
 
         <div>
@@ -282,9 +262,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     >
                       {poem.title}
                     </button>
-                    <p className="text-xs font-ui-hi text-[#78716C] mt-1">
-                      {poem.form} · {poem.language} · {poem.moods.join(', ')}
-                    </p>
+                    {poem.moods.length > 0 && (
+                      <p className="text-xs font-ui-hi text-[#78716C] mt-1">
+                        {poem.moods.join(' / ')}
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3 sm:gap-4">

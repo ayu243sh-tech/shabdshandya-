@@ -63,8 +63,6 @@ export const PoetProfileModal: React.FC<PoetProfileModalProps> = ({
                 {poet.bio || 'हिंदी-उर्दू काव्य और साहित्य के संवेदनशील पाठक व रचनाकार।'}
               </p>
               <p className="text-xs font-ui-hi text-[#78716C]">
-                प्रिय विधा: <span className="text-[#1C1917] font-medium">{poet.favoriteForm}</span>
-                <span className="mx-2" aria-hidden="true">·</span>
                 <span className="tabular-nums">{poet.followersCount} जुड़े पाठक</span>
                 <span className="mx-2" aria-hidden="true">·</span>
                 <span className="tabular-nums">{poet.followingCount} अनुसरण</span>
@@ -119,9 +117,11 @@ export const PoetProfileModal: React.FC<PoetProfileModalProps> = ({
                     className="w-full text-left p-3.5 rounded-xl bg-[#F5EFE4] border border-[#DDD3C2] hover:border-[#9A3412] transition-colors"
                   >
                     <p className="font-display-hi text-lg text-[#1C1917]">{poem.title}</p>
-                    <p className="text-xs font-ui-hi text-[#78716C] mt-0.5">
-                      {poem.form} · {poem.moods.join(', ')}
-                    </p>
+                    {poem.moods.length > 0 && (
+                      <p className="text-xs font-ui-hi text-[#78716C] mt-0.5">
+                        {poem.moods.join(' / ')}
+                      </p>
+                    )}
                   </button>
                 ))}
               </div>

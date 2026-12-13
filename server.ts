@@ -281,16 +281,24 @@ const DEFAULT_ARCHIVE_SALT = '36cc6a52e1a8a0fa826d4cfe9b7f726c';
 const DEFAULT_ARCHIVE_HASH =
   '7f61b6fbb0499a57c38d1a9ae3c5a736e240086e7794978ecab322b11ce2f0dfd52f8a0e794149c5500d25608a7b3e9ca6a6a05be40c8ccff4aeabc2f0d8c723';
 
+const AYUSH_ARCHIVE_SALT = '47fc988c31b9a761cf51a30780507376';
+const AYUSH_ARCHIVE_HASH =
+  '169c0da49be4e9fcd9c37af8a4b1d3b9488678eee6bd73c1c977de102e18189f816fdc8ad4e2ec8d925c66fa6a78ca99d757e0efc7e1792429ad7b0b88a814f5';
+
+type VaultScope = 'private-archive' | 'ayush-folder';
+
 const vaultAttempts = new Map<string, { count: number; resetAt: number }>();
 
-function verifyArchivePasscode(candidate: string): boolean {
-  const derived = crypto.scryptSync(candidate, DEFAULT_ARCHIVE_SALT, 64);
-  const expected = Buffer.from(DEFAULT_ARCHIVE_HASH, 'hex');
+function verifyArchivePasscode(candidate: string, scope: VaultScope = 'private-archive'): boolean {
+  const salt = scope === 'ayush-folder' ? AYUSH_ARCHIVE_SALT : DEFAULT_ARCHIVE_SALT;
+  const expectedHex = scope === 'ayush-folder' ? AYUSH_ARCHIVE_HASH : DEFAULT_ARCHIVE_HASH;
+  const derived = crypto.scryptSync(candidate, salt, 64);
+  const expected = Buffer.from(expectedHex, 'hex');
   return derived.length === expected.length && crypto.timingSafeEqual(derived, expected);
 }
 
-function issueVaultToken(): string {
-  const payload = JSON.stringify({ scope: 'private-archive', iat: Date.now() });
+function issueVaultToken(scope: VaultScope = 'private-archive'): string {
+  const payload = JSON.stringify({ scope, iat: Date.now() });
   const encoded = Buffer.from(payload, 'utf8').toString('base64url');
   const sig = crypto
     .createHmac('sha256', VAULT_SESSION_SECRET)
@@ -299,7 +307,7 @@ function issueVaultToken(): string {
   return `${encoded}.${sig}`;
 }
 
-function verifyVaultToken(token: string | undefined): boolean {
+function verifyVaultToken(token: string | undefined, expectedScope: VaultScope = 'private-archive'): boolean {
   if (!token || !token.includes('.')) return false;
   const [encoded, sig] = token.split('.');
   if (!encoded || !sig) return false;
@@ -317,7 +325,7 @@ function verifyVaultToken(token: string | undefined): boolean {
     };
     const twelveHoursMs = 12 * 60 * 60 * 1000;
     return (
-      parsed.scope === 'private-archive' &&
+      parsed.scope === expectedScope &&
       typeof parsed.iat === 'number' &&
       Date.now() - parsed.iat < twelveHoursMs
     );
@@ -335,7 +343,9 @@ async function startServer() {
   });
 
   app.post('/api/vault/unlock', (req, res) => {
-    const clientIp = req.ip || 'local';
+    const rawBody = (req.body as { passcode?: unknown; scope?: unknown } | undefined) ?? {};
+    const scope: VaultScope = rawBody.scope === 'ayush-folder' ? 'ayush-folder' : 'private-archive';
+    const clientIp = `${req.ip || 'local'}:${scope}`;
     const now = Date.now();
     const record = vaultAttempts.get(clientIp);
     if (record && record.resetAt > now && record.count >= 20) {
@@ -346,8 +356,7 @@ async function startServer() {
       return;
     }
 
-    const rawPasscode = (req.body as { passcode?: unknown } | undefined)?.passcode;
-    const candidate = typeof rawPasscode === 'string' ? rawPasscode.trim() : '';
+    const candidate = typeof rawBody.passcode === 'string' ? rawBody.passcode.trim() : '';
 
     if (!candidate || candidate.length > 128) {
       res.status(400).json({
@@ -357,7 +366,7 @@ async function startServer() {
       return;
     }
 
-    if (!verifyArchivePasscode(candidate)) {
+    if (!verifyArchivePasscode(candidate, scope)) {
       const nextCount = record && record.resetAt > now ? record.count + 1 : 1;
       vaultAttempts.set(clientIp, {
         count: nextCount,
@@ -371,13 +380,14 @@ async function startServer() {
     }
 
     vaultAttempts.delete(clientIp);
-    res.json({ unlocked: true, token: issueVaultToken() });
+    res.json({ unlocked: true, token: issueVaultToken(scope) });
   });
 
   app.get('/api/vault/status', (req, res) => {
     const authHeader = req.headers.authorization || '';
     const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-    res.json({ unlocked: verifyVaultToken(token) });
+    const scope: VaultScope = req.query.scope === 'ayush-folder' ? 'ayush-folder' : 'private-archive';
+    res.json({ unlocked: verifyVaultToken(token, scope) });
   });
 
   // --- API: Poetic Analysis & Farhang (Hindi/Urdu Lexicon) ---

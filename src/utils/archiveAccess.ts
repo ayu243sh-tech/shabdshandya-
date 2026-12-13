@@ -102,3 +102,42 @@ export function getTodayMainPagePoems(poems: Poem[]): Poem[] {
 export function getMauryaFolderPoems(poems: Poem[]): Poem[] {
   return poems.filter(isMauryaFolderPoem);
 }
+
+export const SAMISHTHA_POEM_IDS = new Set<string>([
+  'maurya-tarane-us-pe-likhta-hun',
+  'maurya-chand-jaisa-pyaar',
+  'maurya-mirchi-hai-vo',
+  'maurya-main-aur-meri-radha',
+  'maurya-radha-hai-vo-meri',
+  'maurya-main-aur-woh',
+  'maurya-begunah-thi-vo',
+  'maurya-gunahgar-hun-main-tumhara',
+  'maurya-main-hun-paapi',
+]);
+
+export const AYUSH_POEM_IDS = new Set<string>([
+  'maurya-ho-sake-toh-maaf-karna',
+  'maurya-maaf-karna-ae-dil',
+  'maurya-adhoori-neend-aur-poori-yaadein',
+  'maurya-main-aur-meri-tanhayi',
+  'maurya-meri-dost-meri-kalam',
+  'maurya-sawan-ki-kajari-jhoola-bagiya',
+  'classic-ghalib-dil-e-nadan',
+]);
+
+export function getSamishthaFolderPoems(poems: Poem[]): Poem[] {
+  return getMauryaFolderPoems(poems).filter(
+    (p) =>
+      SAMISHTHA_POEM_IDS.has(p.id) ||
+      (!AYUSH_POEM_IDS.has(p.id) && !isAyushPeedaPoem(p) && isLoveRelatedPoem(p))
+  );
+}
+
+export function getAyushFolderPoems(poems: Poem[]): Poem[] {
+  return getMauryaFolderPoems(poems).filter(
+    (p) =>
+      AYUSH_POEM_IDS.has(p.id) ||
+      isAyushPeedaPoem(p) ||
+      (!SAMISHTHA_POEM_IDS.has(p.id) && !isLoveRelatedPoem(p))
+  );
+}

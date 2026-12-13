@@ -967,7 +967,8 @@ export function buildLocalPoeticAnalysis(poem: Poem): PoeticAnalysis {
   return {
     bhavarth: `“${poem.title}” रचना में ${poem.poetName || 'कवि'} ने “${openingLine}” से लेकर “${closingLine}” तक मानवीय संवेदना और अंतर्मन की अनुभूति को सहज शब्दों में पिरोया है। पूरी रचना में ${moodsLabel} का स्वर पाठक को सीधे अपने भाव-संसार से जोड़ता है।`,
     ras: `${moodsLabel} रस`,
-    chhandCraft: `यह ${poem.language} भाषा की ${poem.form} विधा में रचित रचना है, जिसमें पंक्तियों की स्वाभाविक लय, सधी हुई गति और आत्मीय प्रवाह भाव को प्रभावी ढंग से आगे बढ़ाता है।`,
+    chhandCraft:
+      'इस रचना में पंक्तियों की स्वाभाविक लय, सधी हुई गति और आत्मीय प्रवाह भाव को प्रभावी ढंग से आगे बढ़ाता है।',
     alankar: [
       {
         name: 'बिंब-विधान',
@@ -979,7 +980,7 @@ export function buildLocalPoeticAnalysis(poem: Poem): PoeticAnalysis {
       },
     ],
     farhang: [
-      { word: poem.form, meaning: 'काव्य रचना की विशिष्ट शैली व परंपरागत रूप' },
+      { word: 'बिंब-विधान', meaning: 'शब्दों के माध्यम से मन में उभरने वाला सजीव दृश्य' },
       { word: 'संवेदना', meaning: 'मन के भीतर उपजने वाली गहरी अनुभूति व सहानुभूति' },
     ],
   };
@@ -1002,14 +1003,10 @@ export function buildLocalRecommendations(
 
   scored.sort((a, b) => b.score - a.score);
 
-  return scored.slice(0, 4).map(({ poem, matchedMoods, formMatched }) => {
+  return scored.slice(0, 4).map(({ poem, matchedMoods }) => {
     let reason = 'आपकी साहित्यिक रुचि के अनुरूप इस रचना की संवेदना और शिल्प पठनीय हैं।';
-    if (matchedMoods.length > 0 && formMatched) {
-      reason = `यह ${poem.form} आपकी पसंदीदा “${matchedMoods.join(', ')}” मनःस्थिति से गहराई से जुड़ती है।`;
-    } else if (matchedMoods.length > 0) {
-      reason = `इसमें “${matchedMoods.join(', ')}” भाव का सुंदर निर्वाह हुआ है।`;
-    } else if (formMatched) {
-      reason = `यह आपकी चुनी हुई ${poem.form} विधा की एक विशिष्ट रचना है।`;
+    if (matchedMoods.length > 0) {
+      reason = `इसमें आपकी पसंदीदा “${matchedMoods.join(', ')}” मनःस्थिति और भाव का सुंदर निर्वाह हुआ है।`;
     }
     return {
       poemId: poem.id,

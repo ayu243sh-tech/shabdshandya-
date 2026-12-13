@@ -347,15 +347,11 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
             } bg-[#FBF7F0]/94 backdrop-blur-md border border-[#DDD3C2] rounded-2xl p-6 sm:p-10 shadow-sm`}
           >
             <header className="pb-6 mb-8 border-b border-[#DDD3C2]">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-ui-hi text-[#78716C] mb-3">
-                <span>{poem.era}</span>
-                <span aria-hidden="true">·</span>
-                <span>{poem.form}</span>
-                <span aria-hidden="true">·</span>
-                <span>{poem.language}</span>
-                <span aria-hidden="true">·</span>
-                <span>{poem.moods.join(' / ')}</span>
-              </div>
+              {poem.moods.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 text-xs font-ui-hi text-[#78716C] mb-3">
+                  <span>{poem.moods.join(' / ')}</span>
+                </div>
+              )}
 
               <h1 className="font-display-hi text-3xl sm:text-4xl text-[#1C1917] leading-snug text-balance">
                 {poem.title}

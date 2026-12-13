@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Eye, EyeOff, Lock, Unlock, X } from 'lucide-react';
 
-export type UnlockPromptReason = 'founder' | 'stories' | 'poem' | 'story';
+export type UnlockPromptReason = 'founder' | 'ayush' | 'stories' | 'poem' | 'story';
 
 interface PrivateArchiveModalProps {
   open: boolean;
@@ -19,6 +19,12 @@ const REASON_COPY: Record<
     title: 'मौर्या साहब — निजी फ़ोल्डर',
     description:
       'मौर्या साहब का व्यक्तिगत काव्य संकलन और प्यार से जुड़ी कविताएँ पासवर्ड द्वारा सुरक्षित हैं। खोलने के लिए पासवर्ड दर्ज करें।',
+  },
+  ayush: {
+    kicker: 'निजी पांडुलिपि कक्ष',
+    title: 'Ayush — सुरक्षित फ़ोल्डर',
+    description:
+      'आयुष का व्यक्तिगत काव्य-कक्ष पासवर्ड द्वारा सुरक्षित है। भीतर जाने के लिए पासवर्ड दर्ज करें।',
   },
   stories: {
     kicker: 'सुरक्षित पृष्ठ',
@@ -42,16 +48,25 @@ const STATIC_ARCHIVE_SALT = 'shabdsandhya-vault-2026-v3';
 const STATIC_ARCHIVE_SHA256 =
   '55b9752b076c3456e4affd1f16637a17b22031b4b4720f1405fc9b0516e06c4b';
 
-async function verifyStaticArchivePasscode(candidate: string): Promise<boolean> {
+const STATIC_AYUSH_SALT = 'shabdsandhya-ayush-2026-v1';
+const STATIC_AYUSH_SHA256 =
+  '87f691db711440f5fc136179a092d3854fdb0aaa7ef6f39d08e607e29ed28d1a';
+
+async function verifyStaticArchivePasscode(
+  candidate: string,
+  scope: 'private-archive' | 'ayush-folder'
+): Promise<boolean> {
   if (typeof crypto === 'undefined' || !crypto.subtle) {
     return false;
   }
-  const encoded = new TextEncoder().encode(`${STATIC_ARCHIVE_SALT}:${candidate}`);
+  const salt = scope === 'ayush-folder' ? STATIC_AYUSH_SALT : STATIC_ARCHIVE_SALT;
+  const expectedHash = scope === 'ayush-folder' ? STATIC_AYUSH_SHA256 : STATIC_ARCHIVE_SHA256;
+  const encoded = new TextEncoder().encode(`${salt}:${candidate}`);
   const digest = await crypto.subtle.digest('SHA-256', encoded);
   const hex = Array.from(new Uint8Array(digest))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
-  return hex === STATIC_ARCHIVE_SHA256;
+  return hex === expectedHash;
 }
 
 export const PrivateArchiveModal: React.FC<PrivateArchiveModalProps> = ({
@@ -77,6 +92,8 @@ export const PrivateArchiveModal: React.FC<PrivateArchiveModalProps> = ({
   if (!open) return null;
 
   const copy = REASON_COPY[reason];
+  const vaultScope: 'private-archive' | 'ayush-folder' =
+    reason === 'ayush' ? 'ayush-folder' : 'private-archive';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -95,7 +112,7 @@ export const PrivateArchiveModal: React.FC<PrivateArchiveModalProps> = ({
         const res = await fetch('/api/vault/unlock', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ passcode: cleaned }),
+          body: JSON.stringify({ passcode: cleaned, scope: vaultScope }),
         });
 
         const contentType = res.headers.get('content-type') || '';
@@ -120,13 +137,13 @@ export const PrivateArchiveModal: React.FC<PrivateArchiveModalProps> = ({
       }
 
       if (shouldUseStaticFallback) {
-        const matched = await verifyStaticArchivePasscode(cleaned);
+        const matched = await verifyStaticArchivePasscode(cleaned, vaultScope);
         if (!matched) {
           setErrorMessage('गलत पासवर्ड — कृपया सही पासवर्ड दर्ज करें।');
           return;
         }
         setPasscode('');
-        onUnlocked(`static-vault-${Date.now()}`);
+        onUnlocked(`static-vault-${vaultScope}-${Date.now()}`);
       }
     } catch {
       setErrorMessage('पासवर्ड सत्यापन में समस्या आई। कृपया पुनः प्रयास करें।');

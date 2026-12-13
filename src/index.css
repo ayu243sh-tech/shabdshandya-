@@ -49,6 +49,10 @@
   font-family: 'Amita', 'Kalam', 'Kaushan Script', 'Rozha One', serif;
 }
 
+.font-handwritten-pen {
+  font-family: 'Caveat', 'Kalam', 'Kaushan Script', cursive;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -56,6 +60,72 @@
 /* Smooth settling transitions */
 .ease-editorial {
   transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Subtle falling rose petals for Samishtha keepsake view (compositor-only) */
+@keyframes samishtha-petal-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+  }
+  12% {
+    opacity: var(--petal-opacity, 0.32);
+  }
+  35% {
+    transform: translate3d(var(--petal-sway, 24px), 32vh, 0) rotate(95deg);
+  }
+  70% {
+    transform: translate3d(calc(var(--petal-sway, 24px) * -0.65), 72vh, 0) rotate(215deg);
+  }
+  90% {
+    opacity: var(--petal-opacity, 0.32);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--petal-sway, 24px), 108vh, 0) rotate(320deg);
+  }
+}
+
+.samishtha-petal {
+  animation-name: samishtha-petal-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes samishtha-pen-reveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(-14px, 3px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes samishtha-ink-draw {
+  0% {
+    stroke-dashoffset: 320;
+    opacity: 0.25;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.samishtha-pen-text {
+  animation: samishtha-pen-reveal 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.samishtha-ink-stroke {
+  stroke-dasharray: 320;
+  stroke-dashoffset: 320;
+  animation: samishtha-ink-draw 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -28,12 +28,10 @@ import {
   isProtectedPoem,
 } from './utils/archiveAccess';
 import {
-  ALL_ERAS,
   ALL_MOODS,
   AppNotification,
   HindiStory,
   Poem,
-  PoemEra,
   PoemForm,
   PoemLike,
   PoetPublicProfile,
@@ -114,9 +112,11 @@ export default function App() {
   const [profile, setProfile] = useState<UserPreferenceProfile | null>(null);
   const [poetProfile, setPoetProfile] = useState<PoetPublicProfile | null>(null);
 
-  // Server-verified in-memory passcode unlock state for Maurya Sahab's folder & Kahaniyan
+  // Server-verified in-memory passcode unlock state for Maurya Sahab's folder, Kahaniyan, & Ayush subfolder
   const [vaultToken, setVaultToken] = useState<string | null>(null);
+  const [ayushToken, setAyushToken] = useState<string | null>(null);
   const isVaultUnlocked = Boolean(vaultToken);
+  const isAyushUnlocked = Boolean(ayushToken);
   const [unlockPromptReason, setUnlockPromptReason] = useState<UnlockPromptReason | null>(null);
   const [pendingUnlockAction, setPendingUnlockAction] = useState<PendingUnlockAction | null>(null);
   const handledDeepLinkRef = useRef(false);
@@ -146,8 +146,6 @@ export default function App() {
 
   // Discover filters
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [eraFilter, setEraFilter] = useState<'सभी' | PoemEra>('सभी');
-  const [formFilter, setFormFilter] = useState<'सभी' | PoemForm>('सभी');
   const [moodFilter, setMoodFilter] = useState<string>('सभी');
 
   // Auth listener + redirect result handling
@@ -283,14 +281,6 @@ export default function App() {
     () => (isVaultUnlocked ? allPoems : allPoems.filter((p) => !isProtectedPoem(p))),
     [allPoems, isVaultUnlocked]
   );
-
-  const availableForms = useMemo(() => {
-    const set = new Set<PoemForm>();
-    for (const p of mainPagePoems) {
-      set.add(p.form);
-    }
-    return Array.from(set);
-  }, [mainPagePoems]);
 
   // Merge curated stories with Firestore stories
   const allStories = useMemo(() => {
@@ -634,7 +624,12 @@ export default function App() {
   };
 
   const handleVaultUnlocked = (token: string) => {
-    setVaultToken(token);
+    const promptReason = unlockPromptReason;
+    if (promptReason === 'ayush') {
+      setAyushToken(token);
+    } else {
+      setVaultToken(token);
+    }
     setUnlockPromptReason(null);
     const action = pendingUnlockAction;
     setPendingUnlockAction(null);
@@ -665,13 +660,17 @@ export default function App() {
 
   const handleLockVault = () => {
     setVaultToken(null);
+    setAyushToken(null);
     setPendingUnlockAction(null);
     setUnlockPromptReason(null);
     if (
       view === 'stories' ||
       view === 'storyReader' ||
       view === 'composeStory' ||
-      (view === 'folderDetail' && activeFolderId === 'founder') ||
+      (view === 'folderDetail' &&
+        (activeFolderId === 'founder' ||
+          activeFolderId === 'samishtha' ||
+          activeFolderId === 'ayush')) ||
       (view === 'reader' && activePoem && isProtectedPoem(activePoem))
     ) {
       setReturnFolderId(null);
@@ -680,10 +679,28 @@ export default function App() {
     }
   };
 
+  const handleLockAyush = () => {
+    setAyushToken(null);
+    if (view === 'folderDetail' && activeFolderId === 'ayush') {
+      setActiveFolderId('founder');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const handleOpenFolder = (folderId: FolderId) => {
-    if (folderId === 'founder' && !isVaultUnlocked) {
-      requestUnlock('founder', { type: 'folder', folderId: 'founder' });
+    if ((folderId === 'founder' || folderId === 'samishtha') && !isVaultUnlocked) {
+      requestUnlock('founder', { type: 'folder', folderId });
       return;
+    }
+    if (folderId === 'ayush') {
+      if (!isVaultUnlocked) {
+        requestUnlock('founder', { type: 'folder', folderId: 'founder' });
+        return;
+      }
+      if (!isAyushUnlocked) {
+        requestUnlock('ayush', { type: 'folder', folderId: 'ayush' });
+        return;
+      }
     }
     setActiveFolderId(folderId);
     setView('folderDetail');
@@ -774,8 +791,6 @@ export default function App() {
   const filteredPoems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return mainPagePoems.filter((poem) => {
-      if (eraFilter !== 'सभी' && poem.era !== eraFilter) return false;
-      if (formFilter !== 'सभी' && poem.form !== formFilter) return false;
       if (moodFilter !== 'सभी' && !poem.moods.includes(moodFilter)) return false;
       if (q) {
         const hay = `${poem.title} ${poem.poetName} ${poem.lines.join(' ')}`.toLowerCase();
@@ -783,7 +798,7 @@ export default function App() {
       }
       return true;
     });
-  }, [mainPagePoems, eraFilter, formFilter, moodFilter, searchQuery]);
+  }, [mainPagePoems, moodFilter, searchQuery]);
 
   const myPublishedPoems = useMemo(() => {
     if (!user) return [];
@@ -970,7 +985,7 @@ export default function App() {
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch pb-10 border-b border-[#DDD3C2]">
               <div className="lg:col-span-6 flex flex-col justify-center space-y-5">
                 <p className="text-xs font-ui-hi text-[#9A3412]">
-                  शब्दसंध्या · आज की समकालीन हिंदी एवं अवधी कविताएँ
+                  शब्दसंध्या · आज की चुनिंदा हिंदी एवं अवधी कविताएँ
                 </p>
                 <h1 className="font-display-hi text-4xl sm:text-5xl text-[#1C1917] leading-[1.2] text-balance">
                   जहाँ हर कविता अपने दृश्य में साँस लेती है
@@ -1086,57 +1101,18 @@ export default function App() {
 
             {/* Discovery Filter & Search Toolbar */}
             <section aria-label="कविता खोज और फ़िल्टर" className="space-y-4">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="relative flex-1 max-w-md">
-                  <Search
-                    className="w-4 h-4 text-[#78716C] absolute left-3.5 top-1/2 -translate-y-1/2"
-                    aria-hidden="true"
-                  />
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="कवि, शीर्षक या पंक्ति खोजें…"
-                    className="w-full pl-10 pr-4 py-2.5 text-sm font-ui-hi bg-[#F5EFE4] border border-[#DDD3C2] rounded-lg focus:outline-none focus:border-[#9A3412]"
-                  />
-                </div>
-
-                {/* Era & Form Segmented Controls */}
-                <div className="flex flex-wrap items-center gap-3">
-                  <div className="flex items-center gap-1 p-1 bg-[#EFE6D6] rounded-lg">
-                    {(['सभी', ...ALL_ERAS] as const).map((era) => (
-                      <button
-                        key={era}
-                        type="button"
-                        onClick={() => setEraFilter(era)}
-                        className={`px-3 py-1.5 text-xs font-ui-hi font-medium rounded-md transition-colors whitespace-nowrap ${
-                          eraFilter === era
-                            ? 'bg-[#FBF7F0] text-[#1C1917] shadow-sm'
-                            : 'text-[#57534E] hover:text-[#1C1917]'
-                        }`}
-                      >
-                        {era}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="flex items-center gap-1 p-1 bg-[#EFE6D6] rounded-lg overflow-x-auto">
-                    {(['सभी', ...availableForms] as const).map((form) => (
-                      <button
-                        key={form}
-                        type="button"
-                        onClick={() => setFormFilter(form)}
-                        className={`px-3 py-1.5 text-xs font-ui-hi font-medium rounded-md transition-colors whitespace-nowrap ${
-                          formFilter === form
-                            ? 'bg-[#FBF7F0] text-[#1C1917] shadow-sm'
-                            : 'text-[#57534E] hover:text-[#1C1917]'
-                        }`}
-                      >
-                        {form}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+              <div className="relative max-w-md">
+                <Search
+                  className="w-4 h-4 text-[#78716C] absolute left-3.5 top-1/2 -translate-y-1/2"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="कवि, शीर्षक या पंक्ति खोजें…"
+                  className="w-full pl-10 pr-4 py-2.5 text-sm font-ui-hi bg-[#F5EFE4] border border-[#DDD3C2] rounded-lg focus:outline-none focus:border-[#9A3412]"
+                />
               </div>
 
               {/* Mood Selector Row */}
@@ -1177,8 +1153,6 @@ export default function App() {
                     type="button"
                     onClick={() => {
                       setSearchQuery('');
-                      setEraFilter('सभी');
-                      setFormFilter('सभी');
                       setMoodFilter('सभी');
                     }}
                     className="px-4 py-2 text-xs font-ui-hi font-medium bg-[#1C1917] text-[#FBF7F0] rounded-lg"
@@ -1221,15 +1195,6 @@ export default function App() {
                           </button>
 
                           <div className="p-6">
-                            {/* Zero-pill clean unboxed metadata */}
-                            <div className="flex items-center gap-2 text-xs font-ui-hi text-[#78716C] mb-2">
-                              <span>{poem.era}</span>
-                              <span aria-hidden="true">·</span>
-                              <span>{poem.form}</span>
-                              <span aria-hidden="true">·</span>
-                              <span>{poem.language}</span>
-                            </div>
-
                             <button
                               type="button"
                               onClick={() => handleOpenPoem(poem)}
@@ -1318,13 +1283,27 @@ export default function App() {
           </div>
         )}
 
-        {view === 'folderDetail' && (activeFolderId !== 'founder' || isVaultUnlocked) && (
+        {view === 'folderDetail' &&
+          ((activeFolderId !== 'founder' &&
+            activeFolderId !== 'samishtha' &&
+            activeFolderId !== 'ayush') ||
+            ((activeFolderId === 'founder' || activeFolderId === 'samishtha') &&
+              isVaultUnlocked) ||
+            (activeFolderId === 'ayush' && isVaultUnlocked && isAyushUnlocked)) && (
           <FolderDetailView
             folderId={activeFolderId}
             poems={allPoems}
             stories={allStories}
             isFounderUnlocked={isVaultUnlocked}
+            isAyushUnlocked={isAyushUnlocked}
             onLockFounder={handleLockVault}
+            onLockAyush={handleLockAyush}
+            onOpenSubFolder={(subId) => handleOpenFolder(subId)}
+            onBackToFounder={() => {
+              setActiveFolderId('founder');
+              setView('folderDetail');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             onOpenPoem={(poem) => handleOpenPoem(poem, activeFolderId)}
             onOpenStory={(story) => handleOpenStory(story, activeFolderId)}
             onBack={() => {

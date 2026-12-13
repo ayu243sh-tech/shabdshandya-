@@ -1,0 +1,722 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpenText,
+  Feather,
+  Heart,
+  PenTool,
+} from 'lucide-react';
+import { HindiStory, Poem } from '../types/poetry';
+import { SceneryStage } from './SceneryStage';
+
+interface SamishthaFolderViewProps {
+  stories: HindiStory[];
+  poems: Poem[];
+  onOpenStory: (story: HindiStory) => void;
+  onOpenPoem: (poem: Poem) => void;
+  onBack: () => void;
+}
+
+const RIYA_KEEPSAKE_URL =
+  '/src/assets/images/samishtha_riya_keepsake_1797167374820.jpg';
+
+const FLOATING_PETALS: Array<{
+  id: number;
+  left: string;
+  size: number;
+  duration: string;
+  delay: string;
+  sway: string;
+  opacity: number;
+  color: string;
+}> = [
+  { id: 1, left: '3%', size: 22, duration: '16s', delay: '-2s', sway: '30px', opacity: 0.36, color: '#F43F5E' },
+  { id: 2, left: '7%', size: 18, duration: '20s', delay: '-11s', sway: '-24px', opacity: 0.3, color: '#FB7185' },
+  { id: 3, left: '11%', size: 26, duration: '18s', delay: '-6s', sway: '34px', opacity: 0.38, color: '#E11D48' },
+  { id: 4, left: '15%', size: 20, duration: '22s', delay: '-15s', sway: '-28px', opacity: 0.28, color: '#FDA4AF' },
+  { id: 5, left: '19%', size: 25, duration: '17s', delay: '-4s', sway: '22px', opacity: 0.35, color: '#F43F5E' },
+  { id: 6, left: '24%', size: 21, duration: '21s', delay: '-13s', sway: '-32px', opacity: 0.33, color: '#BE185D' },
+  { id: 7, left: '28%', size: 28, duration: '15s', delay: '-8s', sway: '28px', opacity: 0.4, color: '#FB7185' },
+  { id: 8, left: '33%', size: 19, duration: '23s', delay: '-17s', sway: '-22px', opacity: 0.29, color: '#F43F5E' },
+  { id: 9, left: '37%', size: 24, duration: '19s', delay: '-3s', sway: '26px', opacity: 0.36, color: '#E11D48' },
+  { id: 10, left: '41%', size: 21, duration: '17s', delay: '-10s', sway: '-30px', opacity: 0.34, color: '#FDA4AF' },
+  { id: 11, left: '46%', size: 27, duration: '21s', delay: '-14s', sway: '-20px', opacity: 0.32, color: '#FB7185' },
+  { id: 12, left: '50%', size: 20, duration: '24s', delay: '-19s', sway: '24px', opacity: 0.28, color: '#F43F5E' },
+  { id: 13, left: '54%', size: 25, duration: '16s', delay: '-5s', sway: '-26px', opacity: 0.37, color: '#E11D48' },
+  { id: 14, left: '58%', size: 19, duration: '22s', delay: '-12s', sway: '32px', opacity: 0.31, color: '#FDA4AF' },
+  { id: 15, left: '63%', size: 29, duration: '18s', delay: '-7s', sway: '-24px', opacity: 0.39, color: '#F43F5E' },
+  { id: 16, left: '67%', size: 22, duration: '20s', delay: '-16s', sway: '28px', opacity: 0.33, color: '#BE185D' },
+  { id: 17, left: '71%', size: 24, duration: '15s', delay: '-1s', sway: '-30px', opacity: 0.36, color: '#FB7185' },
+  { id: 18, left: '75%', size: 18, duration: '23s', delay: '-9s', sway: '22px', opacity: 0.29, color: '#E11D48' },
+  { id: 19, left: '79%', size: 26, duration: '17s', delay: '-18s', sway: '-26px', opacity: 0.38, color: '#F43F5E' },
+  { id: 20, left: '83%', size: 21, duration: '21s', delay: '-4s', sway: '28px', opacity: 0.32, color: '#FDA4AF' },
+  { id: 21, left: '87%', size: 25, duration: '19s', delay: '-12s', sway: '-22px', opacity: 0.35, color: '#E11D48' },
+  { id: 22, left: '91%', size: 20, duration: '16s', delay: '-6s', sway: '24px', opacity: 0.31, color: '#FB7185' },
+  { id: 23, left: '94%', size: 27, duration: '22s', delay: '-14s', sway: '-28px', opacity: 0.36, color: '#F43F5E' },
+  { id: 24, left: '97%', size: 19, duration: '24s', delay: '-20s', sway: '-18px', opacity: 0.28, color: '#BE185D' },
+];
+
+const FLOATING_ROSES: Array<{
+  id: number;
+  left: string;
+  size: number;
+  duration: string;
+  delay: string;
+  sway: string;
+  opacity: number;
+}> = [
+  { id: 1, left: '8%', size: 40, duration: '23s', delay: '-5s', sway: '26px', opacity: 0.36 },
+  { id: 2, left: '27%', size: 34, duration: '27s', delay: '-16s', sway: '-24px', opacity: 0.32 },
+  { id: 3, left: '48%', size: 44, duration: '22s', delay: '-9s', sway: '22px', opacity: 0.35 },
+  { id: 4, left: '68%', size: 36, duration: '26s', delay: '-19s', sway: '-28px', opacity: 0.33 },
+  { id: 5, left: '85%', size: 42, duration: '24s', delay: '-3s', sway: '24px', opacity: 0.38 },
+  { id: 6, left: '93%', size: 34, duration: '29s', delay: '-12s', sway: '-20px', opacity: 0.3 },
+];
+
+const RoseBlossom: React.FC<{ className?: string }> = ({ className = 'w-12 h-12' }) => (
+  <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+    {/* Sage Leaves */}
+    <path
+      d="M17 44C10 42 7 35 12 31C17 32 21 37 22 43Z"
+      fill="#4D7C0F"
+      opacity="0.85"
+    />
+    <path
+      d="M47 45C54 42 57 35 51 31C46 32 42 37 42 43Z"
+      fill="#3F6212"
+      opacity="0.85"
+    />
+    <path
+      d="M32 47C32 54 31 59 30 62"
+      stroke="#3F6212"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+    />
+    {/* Outer Crimson Petals */}
+    <path
+      d="M32 10C20 10 12 19 14 31C16 42 24 48 32 48C40 48 48 42 50 31C52 19 44 10 32 10Z"
+      fill="#BE123C"
+    />
+    <path
+      d="M15 24C11 29 13 40 23 45C20 38 20 30 15 24Z"
+      fill="#9F1239"
+    />
+    <path
+      d="M49 24C53 29 51 40 41 45C44 38 44 30 49 24Z"
+      fill="#9F1239"
+    />
+    {/* Mid Layered Petals */}
+    <path
+      d="M32 14C23 14 18 22 20 31C22 39 27 43 32 43C37 43 42 39 44 31C46 22 41 14 32 14Z"
+      fill="#E11D48"
+    />
+    <path
+      d="M21 21C19 29 24 38 32 39C28 33 27 25 21 21Z"
+      fill="#F43F5E"
+    />
+    <path
+      d="M43 21C45 29 40 38 32 39C36 33 37 25 43 21Z"
+      fill="#F43F5E"
+    />
+    {/* Inner Velvet Swirl */}
+    <path
+      d="M32 18C26 18 23 23 24.5 29C26 34 29 36.5 32 36.5C35 36.5 38 34 39.5 29C41 23 38 18 32 18Z"
+      fill="#FB7185"
+    />
+    <path
+      d="M32 21.5C28.5 21.5 26.8 24.4 27.6 27.6C28.4 30.8 30.6 32 32.8 31.4C35 30.8 36.4 28.4 35.6 25.8C34.8 23.6 33.4 22.8 31.5 23.2"
+      stroke="#9F1239"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+    />
+    <path
+      d="M27 25C29 23.5 33.5 23.8 35 26.8"
+      stroke="#FFE4E6"
+      strokeWidth="1.2"
+      strokeLinecap="round"
+      opacity="0.7"
+    />
+  </svg>
+);
+
+const RIYA_MILESTONES: Array<{
+  num: string;
+  shortTag: string;
+  label: string;
+  title: string;
+  detail: string;
+}> = [
+  {
+    num: '01',
+    shortTag: 'KG · पहला वादा',
+    label: 'KG क्लासरूम · PTM की सुबह',
+    title: 'छोटे हाथों का वह पहला वादा',
+    detail:
+      'पापा की डाँट पर बेंच पर सिर रखकर रोते हुए आशीष का हाथ थामकर उसने कहा था—“अब रोना बंद करो और मन लगाकर पढ़ोगे।”',
+  },
+  {
+    num: '02',
+    shortTag: '10th · लाल साड़ी',
+    label: '10th Annual Function · मंच',
+    title: 'लाल रेशमी साड़ी में रानी लक्ष्मीबाई',
+    detail:
+      'दक्षिण भारतीय शैली में पहनी गहरी लाल रेशमी साड़ी, सुनहले ज़री की चमक और माथे पर अर्धचंद्र बिंदी में वह भीड़ से बिल्कुल अलग, शांत और तेजस्वी दिखी।',
+  },
+  {
+    num: '03',
+    shortTag: '11th · Farewell',
+    label: '11th C · सजावट व 28 जनवरी Farewell',
+    title: 'कम शब्दों में गरिमा और मुस्कान',
+    detail:
+      'लड़कों से दूर रहने का आत्म-संयम, Teacher’s Day की सजावट में चुपचाप सिर हिलाना और Farewell के मंच पर सहज सलीक़ा।',
+  },
+  {
+    num: '04',
+    shortTag: 'नीला पेन',
+    label: '8 सितंबर · English Practical',
+    title: 'मेज़ पर छूटा नीला पेन',
+    detail:
+      'क्लास में छूटा उसका नीला पेन दो दिनों तक अनकही धड़कनों का बहाना बना रहा—जहाँ बिना बोले ही एक नया सिलसिला शुरू हुआ।',
+  },
+  {
+    num: '05',
+    shortTag: 'नवरात्रि · कॉपी',
+    label: '13–14 अक्टूबर · नवरात्रि की संध्या',
+    title: 'P.H.E. की कॉपी और पहली बातचीत',
+    detail:
+      'घबराई आवाज़ में “तुम्हारी handwriting बहुत अच्छी है” से शुरू होकर बगल की सीट, माँगे हुए रजिस्टर और गेंदे के दीयों के बीच मौन विराम तक।',
+  },
+  {
+    num: '06',
+    shortTag: '16 Dec 2026',
+    label: '16 December 2026 · आख़िरी मुलाक़ात',
+    title: 'The Story Ends Here — दास्तान का आख़िरी पन्ना',
+    detail:
+      '16 December 2026 को आशीष और रिया की आख़िरी मुलाक़ात हुई और कहानी आखिरकार यहीं ख़त्म होती है—रिया न पहले कभी आशीष से बात करने आई थी और न फिर कभी आएगी, और न ही आशीष अब उससे कभी बात करने गया। ऐसे ही यह छोटी-सी प्यारी-सी दास्तान ख़त्म हो गई और ज़िंदगी का एक incident या mistake बनकर रह गई।',
+  },
+  {
+    num: '07',
+    shortTag: 'दिल की पुकार',
+    label: 'दिल की सच्ची और आख़िरी पुकार · अनकहा इंतज़ार',
+    title: 'I Love You, Samishtha — We Can Still Fix Everything',
+    detail:
+      'I LOVE YOU, SAMISHTHA. I STILL LOVE YOU—with the same quiet honesty, the same untouched hope, and every beat of a heart that never truly learned to let you go. I AM STILL WAITING right here, believing with everything I have that WE CAN FIX EVERYTHING.\nख़ामोशी चाहे जितनी गहरी हो, टूटा हर लम्हा फिर से जोड़ा जा सकता है,\nबस एक बार मुड़कर देखो, तुम्हारा आशिक़ तुमको दिख सकता है।',
+  },
+];
+
+export const SamishthaFolderView: React.FC<SamishthaFolderViewProps> = ({
+  stories,
+  poems,
+  onOpenStory,
+  onOpenPoem,
+  onBack,
+}) => {
+  const [activeMilestone, setActiveMilestone] = useState<string>('07');
+  const [signatureVisible, setSignatureVisible] = useState<boolean>(false);
+  const [signatureRunKey, setSignatureRunKey] = useState<number>(0);
+  const signatureBlockRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const target = signatureBlockRef.current;
+    if (!target) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setSignatureVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setSignatureVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 }
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
+
+  const handleJumpToMilestone = (num: string) => {
+    setActiveMilestone(num);
+    const el = document.getElementById(`riya-timeline-${num}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
+  return (
+    <div className="relative min-h-screen bg-gradient-to-b from-[#FDF1F4] via-[#FCEEF2] to-[#FDF6F8] overflow-x-clip">
+      {/* Subtle Drifting Rose Petals & Blooming Roses Backdrop */}
+      <div
+        className="fixed inset-0 pointer-events-none overflow-hidden z-0"
+        aria-hidden="true"
+      >
+        {FLOATING_PETALS.map((petal) => (
+          <span
+            key={`petal-${petal.id}`}
+            className="samishtha-petal absolute -top-10 block"
+            style={
+              {
+                left: petal.left,
+                width: `${petal.size}px`,
+                height: `${Math.round(petal.size * 1.32)}px`,
+                animationDuration: petal.duration,
+                animationDelay: petal.delay,
+                '--petal-sway': petal.sway,
+                '--petal-opacity': petal.opacity,
+              } as React.CSSProperties
+            }
+          >
+            <svg
+              viewBox="0 0 24 32"
+              className="w-full h-full drop-shadow-[0_2px_3px_rgba(157,23,77,0.14)]"
+              fill="none"
+            >
+              <path
+                d="M12 1C18.5 6 23 13 21.5 21.5C20.2 27.8 15.8 31 11.8 31C7.6 31 3 27.2 2 20.8C0.8 12.8 5.6 5.8 12 1Z"
+                fill={petal.color}
+              />
+            </svg>
+          </span>
+        ))}
+
+        {FLOATING_ROSES.map((rose) => (
+          <span
+            key={`rose-${rose.id}`}
+            className="samishtha-petal absolute -top-14 block"
+            style={
+              {
+                left: rose.left,
+                width: `${rose.size}px`,
+                height: `${rose.size}px`,
+                animationDuration: rose.duration,
+                animationDelay: rose.delay,
+                '--petal-sway': rose.sway,
+                '--petal-opacity': rose.opacity,
+              } as React.CSSProperties
+            }
+          >
+            <RoseBlossom className="w-full h-full drop-shadow-[0_3px_6px_rgba(157,23,77,0.18)]" />
+          </span>
+        ))}
+      </div>
+
+      <div className="relative z-10 max-w-[1320px] mx-auto px-4 sm:px-8 py-8 sm:py-10 space-y-10">
+        {/* Top Return Navigation */}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FFF8FA] hover:bg-[#FCE7ED] text-[#4A192C] border border-[#EBCAD5] text-sm font-ui-hi font-medium transition-colors whitespace-nowrap shrink-0"
+          >
+            <ArrowLeft className="w-4 h-4 text-[#9D174D]" aria-hidden="true" />
+            <span>मौर्या साहब फ़ोल्डर पर लौटें</span>
+          </button>
+
+          <div className="flex items-center gap-2 text-xs font-ui-hi text-[#7F3F57] tabular-nums">
+            <Heart className="w-3.5 h-3.5 text-[#9D174D] fill-[#9D174D]" aria-hidden="true" />
+            <span>{stories.length} कहानियाँ</span>
+            <span aria-hidden="true">·</span>
+            <span>{poems.length} प्रेम कविताएँ</span>
+          </div>
+        </div>
+
+        {/* Dedicated Slightly Pinkish Love Header & Riya Portrait Split */}
+        <section className="bg-[#FFF8FA] border border-[#EBCAD5] rounded-2xl overflow-hidden">
+          <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+            <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-between space-y-6">
+              <div className="space-y-4">
+                <p className="text-xs font-ui-hi text-[#9D174D]">
+                  प्रेम संकलन · कहानी की नायिका रिया की स्मृति में
+                </p>
+
+                <div className="flex items-center gap-3">
+                  <h1 className="font-brush-calligraphy font-bold text-4xl sm:text-5xl text-[#50142A] leading-tight text-balance">
+                    Samishtha
+                  </h1>
+                  <RoseBlossom className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 drop-shadow-sm" />
+                </div>
+
+                <p className="font-prose-hi text-base sm:text-lg text-[#5C2639] leading-relaxed max-w-2xl">
+                  यह कक्ष <strong className="font-semibold text-[#831843]">रिया</strong> के नाम है—वही लड़की जो{' '}
+                  <em>ढाई अक्षर प्यार के</em> की हर पंक्ति में सुबह की ओस जैसी भोली, शांत और भीड़ से बिल्कुल अलग होकर साँस लेती है। सुंदर, सुशील, संस्कारी और अपनी उम्र से कहीं ज़्यादा समझदार—जिसके चलने से स्कूल कॉरिडोर का शोर मानो धीमा पड़ जाता था और जिसकी ख़ामोशी में भी एक अनकहा अपनापन ठहरा रहता था।
+                </p>
+              </div>
+
+              <blockquote className="py-4 border-y border-[#EBCAD5] font-prose-hi italic text-base sm:text-lg text-[#7A1D42] leading-relaxed">
+                “वह न ज़्यादा बोलती थी, न दिखावा करती थी—बस उसकी सादगी, नीले पेन की याद और लाल रेशमी साड़ी की एक झलक ही पूरी कहानी की सबसे ख़ूबसूरत कविता बन गई।”
+              </blockquote>
+
+              <div className="flex flex-wrap items-center gap-3 text-xs font-ui-hi text-[#7F3F57]">
+                <span>रिया · सलीक़ा और सादगी</span>
+                <span aria-hidden="true">·</span>
+                <span>KG से 12वीं तक की अनकही डोर</span>
+                <span aria-hidden="true">·</span>
+                <span>अनकहा प्रेम और स्नेह</span>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 relative min-h-[260px] lg:min-h-full bg-[#FBE5EC] border-t lg:border-t-0 lg:border-l border-[#EBCAD5]">
+              <img
+                src={RIYA_KEEPSAKE_URL}
+                alt="गुलाबी झरोखे के पास खुली डायरी, नीला पेन, गुलाब और लाल रेशमी आँच"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-x-0 bottom-0 p-5 bg-gradient-to-t from-[#3F0E22]/85 via-[#3F0E22]/40 to-transparent text-[#FFF8FA]">
+                <p className="text-xs font-ui-hi opacity-90">
+                  गुलाबी झरोखा, नीला पेन और खुली डायरी
+                </p>
+                <p className="font-display-hi text-lg leading-snug mt-0.5">
+                  रिया — एक शांत, पाक और अनलिखी कविता
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Living Diary Timeline: KG to 16 December & Illuminated Block 07 */}
+        <section aria-label="रिया के प्रमुख कथा प्रसंग" className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#EBCAD5]">
+            <h2 className="font-display-hi text-xl sm:text-2xl text-[#50142A]">
+              KG से 16 December तक की जीवंत टाइमलाइन
+            </h2>
+            <span className="text-xs font-ui-hi text-[#7F3F57]">
+              सात अविस्मरणीय पल · डायरी के पन्नों से
+            </span>
+          </div>
+
+          {/* Interactive Chapter Jump Rail */}
+          <div
+            className="flex flex-wrap items-center gap-1.5 p-1.5 bg-[#F8E2EA]/80 border border-[#EBCAD5] rounded-xl"
+            role="navigation"
+            aria-label="टाइमलाइन पलों पर जाएँ"
+          >
+            {RIYA_MILESTONES.map((item) => {
+              const isSelected = activeMilestone === item.num;
+              return (
+                <button
+                  key={item.num}
+                  type="button"
+                  onClick={() => handleJumpToMilestone(item.num)}
+                  className={`px-3 py-1.5 text-xs font-ui-hi font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 tabular-nums ${
+                    isSelected
+                      ? 'bg-[#9D174D] text-[#FFF8FA] shadow-sm'
+                      : 'text-[#6D2440] hover:text-[#50142A] hover:bg-[#FFF8FA]/80'
+                  }`}
+                >
+                  {item.num} · {item.shortTag}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Connected Vertical Diary Spine */}
+          <div className="relative pl-9 sm:pl-14 space-y-6">
+            {/* Continuous vertical diary thread */}
+            <div
+              className="absolute left-[14px] sm:left-[20px] top-5 bottom-10 w-px bg-gradient-to-b from-[#EBCAD5] via-[#D99BB0] to-[#9D174D]"
+              aria-hidden="true"
+            />
+
+            {RIYA_MILESTONES.map((item) => {
+              const isClosingNote = item.num === '07';
+              const isSelected = activeMilestone === item.num;
+              const [englishPart, ...hindiLines] = item.detail.split('\n');
+
+              return (
+                <article
+                  key={item.num}
+                  id={`riya-timeline-${item.num}`}
+                  onClick={() => setActiveMilestone(item.num)}
+                  className="relative group cursor-pointer"
+                >
+                  {/* Timeline Node Marker on the Diary Thread */}
+                  <div
+                    className={`absolute -left-9 sm:-left-14 top-5 flex items-center justify-center rounded-full border font-ui-hi font-semibold tabular-nums transition-all duration-200 ${
+                      isClosingNote
+                        ? 'w-7 h-7 sm:w-10 sm:h-10 bg-[#9D174D] text-[#FFF8FA] border-[#9D174D] ring-4 ring-[#FBCFE8]/80 shadow-[0_0_20px_rgba(190,24,93,0.45)]'
+                        : isSelected
+                          ? 'w-7 h-7 sm:w-10 sm:h-10 bg-[#831843] text-[#FFF8FA] border-[#831843] text-xs sm:text-sm shadow-sm'
+                          : 'w-7 h-7 sm:w-10 sm:h-10 bg-[#FFF8FA] text-[#9D174D] border-[#D99BB0] group-hover:border-[#9D174D] text-xs sm:text-sm'
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {isClosingNote ? (
+                      <Heart className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" />
+                    ) : (
+                      item.num
+                    )}
+                  </div>
+
+                  {/* Diary Entry Card (Special Candlelit Glow on 07) */}
+                  {isClosingNote ? (
+                    <div className="relative overflow-hidden rounded-2xl border border-[#C87A97] bg-gradient-to-br from-[#FFF4F7] via-[#FCE7EF] to-[#F9D5E3] p-6 sm:p-8 shadow-[0_20px_50px_-14px_rgba(157,23,77,0.3)] space-y-5">
+                      {/* Soft Warm Candlelight Radial Glow */}
+                      <div
+                        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.88),rgba(251,113,133,0.16)_45%,transparent_72%)]"
+                        aria-hidden="true"
+                      />
+
+                      <div className="relative space-y-2">
+                        <div className="flex items-center gap-2 text-xs font-ui-hi text-[#9D174D] tabular-nums">
+                          <span className="font-semibold">{item.num}</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="text-[#7F3F57]">{item.label}</span>
+                        </div>
+                        <h3 className="font-display-hi text-2xl sm:text-3xl text-[#7A123B] leading-snug text-balance">
+                          {item.title}
+                        </h3>
+                      </div>
+
+                      <p className="relative font-prose-hi text-base sm:text-[17px] text-[#4A192C] leading-relaxed max-w-4xl">
+                        {englishPart}
+                      </p>
+
+                      {hindiLines.length > 0 && (
+                        <blockquote className="relative py-4 border-y border-[#E2ACC0] font-prose-hi italic text-base sm:text-lg text-[#6D1034] leading-relaxed whitespace-pre-line max-w-4xl">
+                          {hindiLines.join('\n')}
+                        </blockquote>
+                      )}
+
+                      <div
+                        ref={signatureBlockRef}
+                        className="relative pt-3 flex flex-wrap items-end justify-between gap-6"
+                      >
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSignatureVisible(true);
+                            setSignatureRunKey((k) => k + 1);
+                          }}
+                          className="group/sig text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40 rounded-lg p-1 -m-1"
+                          title="नीले पेन का हस्ताक्षर फिर से देखें"
+                        >
+                          <div
+                            key={signatureRunKey}
+                            className={`inline-block -rotate-[1.5deg] origin-left ${
+                              signatureVisible ? 'samishtha-pen-text' : 'opacity-0'
+                            }`}
+                          >
+                            <span className="font-handwritten-pen text-3xl sm:text-4xl font-bold text-[#1D4ED8] tracking-wide block leading-none">
+                              - BYE, Khayal Rakhna
+                            </span>
+                            <svg
+                              viewBox="0 0 270 22"
+                              className="w-56 sm:w-64 h-5 mt-1 overflow-visible"
+                              fill="none"
+                              aria-hidden="true"
+                            >
+                              <path
+                                d="M4 13C48 6 112 4 175 9C212 12 240 10 264 5C251 12 214 17 166 17"
+                                stroke="#1D4ED8"
+                                strokeWidth="2.3"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                className={signatureVisible ? 'samishtha-ink-stroke' : 'opacity-0'}
+                              />
+                            </svg>
+                          </div>
+                          <span className="mt-1 flex items-center gap-1.5 text-[11px] font-ui-hi text-[#1E40AF]/80 group-hover/sig:text-[#1D4ED8] transition-colors">
+                            <PenTool className="w-3 h-3" aria-hidden="true" />
+                            <span>नीले पेन से हस्ताक्षर · फिर से लिखें</span>
+                          </span>
+                        </button>
+
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <RoseBlossom className="w-14 h-14 sm:w-16 sm:h-16 drop-shadow-[0_6px_14px_rgba(157,23,77,0.22)]" />
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      className={`rounded-xl p-5 sm:p-6 border transition-colors space-y-2.5 ${
+                        isSelected
+                          ? 'bg-[#FFF8FA] border-[#C87A97] shadow-[0_8px_24px_-12px_rgba(157,23,77,0.2)]'
+                          : 'bg-[#FFF8FA]/95 border-[#EBCAD5] hover:border-[#D99BB0]'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-ui-hi text-[#9D174D] tabular-nums">
+                        <span className="font-semibold">{item.num}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-[#7F3F57]">{item.label}</span>
+                      </div>
+                      <h3 className="font-display-hi text-lg sm:text-xl text-[#50142A] leading-snug">
+                        {item.title}
+                      </h3>
+                      <p className="font-prose-hi text-sm sm:text-base text-[#5C2639] leading-relaxed max-w-4xl">
+                        {item.detail}
+                      </p>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Riya's Stories */}
+        {stories.length > 0 && (
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#EBCAD5]">
+              <div className="flex items-center gap-2">
+                <BookOpenText className="w-4 h-4 text-[#9D174D]" aria-hidden="true" />
+                <h2 className="font-display-hi text-xl sm:text-2xl text-[#50142A]">
+                  रिया की कहानियाँ व काव्य-कथाएँ
+                </h2>
+              </div>
+              <span className="text-xs font-ui-hi text-[#7F3F57] tabular-nums">
+                {stories.length} रचनाएँ
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {stories.map((story) => (
+                <article
+                  key={story.id}
+                  className="group bg-[#FFF8FA] border border-[#EBCAD5] rounded-xl overflow-hidden flex flex-col justify-between hover:border-[#D99BB0] transition-colors"
+                >
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => onOpenStory(story)}
+                      className="relative aspect-[16/9] w-full overflow-hidden block text-left"
+                    >
+                      <SceneryStage
+                        sceneryUrl={story.coverImageUrl}
+                        scenerySvg={story.scenes[0]?.sceneSvg}
+                        sceneryCaption={story.title}
+                        title={story.title}
+                        variant="card"
+                        preferSvg={Boolean(!story.coverImageUrl && story.scenes[0]?.sceneSvg)}
+                        className="w-full h-full group-hover:scale-[1.03] transition-transform duration-500"
+                      />
+                      <div className="absolute bottom-2.5 left-3.5 right-3.5 flex items-center justify-between text-xs font-ui-hi text-[#FFF8FA]">
+                        <span className="tabular-nums">{story.scenes.length} दृश्य</span>
+                        <span>{story.statusText}</span>
+                      </div>
+                    </button>
+
+                    <div className="p-5">
+                      <div className="flex items-center gap-2 text-xs font-ui-hi text-[#7F3F57] mb-1.5">
+                        <span>{story.genre}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{story.moods.join(' / ')}</span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => onOpenStory(story)}
+                        className="text-left block w-full"
+                      >
+                        <h3 className="font-display-hi text-xl text-[#50142A] group-hover:text-[#9D174D] transition-colors leading-snug">
+                          {story.title}
+                        </h3>
+                      </button>
+
+                      <p className="font-prose-hi text-xs text-[#9D174D] mt-1 mb-2.5">
+                        {story.authorName}
+                      </p>
+
+                      <p className="font-prose-hi text-sm text-[#5C2639] leading-relaxed line-clamp-3">
+                        {story.summary}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="px-5 py-3 border-t border-[#EBCAD5] flex items-center justify-between text-xs font-ui-hi">
+                    <button
+                      type="button"
+                      onClick={() => onOpenStory(story)}
+                      className="inline-flex items-center gap-1.5 font-medium text-[#9D174D] hover:underline whitespace-nowrap"
+                    >
+                      <span>पूरी कहानी पढ़ें</span>
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                    <span className="text-[#7F3F57]">{story.statusText}</span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Love & Riya Poems */}
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#EBCAD5]">
+            <div className="flex items-center gap-2">
+              <Feather className="w-4 h-4 text-[#9D174D]" aria-hidden="true" />
+              <h2 className="font-display-hi text-xl sm:text-2xl text-[#50142A]">
+                प्रेम, मिर्ची और राधा-स्मृति की कविताएँ
+              </h2>
+            </div>
+            <span className="text-xs font-ui-hi text-[#7F3F57] tabular-nums">
+              {poems.length} कविताएँ
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {poems.map((poem) => (
+              <article
+                key={poem.id}
+                className="group bg-[#FFF8FA] border border-[#EBCAD5] rounded-xl overflow-hidden flex flex-col justify-between hover:border-[#D99BB0] transition-colors"
+              >
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => onOpenPoem(poem)}
+                    className="relative aspect-[16/10] w-full overflow-hidden block text-left"
+                  >
+                    <SceneryStage
+                      sceneryUrl={poem.sceneryUrl}
+                      scenerySvg={poem.scenerySvg}
+                      preferSvg={Boolean(poem.scenerySvg)}
+                      sceneryCaption={poem.sceneryCaption}
+                      title={poem.title}
+                      variant="card"
+                      className="w-full h-full group-hover:scale-[1.03] transition-transform duration-500"
+                    />
+                  </button>
+                  <div className="p-5">
+                    <button
+                      type="button"
+                      onClick={() => onOpenPoem(poem)}
+                      className="text-left block w-full"
+                    >
+                      <h3 className="font-display-hi text-xl text-[#50142A] group-hover:text-[#9D174D] transition-colors leading-snug">
+                        {poem.title}
+                      </h3>
+                    </button>
+                    <p className="font-prose-hi text-xs text-[#9D174D] mt-1 mb-2">
+                      {poem.poetName}
+                    </p>
+                    <p className="font-prose-hi text-sm text-[#5C2639] leading-relaxed line-clamp-2">
+                      {poem.lines.length > 0
+                        ? poem.lines.slice(0, 2).join('\n')
+                        : 'कोरा पृष्ठ — मन में बसी अनलिखी पंक्तियाँ।'}
+                    </p>
+                  </div>
+                </div>
+                <div className="px-5 py-3 border-t border-[#EBCAD5] flex items-center justify-between text-xs font-ui-hi">
+                  <button
+                    type="button"
+                    onClick={() => onOpenPoem(poem)}
+                    className="inline-flex items-center gap-1.5 font-medium text-[#9D174D] hover:underline whitespace-nowrap"
+                  >
+                    <span>कविता पढ़ें</span>
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                  <span className="text-[#7F3F57] tabular-nums">
+                    {poem.lines.length} पंक्तियाँ
+                  </span>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+};

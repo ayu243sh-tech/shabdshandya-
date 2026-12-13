@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Bookmark, RefreshCw, ArrowRight } from 'lucide-react';
 import {
-  ALL_FORMS,
   ALL_MOODS,
   CuratedRecommendation,
   Poem,
@@ -39,14 +38,6 @@ export const ReadingListView: React.FC<ReadingListViewProps> = ({
       : [...preferredMoods, mood].slice(0, 8);
     setAiMatches([]);
     onUpdatePreferences(next, preferredForms);
-  };
-
-  const toggleForm = (form: PoemForm) => {
-    const next = preferredForms.includes(form)
-      ? preferredForms.filter((f) => f !== form)
-      : [...preferredForms, form].slice(0, 6);
-    setAiMatches([]);
-    onUpdatePreferences(preferredMoods, next);
   };
 
   // Deterministic affinity score as immediate baseline + AI rationale overlay
@@ -93,7 +84,7 @@ export const ReadingListView: React.FC<ReadingListViewProps> = ({
     }
     return affinityPoems.map(({ poem }) => ({
       poem,
-      reason: `आपकी रुचि (${poem.moods.join(', ')} · ${poem.form}) से सहज मेल खाती हुई रचना।`,
+      reason: `आपकी रुचि (${poem.moods.join(', ')}) से सहज मेल खाती हुई रचना।`,
     }));
   }, [aiMatches, affinityPoems, poems]);
 
@@ -105,57 +96,32 @@ export const ReadingListView: React.FC<ReadingListViewProps> = ({
           आपके मन और काव्य-रुचि के अनुरूप संकलन
         </h1>
         <p className="text-sm font-ui-hi text-[#57534E] mt-2 max-w-2xl leading-relaxed">
-          अपना वर्तमान मनोभाव (रस) और प्रिय काव्य विधा चुनें। शब्दसंध्या आपकी पसंद के अनुसार श्रेष्ठ कविताएँ सँवारेगा।
+          अपना वर्तमान मनोभाव (रस) चुनें। शब्दसंध्या आपकी पसंद के अनुसार श्रेष्ठ कविताएँ सँवारेगा।
         </p>
       </header>
 
-      {/* Mood & Style Preference Selector */}
+      {/* Mood Preference Selector */}
       <div className="bg-[#F5EFE4] border border-[#DDD3C2] rounded-2xl p-6 sm:p-8 space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <h2 className="text-xs font-ui-hi text-[#57534E] mb-3">पसंदीदा रस और मनोभाव</h2>
-            <div className="flex flex-wrap gap-2">
-              {ALL_MOODS.map((mood) => {
-                const active = preferredMoods.includes(mood);
-                return (
-                  <button
-                    key={mood}
-                    type="button"
-                    onClick={() => toggleMood(mood)}
-                    className={`px-3.5 py-1.5 text-xs font-ui-hi rounded-md border transition-colors whitespace-nowrap ${
-                      active
-                        ? 'bg-[#9A3412] text-[#FBF7F0] border-[#9A3412]'
-                        : 'bg-[#FBF7F0] text-[#57534E] border-[#DDD3C2] hover:text-[#1C1917]'
-                    }`}
-                  >
-                    {mood}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div>
-            <h2 className="text-xs font-ui-hi text-[#57534E] mb-3">प्रिय लेखन व काव्य शैली</h2>
-            <div className="flex flex-wrap gap-2">
-              {ALL_FORMS.map((form) => {
-                const active = preferredForms.includes(form);
-                return (
-                  <button
-                    key={form}
-                    type="button"
-                    onClick={() => toggleForm(form)}
-                    className={`px-3.5 py-1.5 text-xs font-ui-hi rounded-md border transition-colors whitespace-nowrap ${
-                      active
-                        ? 'bg-[#1C1917] text-[#FBF7F0] border-[#1C1917]'
-                        : 'bg-[#FBF7F0] text-[#57534E] border-[#DDD3C2] hover:text-[#1C1917]'
-                    }`}
-                  >
-                    {form}
-                  </button>
-                );
-              })}
-            </div>
+        <div>
+          <h2 className="text-xs font-ui-hi text-[#57534E] mb-3">पसंदीदा रस और मनोभाव</h2>
+          <div className="flex flex-wrap gap-2">
+            {ALL_MOODS.map((mood) => {
+              const active = preferredMoods.includes(mood);
+              return (
+                <button
+                  key={mood}
+                  type="button"
+                  onClick={() => toggleMood(mood)}
+                  className={`px-3.5 py-1.5 text-xs font-ui-hi rounded-md border transition-colors whitespace-nowrap ${
+                    active
+                      ? 'bg-[#9A3412] text-[#FBF7F0] border-[#9A3412]'
+                      : 'bg-[#FBF7F0] text-[#57534E] border-[#DDD3C2] hover:text-[#1C1917]'
+                  }`}
+                >
+                  {mood}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -206,11 +172,7 @@ export const ReadingListView: React.FC<ReadingListViewProps> = ({
 
               <div className="p-5 flex flex-col justify-between flex-1">
                 <div>
-                  <div className="flex items-center gap-2 text-xs font-ui-hi text-[#78716C] mb-1.5">
-                    <span>{poem.poetName}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{poem.form}</span>
-                  </div>
+                  <p className="text-xs font-ui-hi text-[#78716C] mb-1.5">{poem.poetName}</p>
                   <h3 className="font-display-hi text-xl text-[#1C1917] leading-snug">
                     {poem.title}
                   </h3>
@@ -264,11 +226,11 @@ export const ReadingListView: React.FC<ReadingListViewProps> = ({
                 className="bg-[#F5EFE4] border border-[#DDD3C2] rounded-xl p-5 flex flex-col justify-between"
               >
                 <div>
-                  <div className="flex items-center gap-2 text-xs font-ui-hi text-[#78716C] mb-2">
-                    <span>{poem.form}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{poem.era}</span>
-                  </div>
+                  {poem.moods.length > 0 && (
+                    <p className="text-xs font-ui-hi text-[#78716C] mb-2">
+                      {poem.moods.join(' / ')}
+                    </p>
+                  )}
                   <h3 className="font-display-hi text-xl text-[#1C1917] mb-1">{poem.title}</h3>
                   <p className="text-sm font-prose-hi text-[#9A3412] mb-3">{poem.poetName}</p>
                   <p className="font-prose-hi text-sm text-[#57534E] line-clamp-2 leading-relaxed">

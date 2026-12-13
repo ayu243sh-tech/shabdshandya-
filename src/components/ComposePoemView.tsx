@@ -2,9 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
 import { Sparkles, Check, Wand2, Loader2, Languages, RotateCcw } from 'lucide-react';
 import {
-  ALL_ERAS,
-  ALL_FORMS,
-  ALL_LANGUAGES,
   ALL_MOODS,
   Poem,
   PoemEra,
@@ -390,7 +387,7 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
           </h1>
           <p className="text-sm font-ui-hi text-[#57534E] mt-2 max-w-2xl leading-relaxed">
             {isEditMode
-              ? 'आप अपनी कविता का शीर्षक, पंक्तियाँ, रस-विधा और दृश्य यहाँ बदल सकते हैं। केवल आपकी अपनी रचना ही संपादन के लिए उपलब्ध है।'
+              ? 'आप अपनी कविता का शीर्षक, पंक्तियाँ, मनोभाव और दृश्य यहाँ बदल सकते हैं। केवल आपकी अपनी रचना ही संपादन के लिए उपलब्ध है।'
               : 'यहाँ अपनी कविता लिखें। शब्दसंध्या का AI आपकी पंक्तियों के भाव, बिंब और संवेदना का विश्लेषण करके स्वयं ४ जल-रंग दृश्य विकल्प प्रस्तुत करेगा—जिनमें से आप अपनी रचना के लिए सर्वश्रेष्ठ दृश्य चुन सकते हैं।'}
           </p>
         </div>
@@ -454,53 +451,6 @@ export const ComposePoemView: React.FC<ComposePoemViewProps> = ({
                 placeholder={user?.displayName || 'आपका साहित्यिक नाम'}
                 className="w-full px-3.5 py-2.5 text-sm font-ui-hi bg-[#FBF7F0] border border-[#DDD3C2] rounded-lg focus:outline-none focus:border-[#9A3412]"
               />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-xs font-ui-hi text-[#57534E] mb-1.5">कालखंड</label>
-              <select
-                value={era}
-                onChange={(e) => setEra(e.target.value as PoemEra)}
-                className="w-full px-3 py-2.5 text-sm font-ui-hi bg-[#FBF7F0] border border-[#DDD3C2] rounded-lg focus:outline-none focus:border-[#9A3412]"
-              >
-                {ALL_ERAS.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-ui-hi text-[#57534E] mb-1.5">काव्य विधा</label>
-              <select
-                value={form}
-                onChange={(e) => setForm(e.target.value as PoemForm)}
-                className="w-full px-3 py-2.5 text-sm font-ui-hi bg-[#FBF7F0] border border-[#DDD3C2] rounded-lg focus:outline-none focus:border-[#9A3412]"
-              >
-                {ALL_FORMS.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-ui-hi text-[#57534E] mb-1.5">भाषा परंपरा</label>
-              <select
-                value={language}
-                onChange={(e) => setLanguage(e.target.value as PoemLanguage)}
-                className="w-full px-3 py-2.5 text-sm font-ui-hi bg-[#FBF7F0] border border-[#DDD3C2] rounded-lg focus:outline-none focus:border-[#9A3412]"
-              >
-                {ALL_LANGUAGES.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
             </div>
           </div>
 

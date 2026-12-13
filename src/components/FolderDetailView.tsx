@@ -5,6 +5,8 @@ import {
   BookOpen,
   BookOpenText,
   Feather,
+  FolderHeart,
+  FolderOpen,
   Lock,
   Sprout,
 } from 'lucide-react';
@@ -16,18 +18,36 @@ import {
 } from '../data/schoolSeriesPoems';
 import { SANGAM_SERIES_CHAPTERS } from '../data/sangamSeriesPoems';
 import { GHAT_SERIES_CHAPTERS } from '../data/ghatSeriesPoems';
-import { getMauryaFolderPoems, isFounderNameMatch } from '../utils/archiveAccess';
+import {
+  getAyushFolderPoems,
+  getMauryaFolderPoems,
+  getSamishthaFolderPoems,
+  isFounderNameMatch,
+} from '../utils/archiveAccess';
 import { ApnaGaonMap } from './ApnaGaonMap';
 import { SceneryStage } from './SceneryStage';
+import { SamishthaFolderView } from './SamishthaFolderView';
+import { AyushFolderView } from './AyushFolderView';
 
-export type FolderId = 'founder' | 'gaon' | 'school' | 'sangam' | 'ghat';
+export type FolderId =
+  | 'founder'
+  | 'samishtha'
+  | 'ayush'
+  | 'gaon'
+  | 'school'
+  | 'sangam'
+  | 'ghat';
 
 interface FolderDetailViewProps {
   folderId: FolderId;
   poems: Poem[];
   stories: HindiStory[];
   isFounderUnlocked?: boolean;
+  isAyushUnlocked?: boolean;
   onLockFounder?: () => void;
+  onLockAyush?: () => void;
+  onOpenSubFolder?: (subFolderId: 'samishtha' | 'ayush') => void;
+  onBackToFounder?: () => void;
   onOpenPoem: (poem: Poem) => void;
   onOpenStory: (story: HindiStory) => void;
   onBack: () => void;
@@ -40,7 +60,7 @@ const FOUNDER_STORY_IDS = new Set([
 ]);
 
 const FOLDER_HEADERS: Record<
-  FolderId,
+  Exclude<FolderId, 'samishtha' | 'ayush'>,
   { subtitle: string; title: string; sectionTitle: string }
 > = {
   founder: {
@@ -75,13 +95,20 @@ export const FolderDetailView: React.FC<FolderDetailViewProps> = ({
   poems,
   stories,
   isFounderUnlocked = true,
+  isAyushUnlocked = false,
   onLockFounder,
+  onLockAyush,
+  onOpenSubFolder,
+  onBackToFounder,
   onOpenPoem,
   onOpenStory,
   onBack,
 }) => {
   const [gaonTab, setGaonTab] = useState<'map' | 'chapters'>('map');
-  const headerInfo = FOLDER_HEADERS[folderId];
+  const headerInfo =
+    folderId === 'samishtha' || folderId === 'ayush'
+      ? FOLDER_HEADERS.founder
+      : FOLDER_HEADERS[folderId];
 
   const founderStories = useMemo(() => {
     const matched = stories.filter(
@@ -106,14 +133,27 @@ export const FolderDetailView: React.FC<FolderDetailViewProps> = ({
     return getMauryaFolderPoems(poems);
   }, [poems]);
 
+  const samishthaPoems = useMemo(() => {
+    return getSamishthaFolderPoems(poems);
+  }, [poems]);
+
+  const ayushPoems = useMemo(() => {
+    return getAyushFolderPoems(poems);
+  }, [poems]);
+
   const chapterItems = useMemo(() => {
-    const chaptersMap: Record<Exclude<FolderId, 'founder'>, SeriesChapterMeta[]> = {
+    const chaptersMap: Record<
+      Exclude<FolderId, 'founder' | 'samishtha' | 'ayush'>,
+      SeriesChapterMeta[]
+    > = {
       gaon: GAON_SERIES_CHAPTERS,
       school: SCHOOL_SERIES_CHAPTERS,
       sangam: SANGAM_SERIES_CHAPTERS,
       ghat: GHAT_SERIES_CHAPTERS,
     };
-    if (folderId === 'founder') return [];
+    if (folderId === 'founder' || folderId === 'samishtha' || folderId === 'ayush') {
+      return [];
+    }
 
     const byId = new Map<string, Poem>();
     for (const p of poems) {
@@ -129,6 +169,29 @@ export const FolderDetailView: React.FC<FolderDetailViewProps> = ({
         Boolean(item.poem)
       );
   }, [folderId, poems]);
+
+  if (folderId === 'samishtha' && isFounderUnlocked) {
+    return (
+      <SamishthaFolderView
+        stories={founderStories}
+        poems={samishthaPoems}
+        onOpenStory={onOpenStory}
+        onOpenPoem={onOpenPoem}
+        onBack={onBackToFounder ?? onBack}
+      />
+    );
+  }
+
+  if (folderId === 'ayush' && isFounderUnlocked && isAyushUnlocked) {
+    return (
+      <AyushFolderView
+        poems={ayushPoems}
+        onOpenPoem={onOpenPoem}
+        onLockAyush={onLockAyush}
+        onBack={onBackToFounder ?? onBack}
+      />
+    );
+  }
 
   return (
     <div className="max-w-[1320px] mx-auto px-4 sm:px-8 py-8 sm:py-10 space-y-8">
@@ -171,9 +234,98 @@ export const FolderDetailView: React.FC<FolderDetailViewProps> = ({
         </h1>
       </header>
 
-      {/* Founder Folder Content: Stories + Original & Love Poems (Only if unlocked) */}
+      {/* Founder Folder Content: Subfolders (Samishtha & Ayush) + Stories + Poems */}
       {folderId === 'founder' && isFounderUnlocked && (
         <div className="space-y-10">
+          {/* Dedicated Two Subfolders Inside Maurya Sahab */}
+          <section aria-label="मौर्या साहब के विशेष फ़ोल्डर" className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#DDD3C2]">
+              <h2 className="font-display-hi text-xl sm:text-2xl text-[#1C1917]">
+                विशेष संकलन फ़ोल्डर
+              </h2>
+              <span className="text-xs font-ui-hi text-[#78716C]">
+                प्रत्येक फ़ोल्डर अपने अलग पृष्ठ व वातावरण में खुलता है
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Samishtha Subfolder Card (Slightly Pinkish & Love Theme for Riya) */}
+              <button
+                type="button"
+                onClick={() => onOpenSubFolder?.('samishtha')}
+                className="group text-left rounded-2xl border border-[#EBCAD5] bg-gradient-to-br from-[#FDF1F4] via-[#FCEEF2] to-[#FFF8FA] p-6 sm:p-7 hover:border-[#D99BB0] transition-colors flex flex-col justify-between gap-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9D174D]"
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div className="space-y-2">
+                    <p className="text-xs font-ui-hi text-[#9D174D]">
+                      गुलाबी प्रेम संकलन · कहानी की रिया
+                    </p>
+                    <h3 className="font-brush-calligraphy font-bold text-3xl sm:text-4xl text-[#50142A] group-hover:text-[#9D174D] transition-colors leading-tight">
+                      Samishtha
+                    </h3>
+                    <p className="font-prose-hi text-sm text-[#5C2639] leading-relaxed">
+                      कहानी की सादगी भरी नायिका रिया का विशेष गुलाबी कक्ष—KG के पहले वादे से 12वीं की नवरात्रि संध्या तक की यादें, कहानियाँ और प्रेम-काव्य।
+                    </p>
+                  </div>
+                  <div className="w-12 h-12 rounded-xl bg-[#FCE7ED] border border-[#EBCAD5] flex items-center justify-center shrink-0">
+                    <FolderHeart className="w-5 h-5 text-[#9D174D]" aria-hidden="true" />
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-[#EBCAD5] flex items-center justify-between gap-3 text-xs font-ui-hi">
+                  <span className="text-[#7F3F57] tabular-nums">
+                    {founderStories.length} कहानियाँ · {samishthaPoems.length} प्रेम कविताएँ
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 font-medium text-[#9D174D] whitespace-nowrap">
+                    <span>Samishtha खोलें</span>
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </span>
+                </div>
+              </button>
+
+              {/* Ayush Subfolder Card (Password Protected with Samishtha) */}
+              <button
+                type="button"
+                onClick={() => onOpenSubFolder?.('ayush')}
+                className="group text-left rounded-2xl border border-[#383129] bg-[#1E1B18] text-[#FBF7F0] p-6 sm:p-7 hover:border-[#9A3412] transition-colors flex flex-col justify-between gap-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]"
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div className="space-y-2">
+                    <p className="text-xs font-ui-hi text-[#F59E0B]">
+                      {isAyushUnlocked
+                        ? 'अनलॉक किया हुआ निजी कक्ष · आयुष की डायरी'
+                        : 'पासवर्ड द्वारा सुरक्षित कक्ष'}
+                    </p>
+                    <h3 className="font-brush-calligraphy font-bold text-3xl sm:text-4xl text-[#FBF7F0] group-hover:text-[#FCD34D] transition-colors leading-tight">
+                      Ayush
+                    </h3>
+                    <p className="font-prose-hi text-sm text-[#D6CFC2] leading-relaxed">
+                      आयुष की आत्मकथात्मक नज़्में, पश्चात्ताप, अधूरी नींद, तन्हाई और क़लम से जुड़ी मर्मस्पर्शी रचनाओं का एकांत कक्ष।
+                    </p>
+                  </div>
+                  <div className="w-12 h-12 rounded-xl bg-[#2A2520] border border-[#383129] flex items-center justify-center shrink-0">
+                    {isAyushUnlocked ? (
+                      <FolderOpen className="w-5 h-5 text-[#F59E0B]" aria-hidden="true" />
+                    ) : (
+                      <Lock className="w-5 h-5 text-[#F59E0B]" aria-hidden="true" />
+                    )}
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-[#383129] flex items-center justify-between gap-3 text-xs font-ui-hi">
+                  <span className="text-[#A8A29E] tabular-nums">
+                    {ayushPoems.length} रचनाएँ · {isAyushUnlocked ? 'खुला हुआ' : 'पासवर्ड आवश्यक'}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 font-medium text-[#FCD34D] whitespace-nowrap">
+                    {!isAyushUnlocked && <Lock className="w-3.5 h-3.5" aria-hidden="true" />}
+                    <span>{isAyushUnlocked ? 'Ayush खोलें' : 'पासवर्ड से खोलें'}</span>
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </span>
+                </div>
+              </button>
+            </div>
+          </section>
+
           {founderStories.length > 0 && (
             <section className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#DDD3C2]">
@@ -295,13 +447,6 @@ export const FolderDetailView: React.FC<FolderDetailViewProps> = ({
                       />
                     </button>
                     <div className="p-5">
-                      <div className="flex items-center gap-2 text-xs font-ui-hi text-[#78716C] mb-1.5">
-                        <span>{poem.era}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{poem.form}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{poem.language}</span>
-                      </div>
                       <button
                         type="button"
                         onClick={() => onOpenPoem(poem)}
@@ -418,10 +563,12 @@ export const FolderDetailView: React.FC<FolderDetailViewProps> = ({
                         <span className="tabular-nums font-medium text-[#9A3412]">
                           अध्याय {meta.chapterNumber}
                         </span>
-                        <span aria-hidden="true">·</span>
-                        <span>{poem.form}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{poem.moods.join(' / ')}</span>
+                        {poem.moods.length > 0 && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>{poem.moods.join(' / ')}</span>
+                          </>
+                        )}
                       </div>
 
                       <button
