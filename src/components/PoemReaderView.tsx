@@ -389,10 +389,21 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
 
             {/* Clickable Verses */}
             {poem.lines.length === 0 ? (
-              <div className="py-16 px-6 rounded-xl border border-dashed border-[#D6C7B2] bg-[#F5EFE4]/60 text-center">
-                <p className="font-prose-hi text-lg text-[#78716C] italic">
-                  कोरा पृष्ठ — पंक्तियाँ अभी रिक्त हैं।
-                </p>
+              <div className="py-12 sm:py-16 px-6 sm:px-10 rounded-xl border border-dashed border-[#D6C7B2] bg-[#F5EFE4]/60 text-center space-y-3">
+                {poem.blankReason ? (
+                  <>
+                    <p className="text-xs font-ui-hi text-[#9A3412]">
+                      कोरा पृष्ठ · जानबूझकर अनलिखा छोड़ा गया पन्ना
+                    </p>
+                    <p className="font-prose-hi text-base sm:text-lg text-[#57534E] italic leading-relaxed max-w-2xl mx-auto">
+                      {poem.blankReason}
+                    </p>
+                  </>
+                ) : (
+                  <p className="font-prose-hi text-lg text-[#78716C] italic">
+                    कोरा पृष्ठ — पंक्तियाँ अभी रिक्त हैं।
+                  </p>
+                )}
               </div>
             ) : (
               <div className="space-y-2">
@@ -452,9 +463,6 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
 
             <footer className="mt-8 pt-5 border-t border-[#DDD3C2] flex flex-wrap items-center justify-between gap-4 text-xs font-ui-hi text-[#78716C]">
               <span>किसी भी पंक्ति पर क्लिक कर उस पर सजीव समीक्षा लिखें या पढ़ें</span>
-              <span className="italic font-prose-hi text-sm text-[#57534E]">
-                दृश्य: {activeSceneCaption}
-              </span>
             </footer>
           </article>
 

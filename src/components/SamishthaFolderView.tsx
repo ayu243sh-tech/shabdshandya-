@@ -3,12 +3,20 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpenText,
+  Camera,
   Feather,
   Heart,
-  PenTool,
 } from 'lucide-react';
 import { HindiStory, Poem } from '../types/poetry';
 import { SceneryStage } from './SceneryStage';
+import riyaKeepsakeUrl from '../assets/images/samishtha_riya_keepsake_1797167374820.jpg';
+import driedRoseUrl from '../assets/images/dried_pressed_rose_1797180649507.jpg';
+import driedPetalUrl from '../assets/images/dried_rose_petal_1797180649825.jpg';
+import apologyPaintingUrl from '../assets/images/riya_ashish_school_apology_close_1797226003633.jpg';
+import {
+  SAMISHTHA_MEMORY_PHOTOS,
+  SamishthaMemoryGallery,
+} from './SamishthaMemoryGallery';
 
 interface SamishthaFolderViewProps {
   stories: HindiStory[];
@@ -18,8 +26,7 @@ interface SamishthaFolderViewProps {
   onBack: () => void;
 }
 
-const RIYA_KEEPSAKE_URL =
-  '/src/assets/images/samishtha_riya_keepsake_1797167374820.jpg';
+const RIYA_KEEPSAKE_URL = riyaKeepsakeUrl;
 
 const FLOATING_PETALS: Array<{
   id: number;
@@ -29,32 +36,31 @@ const FLOATING_PETALS: Array<{
   delay: string;
   sway: string;
   opacity: number;
-  color: string;
 }> = [
-  { id: 1, left: '3%', size: 22, duration: '16s', delay: '-2s', sway: '30px', opacity: 0.36, color: '#F43F5E' },
-  { id: 2, left: '7%', size: 18, duration: '20s', delay: '-11s', sway: '-24px', opacity: 0.3, color: '#FB7185' },
-  { id: 3, left: '11%', size: 26, duration: '18s', delay: '-6s', sway: '34px', opacity: 0.38, color: '#E11D48' },
-  { id: 4, left: '15%', size: 20, duration: '22s', delay: '-15s', sway: '-28px', opacity: 0.28, color: '#FDA4AF' },
-  { id: 5, left: '19%', size: 25, duration: '17s', delay: '-4s', sway: '22px', opacity: 0.35, color: '#F43F5E' },
-  { id: 6, left: '24%', size: 21, duration: '21s', delay: '-13s', sway: '-32px', opacity: 0.33, color: '#BE185D' },
-  { id: 7, left: '28%', size: 28, duration: '15s', delay: '-8s', sway: '28px', opacity: 0.4, color: '#FB7185' },
-  { id: 8, left: '33%', size: 19, duration: '23s', delay: '-17s', sway: '-22px', opacity: 0.29, color: '#F43F5E' },
-  { id: 9, left: '37%', size: 24, duration: '19s', delay: '-3s', sway: '26px', opacity: 0.36, color: '#E11D48' },
-  { id: 10, left: '41%', size: 21, duration: '17s', delay: '-10s', sway: '-30px', opacity: 0.34, color: '#FDA4AF' },
-  { id: 11, left: '46%', size: 27, duration: '21s', delay: '-14s', sway: '-20px', opacity: 0.32, color: '#FB7185' },
-  { id: 12, left: '50%', size: 20, duration: '24s', delay: '-19s', sway: '24px', opacity: 0.28, color: '#F43F5E' },
-  { id: 13, left: '54%', size: 25, duration: '16s', delay: '-5s', sway: '-26px', opacity: 0.37, color: '#E11D48' },
-  { id: 14, left: '58%', size: 19, duration: '22s', delay: '-12s', sway: '32px', opacity: 0.31, color: '#FDA4AF' },
-  { id: 15, left: '63%', size: 29, duration: '18s', delay: '-7s', sway: '-24px', opacity: 0.39, color: '#F43F5E' },
-  { id: 16, left: '67%', size: 22, duration: '20s', delay: '-16s', sway: '28px', opacity: 0.33, color: '#BE185D' },
-  { id: 17, left: '71%', size: 24, duration: '15s', delay: '-1s', sway: '-30px', opacity: 0.36, color: '#FB7185' },
-  { id: 18, left: '75%', size: 18, duration: '23s', delay: '-9s', sway: '22px', opacity: 0.29, color: '#E11D48' },
-  { id: 19, left: '79%', size: 26, duration: '17s', delay: '-18s', sway: '-26px', opacity: 0.38, color: '#F43F5E' },
-  { id: 20, left: '83%', size: 21, duration: '21s', delay: '-4s', sway: '28px', opacity: 0.32, color: '#FDA4AF' },
-  { id: 21, left: '87%', size: 25, duration: '19s', delay: '-12s', sway: '-22px', opacity: 0.35, color: '#E11D48' },
-  { id: 22, left: '91%', size: 20, duration: '16s', delay: '-6s', sway: '24px', opacity: 0.31, color: '#FB7185' },
-  { id: 23, left: '94%', size: 27, duration: '22s', delay: '-14s', sway: '-28px', opacity: 0.36, color: '#F43F5E' },
-  { id: 24, left: '97%', size: 19, duration: '24s', delay: '-20s', sway: '-18px', opacity: 0.28, color: '#BE185D' },
+  { id: 1, left: '3%', size: 28, duration: '16s', delay: '-2s', sway: '30px', opacity: 0.52 },
+  { id: 2, left: '7%', size: 22, duration: '20s', delay: '-11s', sway: '-24px', opacity: 0.44 },
+  { id: 3, left: '11%', size: 32, duration: '18s', delay: '-6s', sway: '34px', opacity: 0.54 },
+  { id: 4, left: '15%', size: 24, duration: '22s', delay: '-15s', sway: '-28px', opacity: 0.42 },
+  { id: 5, left: '19%', size: 30, duration: '17s', delay: '-4s', sway: '22px', opacity: 0.5 },
+  { id: 6, left: '24%', size: 26, duration: '21s', delay: '-13s', sway: '-32px', opacity: 0.48 },
+  { id: 7, left: '28%', size: 34, duration: '15s', delay: '-8s', sway: '28px', opacity: 0.56 },
+  { id: 8, left: '33%', size: 24, duration: '23s', delay: '-17s', sway: '-22px', opacity: 0.45 },
+  { id: 9, left: '37%', size: 29, duration: '19s', delay: '-3s', sway: '26px', opacity: 0.52 },
+  { id: 10, left: '41%', size: 25, duration: '17s', delay: '-10s', sway: '-30px', opacity: 0.48 },
+  { id: 11, left: '46%', size: 33, duration: '21s', delay: '-14s', sway: '-20px', opacity: 0.46 },
+  { id: 12, left: '50%', size: 24, duration: '24s', delay: '-19s', sway: '24px', opacity: 0.42 },
+  { id: 13, left: '54%', size: 30, duration: '16s', delay: '-5s', sway: '-26px', opacity: 0.52 },
+  { id: 14, left: '58%', size: 23, duration: '22s', delay: '-12s', sway: '32px', opacity: 0.45 },
+  { id: 15, left: '63%', size: 35, duration: '18s', delay: '-7s', sway: '-24px', opacity: 0.54 },
+  { id: 16, left: '67%', size: 27, duration: '20s', delay: '-16s', sway: '28px', opacity: 0.48 },
+  { id: 17, left: '71%', size: 29, duration: '15s', delay: '-1s', sway: '-30px', opacity: 0.5 },
+  { id: 18, left: '75%', size: 22, duration: '23s', delay: '-9s', sway: '22px', opacity: 0.44 },
+  { id: 19, left: '79%', size: 31, duration: '17s', delay: '-18s', sway: '-26px', opacity: 0.52 },
+  { id: 20, left: '83%', size: 25, duration: '21s', delay: '-4s', sway: '28px', opacity: 0.46 },
+  { id: 21, left: '87%', size: 30, duration: '19s', delay: '-12s', sway: '-22px', opacity: 0.5 },
+  { id: 22, left: '91%', size: 24, duration: '16s', delay: '-6s', sway: '24px', opacity: 0.45 },
+  { id: 23, left: '94%', size: 32, duration: '22s', delay: '-14s', sway: '-28px', opacity: 0.52 },
+  { id: 24, left: '97%', size: 23, duration: '24s', delay: '-20s', sway: '-18px', opacity: 0.44 },
 ];
 
 const FLOATING_ROSES: Array<{
@@ -66,78 +72,38 @@ const FLOATING_ROSES: Array<{
   sway: string;
   opacity: number;
 }> = [
-  { id: 1, left: '8%', size: 40, duration: '23s', delay: '-5s', sway: '26px', opacity: 0.36 },
-  { id: 2, left: '27%', size: 34, duration: '27s', delay: '-16s', sway: '-24px', opacity: 0.32 },
-  { id: 3, left: '48%', size: 44, duration: '22s', delay: '-9s', sway: '22px', opacity: 0.35 },
-  { id: 4, left: '68%', size: 36, duration: '26s', delay: '-19s', sway: '-28px', opacity: 0.33 },
-  { id: 5, left: '85%', size: 42, duration: '24s', delay: '-3s', sway: '24px', opacity: 0.38 },
-  { id: 6, left: '93%', size: 34, duration: '29s', delay: '-12s', sway: '-20px', opacity: 0.3 },
+  { id: 1, left: '8%', size: 52, duration: '23s', delay: '-5s', sway: '26px', opacity: 0.52 },
+  { id: 2, left: '27%', size: 46, duration: '27s', delay: '-16s', sway: '-24px', opacity: 0.46 },
+  { id: 3, left: '48%', size: 58, duration: '22s', delay: '-9s', sway: '22px', opacity: 0.5 },
+  { id: 4, left: '68%', size: 48, duration: '26s', delay: '-19s', sway: '-28px', opacity: 0.47 },
+  { id: 5, left: '85%', size: 54, duration: '24s', delay: '-3s', sway: '24px', opacity: 0.54 },
+  { id: 6, left: '93%', size: 44, duration: '29s', delay: '-12s', sway: '-20px', opacity: 0.44 },
 ];
 
-const RoseBlossom: React.FC<{ className?: string }> = ({ className = 'w-12 h-12' }) => (
-  <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
-    {/* Sage Leaves */}
-    <path
-      d="M17 44C10 42 7 35 12 31C17 32 21 37 22 43Z"
-      fill="#4D7C0F"
-      opacity="0.85"
+const DRIED_ROSE_MASK: React.CSSProperties = {
+  maskImage: 'radial-gradient(ellipse 66% 72% at 52% 48%, black 52%, transparent 82%)',
+  WebkitMaskImage:
+    'radial-gradient(ellipse 66% 72% at 52% 48%, black 52%, transparent 82%)',
+};
+
+const DriedRose: React.FC<{ className?: string }> = ({ className = 'w-16 h-16' }) => (
+  <div className={`${className} overflow-hidden select-none pointer-events-none`} style={DRIED_ROSE_MASK}>
+    <img
+      src={driedRoseUrl}
+      alt=""
+      referrerPolicy="no-referrer"
+      className="w-full h-full object-contain mix-blend-multiply brightness-[1.06] contrast-[1.08] saturate-[0.88] opacity-90"
     />
-    <path
-      d="M47 45C54 42 57 35 51 31C46 32 42 37 42 43Z"
-      fill="#3F6212"
-      opacity="0.85"
-    />
-    <path
-      d="M32 47C32 54 31 59 30 62"
-      stroke="#3F6212"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-    />
-    {/* Outer Crimson Petals */}
-    <path
-      d="M32 10C20 10 12 19 14 31C16 42 24 48 32 48C40 48 48 42 50 31C52 19 44 10 32 10Z"
-      fill="#BE123C"
-    />
-    <path
-      d="M15 24C11 29 13 40 23 45C20 38 20 30 15 24Z"
-      fill="#9F1239"
-    />
-    <path
-      d="M49 24C53 29 51 40 41 45C44 38 44 30 49 24Z"
-      fill="#9F1239"
-    />
-    {/* Mid Layered Petals */}
-    <path
-      d="M32 14C23 14 18 22 20 31C22 39 27 43 32 43C37 43 42 39 44 31C46 22 41 14 32 14Z"
-      fill="#E11D48"
-    />
-    <path
-      d="M21 21C19 29 24 38 32 39C28 33 27 25 21 21Z"
-      fill="#F43F5E"
-    />
-    <path
-      d="M43 21C45 29 40 38 32 39C36 33 37 25 43 21Z"
-      fill="#F43F5E"
-    />
-    {/* Inner Velvet Swirl */}
-    <path
-      d="M32 18C26 18 23 23 24.5 29C26 34 29 36.5 32 36.5C35 36.5 38 34 39.5 29C41 23 38 18 32 18Z"
-      fill="#FB7185"
-    />
-    <path
-      d="M32 21.5C28.5 21.5 26.8 24.4 27.6 27.6C28.4 30.8 30.6 32 32.8 31.4C35 30.8 36.4 28.4 35.6 25.8C34.8 23.6 33.4 22.8 31.5 23.2"
-      stroke="#9F1239"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-    />
-    <path
-      d="M27 25C29 23.5 33.5 23.8 35 26.8"
-      stroke="#FFE4E6"
-      strokeWidth="1.2"
-      strokeLinecap="round"
-      opacity="0.7"
-    />
-  </svg>
+  </div>
+);
+
+const DriedPetal: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
+  <img
+    src={driedPetalUrl}
+    alt=""
+    referrerPolicy="no-referrer"
+    className={`${className} object-contain mix-blend-multiply brightness-[1.08] contrast-[1.08] saturate-[0.9] select-none pointer-events-none`}
+  />
 );
 
 const RIYA_MILESTONES: Array<{
@@ -213,6 +179,7 @@ export const SamishthaFolderView: React.FC<SamishthaFolderViewProps> = ({
   onBack,
 }) => {
   const [activeMilestone, setActiveMilestone] = useState<string>('07');
+  const [showGallery, setShowGallery] = useState<boolean>(false);
   const [signatureVisible, setSignatureVisible] = useState<boolean>(false);
   const [signatureRunKey, setSignatureRunKey] = useState<number>(0);
   const signatureBlockRef = useRef<HTMLDivElement | null>(null);
@@ -255,12 +222,12 @@ export const SamishthaFolderView: React.FC<SamishthaFolderViewProps> = ({
         {FLOATING_PETALS.map((petal) => (
           <span
             key={`petal-${petal.id}`}
-            className="samishtha-petal absolute -top-10 block"
+            className="samishtha-petal absolute -top-12 block"
             style={
               {
                 left: petal.left,
                 width: `${petal.size}px`,
-                height: `${Math.round(petal.size * 1.32)}px`,
+                height: `${petal.size}px`,
                 animationDuration: petal.duration,
                 animationDelay: petal.delay,
                 '--petal-sway': petal.sway,
@@ -268,23 +235,14 @@ export const SamishthaFolderView: React.FC<SamishthaFolderViewProps> = ({
               } as React.CSSProperties
             }
           >
-            <svg
-              viewBox="0 0 24 32"
-              className="w-full h-full drop-shadow-[0_2px_3px_rgba(157,23,77,0.14)]"
-              fill="none"
-            >
-              <path
-                d="M12 1C18.5 6 23 13 21.5 21.5C20.2 27.8 15.8 31 11.8 31C7.6 31 3 27.2 2 20.8C0.8 12.8 5.6 5.8 12 1Z"
-                fill={petal.color}
-              />
-            </svg>
+            <DriedPetal className="w-full h-full" />
           </span>
         ))}
 
         {FLOATING_ROSES.map((rose) => (
           <span
             key={`rose-${rose.id}`}
-            className="samishtha-petal absolute -top-14 block"
+            className="samishtha-petal absolute -top-16 block"
             style={
               {
                 left: rose.left,
@@ -297,12 +255,21 @@ export const SamishthaFolderView: React.FC<SamishthaFolderViewProps> = ({
               } as React.CSSProperties
             }
           >
-            <RoseBlossom className="w-full h-full drop-shadow-[0_3px_6px_rgba(157,23,77,0.18)]" />
+            <DriedRose className="w-full h-full" />
           </span>
         ))}
       </div>
 
       <div className="relative z-10 max-w-[1320px] mx-auto px-4 sm:px-8 py-8 sm:py-10 space-y-10">
+        {showGallery ? (
+          <SamishthaMemoryGallery
+            onBack={() => {
+              setShowGallery(false);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        ) : (
+          <>
         {/* Top Return Navigation */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <button
@@ -322,20 +289,83 @@ export const SamishthaFolderView: React.FC<SamishthaFolderViewProps> = ({
           </div>
         </div>
 
+        {/* Top Featured Apology Showcase Box (Painting + Top-Corner Message) */}
+        <section
+          aria-label="हो सके तो माफ़ करना"
+          className="bg-[#FFF8FA] border border-[#EBCAD5] rounded-2xl p-4 sm:p-6 lg:p-8 shadow-[0_14px_38px_-18px_rgba(157,23,77,0.18)] space-y-5"
+        >
+          <div className="relative w-full max-w-4xl mx-auto aspect-[4/3] rounded-xl overflow-hidden border border-[#EBCAD5] bg-[#FBE5EC]">
+            <img
+              src={apologyPaintingUrl}
+              alt="स्कूल ड्रेस में हाथ बाँधे खड़ी रिया और उनके पैरों के पास घुटनों के बल झुककर माफ़ी माँगते आशीष का यथार्थवादी ब्रश-पेंट चित्र"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover object-center"
+            />
+            {/* Soft Top-Right & Bottom Scrims for Clear Text Contrast */}
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-bl from-[#2B0C18]/75 via-[#2B0C18]/30 to-transparent"
+              aria-hidden="true"
+            />
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#2B0C18]/75 via-[#2B0C18]/20 to-transparent"
+              aria-hidden="true"
+            />
+
+            {/* Top-Right Corner Calligraphic Message */}
+            <p className="absolute top-4 right-5 sm:top-6 sm:right-7 text-right font-brush-calligraphy font-bold text-2xl sm:text-4xl text-[#FFF8FA] drop-shadow-[0_2px_10px_rgba(24,5,12,0.85)] leading-snug">
+              हो सके तो माफ़ करना...
+            </p>
+
+            {/* Subtle Bottom Caption */}
+            <div className="absolute bottom-0 inset-x-0 p-4 sm:p-6 text-[#FFF8FA]">
+              <p className="font-display-hi text-base sm:text-lg leading-snug">
+                बँधे हाथ, झुका सिर और पैरों के पास रखी अनकही माफ़ी
+              </p>
+            </div>
+          </div>
+
+          <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3 pt-1">
+            <p className="text-xs font-ui-hi text-[#7F3F57]">
+              समिष्ठा के नाम · ब्रश-पेंट दृश्य
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              {(() => {
+                const targetPoem =
+                  poems.find((p) => p.id === 'maurya-ek-akhiri-kavita') ??
+                  poems[0];
+                if (!targetPoem) return null;
+                return (
+                  <button
+                    type="button"
+                    onClick={() => onOpenPoem(targetPoem)}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-ui-hi font-medium bg-[#9D174D] text-[#FFF8FA] rounded-lg hover:bg-[#831843] transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <span>{targetPoem.title} खोलें</span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                );
+              })()}
+              <button
+                type="button"
+                onClick={() => handleJumpToMilestone('07')}
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-ui-hi font-medium text-[#50142A] border border-[#EBCAD5] bg-[#FCEEF2] hover:bg-[#F9DDE6] rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                <span>आख़िरी संदेश पढ़ें</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
         {/* Dedicated Slightly Pinkish Love Header & Riya Portrait Split */}
         <section className="bg-[#FFF8FA] border border-[#EBCAD5] rounded-2xl overflow-hidden">
           <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
             <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-between space-y-6">
               <div className="space-y-4">
-                <p className="text-xs font-ui-hi text-[#9D174D]">
-                  प्रेम संकलन · कहानी की नायिका रिया की स्मृति में
-                </p>
-
                 <div className="flex items-center gap-3">
                   <h1 className="font-brush-calligraphy font-bold text-4xl sm:text-5xl text-[#50142A] leading-tight text-balance">
                     Samishtha
                   </h1>
-                  <RoseBlossom className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 drop-shadow-sm" />
+                  <DriedRose className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 rotate-[10deg]" />
                 </div>
 
                 <p className="font-prose-hi text-base sm:text-lg text-[#5C2639] leading-relaxed max-w-2xl">
@@ -347,14 +377,6 @@ export const SamishthaFolderView: React.FC<SamishthaFolderViewProps> = ({
               <blockquote className="py-4 border-y border-[#EBCAD5] font-prose-hi italic text-base sm:text-lg text-[#7A1D42] leading-relaxed">
                 “वह न ज़्यादा बोलती थी, न दिखावा करती थी—बस उसकी सादगी, नीले पेन की याद और लाल रेशमी साड़ी की एक झलक ही पूरी कहानी की सबसे ख़ूबसूरत कविता बन गई।”
               </blockquote>
-
-              <div className="flex flex-wrap items-center gap-3 text-xs font-ui-hi text-[#7F3F57]">
-                <span>रिया · सलीक़ा और सादगी</span>
-                <span aria-hidden="true">·</span>
-                <span>KG से 12वीं तक की अनकही डोर</span>
-                <span aria-hidden="true">·</span>
-                <span>अनकहा प्रेम और स्नेह</span>
-              </div>
             </div>
 
             <div className="lg:col-span-5 relative min-h-[260px] lg:min-h-full bg-[#FBE5EC] border-t lg:border-t-0 lg:border-l border-[#EBCAD5]">
@@ -365,10 +387,7 @@ export const SamishthaFolderView: React.FC<SamishthaFolderViewProps> = ({
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-x-0 bottom-0 p-5 bg-gradient-to-t from-[#3F0E22]/85 via-[#3F0E22]/40 to-transparent text-[#FFF8FA]">
-                <p className="text-xs font-ui-hi opacity-90">
-                  गुलाबी झरोखा, नीला पेन और खुली डायरी
-                </p>
-                <p className="font-display-hi text-lg leading-snug mt-0.5">
+                <p className="font-display-hi text-lg leading-snug">
                   रिया — एक शांत, पाक और अनलिखी कविता
                 </p>
               </div>
@@ -378,13 +397,10 @@ export const SamishthaFolderView: React.FC<SamishthaFolderViewProps> = ({
 
         {/* Living Diary Timeline: KG to 16 December & Illuminated Block 07 */}
         <section aria-label="रिया के प्रमुख कथा प्रसंग" className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#EBCAD5]">
+          <div className="pb-3 border-b border-[#EBCAD5]">
             <h2 className="font-display-hi text-xl sm:text-2xl text-[#50142A]">
               KG से 16 December तक की जीवंत टाइमलाइन
             </h2>
-            <span className="text-xs font-ui-hi text-[#7F3F57]">
-              सात अविस्मरणीय पल · डायरी के पन्नों से
-            </span>
           </div>
 
           {/* Interactive Chapter Jump Rail */}
@@ -491,8 +507,8 @@ export const SamishthaFolderView: React.FC<SamishthaFolderViewProps> = ({
                             setSignatureVisible(true);
                             setSignatureRunKey((k) => k + 1);
                           }}
-                          className="group/sig text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40 rounded-lg p-1 -m-1"
-                          title="नीले पेन का हस्ताक्षर फिर से देखें"
+                          className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40 rounded-lg p-1 -m-1"
+                          aria-label="BYE, Khayal Rakhna"
                         >
                           <div
                             key={signatureRunKey}
@@ -519,14 +535,10 @@ export const SamishthaFolderView: React.FC<SamishthaFolderViewProps> = ({
                               />
                             </svg>
                           </div>
-                          <span className="mt-1 flex items-center gap-1.5 text-[11px] font-ui-hi text-[#1E40AF]/80 group-hover/sig:text-[#1D4ED8] transition-colors">
-                            <PenTool className="w-3 h-3" aria-hidden="true" />
-                            <span>नीले पेन से हस्ताक्षर · फिर से लिखें</span>
-                          </span>
                         </button>
 
-                        <div className="flex items-center gap-2.5 shrink-0">
-                          <RoseBlossom className="w-14 h-14 sm:w-16 sm:h-16 drop-shadow-[0_6px_14px_rgba(157,23,77,0.22)]" />
+                        <div className="flex items-center shrink-0">
+                          <DriedRose className="w-28 h-28 sm:w-36 sm:h-36 rotate-[11deg]" />
                         </div>
                       </div>
                     </div>
@@ -555,6 +567,61 @@ export const SamishthaFolderView: React.FC<SamishthaFolderViewProps> = ({
               );
             })}
           </div>
+        </section>
+
+        {/* Separate Dedicated Gallery Box */}
+        <section aria-label="Gallery">
+          <button
+            type="button"
+            onClick={() => {
+              setShowGallery(true);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="group w-full text-left bg-[#FFF8FA] border border-[#EBCAD5] rounded-2xl p-6 sm:p-8 hover:border-[#C87A97] hover:shadow-[0_14px_34px_-18px_rgba(157,23,77,0.25)] transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9D174D]"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-xl bg-[#FCE7ED] border border-[#EBCAD5] flex items-center justify-center shrink-0">
+                  <Camera className="w-5 h-5 text-[#9D174D]" aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 className="font-brush-calligraphy font-bold text-3xl sm:text-4xl text-[#50142A] group-hover:text-[#9D174D] transition-colors leading-tight">
+                    Gallery
+                  </h2>
+                  <p className="text-xs font-ui-hi text-[#7F3F57] tabular-nums">
+                    {SAMISHTHA_MEMORY_PHOTOS.length} Photos
+                  </p>
+                </div>
+              </div>
+
+              <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#9D174D] text-[#FFF8FA] group-hover:bg-[#831843] text-sm font-ui-hi font-medium transition-colors whitespace-nowrap shrink-0">
+                <span>Gallery खोलें</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </span>
+            </div>
+
+            <div className="grid grid-cols-4 gap-2.5 sm:gap-3 w-full lg:w-auto lg:min-w-[340px] max-w-md">
+              {[0, 1, 2, 3].map((idx) => {
+                const preview = SAMISHTHA_MEMORY_PHOTOS[idx];
+                if (!preview) return null;
+                return (
+                  <div
+                    key={preview.id}
+                    className="aspect-[3/4] rounded-lg overflow-hidden border border-[#EBCAD5] bg-[#FCEEF2]"
+                  >
+                    <img
+                      src={preview.src}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className={`w-full h-full object-cover ${
+                        preview.objectPosition ?? 'object-top'
+                      } group-hover:scale-[1.04] transition-transform duration-500`}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </button>
         </section>
 
         {/* Riya's Stories */}
@@ -692,11 +759,19 @@ export const SamishthaFolderView: React.FC<SamishthaFolderViewProps> = ({
                     <p className="font-prose-hi text-xs text-[#9D174D] mt-1 mb-2">
                       {poem.poetName}
                     </p>
-                    <p className="font-prose-hi text-sm text-[#5C2639] leading-relaxed line-clamp-2">
-                      {poem.lines.length > 0
-                        ? poem.lines.slice(0, 2).join('\n')
-                        : 'कोरा पृष्ठ — मन में बसी अनलिखी पंक्तियाँ।'}
-                    </p>
+                    {poem.lines.length > 0 ? (
+                      <p className="font-prose-hi text-sm text-[#5C2639] leading-relaxed line-clamp-2">
+                        {poem.lines.slice(0, 2).join('\n')}
+                      </p>
+                    ) : poem.blankReason ? (
+                      <p className="font-prose-hi italic text-sm text-[#6D2440] leading-relaxed">
+                        {poem.blankReason}
+                      </p>
+                    ) : (
+                      <p className="font-prose-hi text-sm text-[#5C2639] leading-relaxed line-clamp-2">
+                        कोरा पृष्ठ — मन में बसी अनलिखी पंक्तियाँ।
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="px-5 py-3 border-t border-[#EBCAD5] flex items-center justify-between text-xs font-ui-hi">
@@ -716,6 +791,8 @@ export const SamishthaFolderView: React.FC<SamishthaFolderViewProps> = ({
             ))}
           </div>
         </section>
+          </>
+        )}
       </div>
     </div>
   );

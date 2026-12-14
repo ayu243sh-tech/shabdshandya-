@@ -18,6 +18,7 @@ export const MAURYA_EARLIER_POEM_IDS = new Set<string>([
   'maurya-main-aur-meri-radha',
   'maurya-radha-hai-vo-meri',
   'maurya-main-aur-woh',
+  'maurya-ek-akhiri-kavita',
   'maurya-main-aur-meri-tanhayi',
   'maurya-meri-dost-meri-kalam',
 ]);
@@ -110,6 +111,7 @@ export const SAMISHTHA_POEM_IDS = new Set<string>([
   'maurya-main-aur-meri-radha',
   'maurya-radha-hai-vo-meri',
   'maurya-main-aur-woh',
+  'maurya-ek-akhiri-kavita',
   'maurya-begunah-thi-vo',
   'maurya-gunahgar-hun-main-tumhara',
   'maurya-main-hun-paapi',
@@ -125,12 +127,32 @@ export const AYUSH_POEM_IDS = new Set<string>([
   'classic-ghalib-dil-e-nadan',
 ]);
 
+const SAMISHTHA_POEM_ORDER: Record<string, number> = {
+  'maurya-gunahgar-hun-main-tumhara': 0,
+  'maurya-begunah-thi-vo': 1,
+  'maurya-ek-akhiri-kavita': 2,
+  'maurya-main-hun-paapi': 3,
+  'maurya-mirchi-hai-vo': 4,
+  'maurya-main-aur-meri-radha': 5,
+  'maurya-radha-hai-vo-meri': 6,
+  'maurya-main-aur-woh': 7,
+  'maurya-tarane-us-pe-likhta-hun': 99,
+  'maurya-chand-jaisa-pyaar': 100,
+};
+
 export function getSamishthaFolderPoems(poems: Poem[]): Poem[] {
-  return getMauryaFolderPoems(poems).filter(
-    (p) =>
-      SAMISHTHA_POEM_IDS.has(p.id) ||
-      (!AYUSH_POEM_IDS.has(p.id) && !isAyushPeedaPoem(p) && isLoveRelatedPoem(p))
-  );
+  return getMauryaFolderPoems(poems)
+    .filter(
+      (p) =>
+        SAMISHTHA_POEM_IDS.has(p.id) ||
+        (!AYUSH_POEM_IDS.has(p.id) && !isAyushPeedaPoem(p) && isLoveRelatedPoem(p))
+    )
+    .slice()
+    .sort((a, b) => {
+      const rankA = SAMISHTHA_POEM_ORDER[a.id] ?? 20;
+      const rankB = SAMISHTHA_POEM_ORDER[b.id] ?? 20;
+      return rankA - rankB;
+    });
 }
 
 export function getAyushFolderPoems(poems: Poem[]): Poem[] {

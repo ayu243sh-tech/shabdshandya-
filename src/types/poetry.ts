@@ -30,6 +30,7 @@ export interface Poem {
   language: PoemLanguage;
   moods: string[];
   lines: string[];
+  blankReason?: string;
   hindiLines?: string[];
   sceneryUrl: string;
   sceneryCaption: string;

@@ -4,7 +4,6 @@ import {
   ArrowRight,
   BookOpen,
   BookOpenText,
-  Feather,
   FolderHeart,
   FolderOpen,
   Lock,
@@ -20,7 +19,6 @@ import { SANGAM_SERIES_CHAPTERS } from '../data/sangamSeriesPoems';
 import { GHAT_SERIES_CHAPTERS } from '../data/ghatSeriesPoems';
 import {
   getAyushFolderPoems,
-  getMauryaFolderPoems,
   getSamishthaFolderPoems,
   isFounderNameMatch,
 } from '../utils/archiveAccess';
@@ -64,9 +62,9 @@ const FOLDER_HEADERS: Record<
   { subtitle: string; title: string; sectionTitle: string }
 > = {
   founder: {
-    subtitle: 'सुरक्षित निजी संकलन · मौर्या साहब की कविताएँ, प्रेम-काव्य व कहानियाँ',
+    subtitle: 'सुरक्षित निजी संकलन · समिष्ठा व आयुष फ़ोल्डर एवं मौर्या साहब की कहानियाँ',
     title: 'मौर्या साहब — निजी संकलन',
-    sectionTitle: 'मौर्या साहब एवं प्रेम-संबंधी कविताएँ',
+    sectionTitle: 'मौर्या साहब की कहानियाँ व काव्य-कथाएँ',
   },
   gaon: {
     subtitle: 'सुल्तानपुर से प्रयागराज अंचल · अवधी-हिंदी ग्राम्य काव्य शृंखला व नक़्शा',
@@ -128,10 +126,6 @@ export const FolderDetailView: React.FC<FolderDetailViewProps> = ({
       return (b.createdAtMs || 0) - (a.createdAtMs || 0);
     });
   }, [stories]);
-
-  const founderPoems = useMemo(() => {
-    return getMauryaFolderPoems(poems);
-  }, [poems]);
 
   const samishthaPoems = useMemo(() => {
     return getSamishthaFolderPoems(poems);
@@ -209,7 +203,7 @@ export const FolderDetailView: React.FC<FolderDetailViewProps> = ({
         <div className="flex items-center gap-3">
           <span className="text-xs font-ui-hi text-[#78716C] tabular-nums">
             {folderId === 'founder'
-              ? `${founderStories.length} कहानियाँ · ${founderPoems.length} कविताएँ`
+              ? `${founderStories.length} कहानियाँ · 2 संकलन फ़ोल्डर`
               : `${chapterItems.length} कविताएँ`}
           </span>
 
@@ -410,75 +404,6 @@ export const FolderDetailView: React.FC<FolderDetailViewProps> = ({
               </div>
             </section>
           )}
-
-          <section className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#DDD3C2]">
-              <div className="flex items-center gap-2">
-                <Feather className="w-4 h-4 text-[#9A3412]" aria-hidden="true" />
-                <h2 className="font-display-hi text-xl sm:text-2xl text-[#1C1917]">
-                  {headerInfo.sectionTitle}
-                </h2>
-              </div>
-              <span className="text-xs font-ui-hi text-[#78716C] tabular-nums">
-                {founderPoems.length} कविताएँ
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {founderPoems.map((poem) => (
-                <article
-                  key={poem.id}
-                  className="group bg-[#F5EFE4] border border-[#DDD3C2] rounded-xl overflow-hidden flex flex-col justify-between hover:border-[#C7B8A1] transition-colors"
-                >
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => onOpenPoem(poem)}
-                      className="relative aspect-[16/10] w-full overflow-hidden block text-left"
-                    >
-                      <SceneryStage
-                        sceneryUrl={poem.sceneryUrl}
-                        scenerySvg={poem.scenerySvg}
-                        preferSvg={Boolean(poem.scenerySvg)}
-                        sceneryCaption={poem.sceneryCaption}
-                        title={poem.title}
-                        variant="card"
-                        className="w-full h-full group-hover:scale-[1.03] transition-transform duration-500"
-                      />
-                    </button>
-                    <div className="p-5">
-                      <button
-                        type="button"
-                        onClick={() => onOpenPoem(poem)}
-                        className="text-left block w-full"
-                      >
-                        <h3 className="font-display-hi text-xl text-[#1C1917] group-hover:text-[#9A3412] transition-colors leading-snug">
-                          {poem.title}
-                        </h3>
-                      </button>
-                      <p className="font-prose-hi text-xs text-[#9A3412] mt-1 mb-2">
-                        {poem.poetName}
-                      </p>
-                      <p className="font-prose-hi text-sm text-[#57534E] leading-relaxed line-clamp-2">
-                        {poem.lines.slice(0, 2).join('\n')}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="px-5 py-3 border-t border-[#DDD3C2] flex items-center justify-between text-xs font-ui-hi">
-                    <button
-                      type="button"
-                      onClick={() => onOpenPoem(poem)}
-                      className="inline-flex items-center gap-1.5 font-medium text-[#9A3412] hover:underline whitespace-nowrap"
-                    >
-                      <span>कविता पढ़ें</span>
-                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                    <span className="text-[#78716C] tabular-nums">{poem.lines.length} पंक्तियाँ</span>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
         </div>
       )}
 
