@@ -9,6 +9,7 @@ import {
   UserPreferenceProfile,
 } from '../types/poetry';
 import { PWAInstallButton } from './PWAInstallButton';
+import { OwnerVisitLogSection } from './OwnerVisitLogSection';
 
 interface ProfileViewProps {
   user: User | null;
@@ -159,6 +160,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </header>
 
       <PWAInstallButton variant="card" />
+
+      <OwnerVisitLogSection user={user} />
 
       {/* Summary Metrics (clean editorial rule, tabular numerals) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">

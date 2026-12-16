@@ -63,6 +63,7 @@ import {
   markNotificationRead,
   subscribeToNotifications,
 } from './services/mushairaAndNotificationsService';
+import { recordSiteVisit } from './services/visitTrackingService';
 import { CalligraphyLogo } from './components/CalligraphyLogo';
 import { SceneryStage } from './components/SceneryStage';
 import { PoemReaderView } from './components/PoemReaderView';
@@ -252,6 +253,12 @@ export default function App() {
     window.addEventListener('online', handleOnline);
     return () => window.removeEventListener('online', handleOnline);
   }, [authReady, user?.uid]);
+
+  // Silent website visit logging (runs once per page load once auth settles)
+  useEffect(() => {
+    if (!authReady) return;
+    void recordSiteVisit(user);
+  }, [authReady]);
 
   useEffect(() => {
     if (!user) return;

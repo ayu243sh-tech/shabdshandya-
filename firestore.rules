@@ -28,6 +28,12 @@ service cloud.firestore {
       return request.auth.token.email_verified == true;
     }
 
+    function isOwnerAdmin() {
+      return isSignedIn()
+        && isVerified()
+        && request.auth.token.email == 'ayu243sh@gmail.com';
+    }
+
     // --- Validation Blueprints ---
     function isValidPoem(data) {
       return data.keys().hasAll([
@@ -325,6 +331,21 @@ service cloud.firestore {
       && data.read is bool
       && data.createdAt is timestamp
       && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteVisit(data) {
+      return data.keys().hasAll([
+        'host', 'entryPath', 'deviceType', 'referrerHost', 'visitorRole', 'visitedAt'
+      ])
+      && data.keys().hasOnly([
+        'host', 'entryPath', 'deviceType', 'referrerHost', 'visitorRole', 'visitedAt'
+      ])
+      && data.host is string && data.host.size() >= 1 && data.host.size() <= 120
+      && data.entryPath is string && data.entryPath.size() >= 1 && data.entryPath.size() <= 160
+      && data.deviceType is string && data.deviceType in ['mobile', 'tablet', 'desktop']
+      && data.referrerHost is string && data.referrerHost.size() >= 1 && data.referrerHost.size() <= 120
+      && data.visitorRole is string && data.visitorRole in ['owner', 'visitor']
+      && data.visitedAt is timestamp;
     }
 
     // --- Poems Collection ---
@@ -900,6 +921,21 @@ service cloud.firestore {
         && isVerified()
         && isValidId(notificationId)
         && existing().recipientUid == request.auth.uid;
+    }
+
+    // --- Silent Website Visit Logs (Owner-Only Read/Delete, Validated Append-Only Create) ---
+    match /siteVisits/{visitId} {
+      allow get: if isValidId(visitId) && isOwnerAdmin();
+      allow list: if isOwnerAdmin();
+
+      allow create: if isValidId(visitId)
+        && isValidSiteVisit(incoming())
+        && incoming().visitedAt == request.time
+        && (incoming().visitorRole == 'visitor' || isOwnerAdmin());
+
+      allow update: if false;
+
+      allow delete: if isValidId(visitId) && isOwnerAdmin();
     }
   }
 }

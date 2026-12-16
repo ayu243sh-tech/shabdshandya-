@@ -273,6 +273,20 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["recipientUid", "senderUid", "senderName", "type", "targetType", "targetId", "targetTitle", "message", "read", "createdAt", "updatedAt"]
+    },
+    "SiteVisit": {
+      "title": "SiteVisit",
+      "description": "Silent timestamped website-open visit log entry (PII-free), strictly readable and deletable only by the verified app owner.",
+      "type": "object",
+      "properties": {
+        "host": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "entryPath": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "deviceType": { "type": "string", "enum": ["mobile", "tablet", "desktop"] },
+        "referrerHost": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "visitorRole": { "type": "string", "enum": ["owner", "visitor"] },
+        "visitedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["host", "entryPath", "deviceType", "referrerHost", "visitorRole", "visitedAt"]
     }
   },
   "firestore": {
@@ -339,6 +353,10 @@
     "/notifications/{notificationId}": {
       "schema": { "$ref": "#/entities/AppNotification" },
       "description": "Recipient-scoped community notifications"
+    },
+    "/siteVisits/{visitId}": {
+      "schema": { "$ref": "#/entities/SiteVisit" },
+      "description": "Silent website-open visit records (count, timestamp, host, device, entry path) accessible only to the verified owner"
     }
   }
 }
