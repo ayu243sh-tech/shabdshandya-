@@ -1,15 +1,34 @@
-import { initializeApp } from 'firebase/app';
+import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import {
-  getFirestore,
   doc,
   getDocFromServer,
+  getFirestore,
+  initializeFirestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+function createFirestoreInstance() {
+  if (typeof window === 'undefined') {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+  try {
+    return initializeFirestore(
+      app,
+      {
+        experimentalForceLongPolling: true,
+        experimentalLongPollingOptions: { timeoutSeconds: 8 },
+      },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+}
+
+export const db = createFirestoreInstance();
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
@@ -66,17 +85,83 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-async function testConnection() {
+async function isFirestoreEndpointReachable(timeoutMs = 4000): Promise<boolean> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    return;
+    return false;
   }
+  if (typeof fetch !== 'function') {
+    return true;
+  }
+
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller
+    ? setTimeout(() => controller.abort(), timeoutMs)
+    : null;
+
   try {
-    await getDocFromServer(doc(db, 'poems', 'connection-check'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.warn('Firestore client is currently offline; continuing with local archive.');
-    }
+    const probeUrl = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents/poems/connection-check?key=${firebaseConfig.apiKey}`;
+    const res = await fetch(probeUrl, {
+      method: 'GET',
+      cache: 'no-store',
+      signal: controller?.signal,
+    });
+    return res.status > 0;
+  } catch {
+    return false;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 
-void testConnection();
+let activeProbePromise: Promise<boolean> | null = null;
+let lastProbeResult: boolean | null = null;
+let lastProbeTimestamp = 0;
+
+export async function ensureFirestoreConnection(force = false): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    lastProbeResult = false;
+    return false;
+  }
+
+  const now = Date.now();
+  if (!force && lastProbeResult !== null && now - lastProbeTimestamp < 15_000) {
+    return lastProbeResult;
+  }
+
+  if (activeProbePromise) {
+    return activeProbePromise;
+  }
+
+  activeProbePromise = (async () => {
+    const reachable = await isFirestoreEndpointReachable();
+    if (!reachable) {
+      lastProbeResult = false;
+      lastProbeTimestamp = Date.now();
+      return false;
+    }
+    try {
+      await getDocFromServer(doc(db, 'poems', 'connection-check'));
+      lastProbeResult = true;
+      lastProbeTimestamp = Date.now();
+      return true;
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('the client is offline')) {
+        console.warn('Firestore client is currently offline; continuing with local archive.');
+        lastProbeResult = false;
+        lastProbeTimestamp = Date.now();
+        return false;
+      }
+      lastProbeResult = true;
+      lastProbeTimestamp = Date.now();
+      return true;
+    } finally {
+      activeProbePromise = null;
+    }
+  })();
+
+  return activeProbePromise;
+}
+
+if (typeof window !== 'undefined') {
+  void ensureFirestoreConnection();
+}

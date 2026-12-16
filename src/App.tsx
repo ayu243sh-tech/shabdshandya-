@@ -17,7 +17,7 @@ import {
   Share2,
   X,
 } from 'lucide-react';
-import { auth, googleProvider } from './lib/firebase';
+import { auth, ensureFirestoreConnection, googleProvider } from './lib/firebase';
 import { CURATED_POEMS } from './data/curatedPoems';
 import { CURATED_STORIES } from './data/curatedStories';
 import { SCHOOL_SERIES_CHAPTERS } from './data/schoolSeriesPoems';
@@ -222,7 +222,12 @@ export default function App() {
     setPoemLikes(remoteLikes);
   };
 
-  const refreshPoems = async () => {
+  const refreshPoems = async (forceProbe = false) => {
+    const canReachBackend = await ensureFirestoreConnection(forceProbe);
+    if (!canReachBackend) {
+      return;
+    }
+
     setLoadingPoems(true);
     try {
       const [remotePoems, remoteStories] = await Promise.all([
@@ -238,8 +243,15 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (!authReady) return;
     void refreshPoems();
-  }, [user?.uid]);
+
+    const handleOnline = () => {
+      void refreshPoems(true);
+    };
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, [authReady, user?.uid]);
 
   useEffect(() => {
     if (!user) return;
