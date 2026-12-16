@@ -44,29 +44,30 @@ const REASON_COPY: Record<
   },
 };
 
-const STATIC_ARCHIVE_SALT = 'shabdsandhya-vault-2026-v3';
-const STATIC_ARCHIVE_SHA256 =
-  '55b9752b076c3456e4affd1f16637a17b22031b4b4720f1405fc9b0516e06c4b';
-
-const STATIC_AYUSH_SALT = 'shabdsandhya-ayush-2026-v1';
-const STATIC_AYUSH_SHA256 =
-  '87f691db711440f5fc136179a092d3854fdb0aaa7ef6f39d08e607e29ed28d1a';
+const STATIC_ARCHIVE_SALT = 'shabdsandhya-vault-2026-v4';
+const STATIC_ARCHIVE_SHA256_HASHES = [
+  'e1da494150c53b51ee14dbfa63c3c51d7c2a0476ed063a509151f63740c288cf',
+  '6f27ecb7b031bf1a507a360c2a601b3d6b3f58ea9749f2546da7dd85ec5ff051',
+  'b1a90bf0f2b8c3c1d586b98b6ec58d788139f72c5fc0b1549487af0ee6d38701',
+  '5e1f4e7467c66b5b6ec0ce94b132755986c2a573802c15c15dc35a00befcb156',
+  '52b05e1d1e8f21588b6ddfa49f4741bf4283fa5a6093b22f9697967b8df9658e',
+];
 
 async function verifyStaticArchivePasscode(
   candidate: string,
-  scope: 'private-archive' | 'ayush-folder'
+  _scope: 'private-archive' | 'ayush-folder'
 ): Promise<boolean> {
   if (typeof crypto === 'undefined' || !crypto.subtle) {
     return false;
   }
-  const salt = scope === 'ayush-folder' ? STATIC_AYUSH_SALT : STATIC_ARCHIVE_SALT;
-  const expectedHash = scope === 'ayush-folder' ? STATIC_AYUSH_SHA256 : STATIC_ARCHIVE_SHA256;
-  const encoded = new TextEncoder().encode(`${salt}:${candidate}`);
+  const normalized = candidate.trim().toLowerCase();
+  if (!normalized) return false;
+  const encoded = new TextEncoder().encode(`${STATIC_ARCHIVE_SALT}:${normalized}`);
   const digest = await crypto.subtle.digest('SHA-256', encoded);
   const hex = Array.from(new Uint8Array(digest))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
-  return hex === expectedHash;
+  return STATIC_ARCHIVE_SHA256_HASHES.includes(hex);
 }
 
 export const PrivateArchiveModal: React.FC<PrivateArchiveModalProps> = ({

@@ -278,23 +278,30 @@ const VAULT_SESSION_SECRET =
     : crypto.randomBytes(32).toString('hex');
 
 const DEFAULT_ARCHIVE_SALT = '36cc6a52e1a8a0fa826d4cfe9b7f726c';
-const DEFAULT_ARCHIVE_HASH =
-  '7f61b6fbb0499a57c38d1a9ae3c5a736e240086e7794978ecab322b11ce2f0dfd52f8a0e794149c5500d25608a7b3e9ca6a6a05be40c8ccff4aeabc2f0d8c723';
-
-const AYUSH_ARCHIVE_SALT = '47fc988c31b9a761cf51a30780507376';
-const AYUSH_ARCHIVE_HASH =
-  '169c0da49be4e9fcd9c37af8a4b1d3b9488678eee6bd73c1c977de102e18189f816fdc8ad4e2ec8d925c66fa6a78ca99d757e0efc7e1792429ad7b0b88a814f5';
+const ARCHIVE_PASSCODE_HASHES = [
+  '2ebc0da9435fbd277dc7c050dd69c7b81a8670bdf0ee22ad2184ac9a28e4c69b0068d125e9c3f0f747aea401f9396bdfb5b6a9c34d2cfe28006982e01f9c5f45',
+  '757899c358b409c40ce0c368536ee4ba0fcd2e0c9b65f9a3883a4489a7f07d3b58becd442b7c46c3d9134514bb028848c806e41a85c60bc54c9a415526b3a579',
+  '59ab1afef0bdaeab5e2842f0293d6d754f1ac1df6118e1d810d50bc1fb64cc1c3fd476b2401ac86c2511322d766d072c3c249783d70c018400616c849805f249',
+  '3a7b054893e6935bbbca5c4bceabb06bdea4649b5f7bdd8cc199538e85051da43272ac7539944076e34f71d6f625320213e642231e0b20319000ad3e54d3e52b',
+  'd1b40e191e3e001cb6acc614fc53f3b70d845a0e42ff5941e7c2ec5fa6fd7d9a027e67fc048e720580c49f05105102b8f1f15cc554c12a4ec7c34f6bb34e5194',
+];
 
 type VaultScope = 'private-archive' | 'ayush-folder';
 
 const vaultAttempts = new Map<string, { count: number; resetAt: number }>();
 
-function verifyArchivePasscode(candidate: string, scope: VaultScope = 'private-archive'): boolean {
-  const salt = scope === 'ayush-folder' ? AYUSH_ARCHIVE_SALT : DEFAULT_ARCHIVE_SALT;
-  const expectedHex = scope === 'ayush-folder' ? AYUSH_ARCHIVE_HASH : DEFAULT_ARCHIVE_HASH;
-  const derived = crypto.scryptSync(candidate, salt, 64);
-  const expected = Buffer.from(expectedHex, 'hex');
-  return derived.length === expected.length && crypto.timingSafeEqual(derived, expected);
+function verifyArchivePasscode(candidate: string, _scope: VaultScope = 'private-archive'): boolean {
+  const normalized = candidate.trim().toLowerCase();
+  if (!normalized) return false;
+  const derived = crypto.scryptSync(normalized, DEFAULT_ARCHIVE_SALT, 64);
+  let matched = 0;
+  for (const expectedHex of ARCHIVE_PASSCODE_HASHES) {
+    const expected = Buffer.from(expectedHex, 'hex');
+    if (derived.length === expected.length && crypto.timingSafeEqual(derived, expected)) {
+      matched |= 1;
+    }
+  }
+  return matched === 1;
 }
 
 function issueVaultToken(scope: VaultScope = 'private-archive'): string {

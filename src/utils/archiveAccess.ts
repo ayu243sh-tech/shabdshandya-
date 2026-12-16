@@ -68,7 +68,12 @@ export function isLoveRelatedPoem(poem: Poem): boolean {
   return LOVE_KEYWORD_REGEX.test(text);
 }
 
+export const PUBLIC_MAIN_PAGE_POEM_IDS = new Set<string>([
+  'maurya-duniyadari-ke-dono-pehlu',
+]);
+
 export function isMauryaFolderPoem(poem: Poem): boolean {
+  if (PUBLIC_MAIN_PAGE_POEM_IDS.has(poem.id)) return false;
   if (MAURYA_EARLIER_POEM_IDS.has(poem.id)) return true;
   if (isAyushPeedaPoem(poem)) return true;
   if (isLoveRelatedPoem(poem)) return true;
@@ -81,6 +86,7 @@ export function isProtectedPoem(poem: Poem): boolean {
 }
 
 export function isTodayMainPagePoem(poem: Poem): boolean {
+  if (PUBLIC_MAIN_PAGE_POEM_IDS.has(poem.id)) return true;
   if (isProtectedPoem(poem)) return false;
   if (poem.id === 'classic-ghalib-dil-e-nadan') return false;
   if (isSeriesPoemId(poem.id)) return true;
@@ -91,11 +97,12 @@ export function getTodayMainPagePoems(poems: Poem[]): Poem[] {
   const filtered = poems.filter(isTodayMainPagePoem);
   const rank = (p: Poem): number => {
     if (p.id === 'maurya-farewell-shirt-autograph-selfie') return 0;
-    if (SCHOOL_SERIES_POEM_IDS.has(p.id)) return 1;
-    if (GAON_SERIES_POEM_IDS.has(p.id)) return 2;
-    if (SANGAM_SERIES_POEM_IDS.has(p.id)) return 3;
-    if (GHAT_SERIES_POEM_IDS.has(p.id)) return 4;
-    return 5;
+    if (PUBLIC_MAIN_PAGE_POEM_IDS.has(p.id)) return 1;
+    if (SCHOOL_SERIES_POEM_IDS.has(p.id)) return 2;
+    if (GAON_SERIES_POEM_IDS.has(p.id)) return 3;
+    if (SANGAM_SERIES_POEM_IDS.has(p.id)) return 4;
+    if (GHAT_SERIES_POEM_IDS.has(p.id)) return 5;
+    return 6;
   };
   return filtered.slice().sort((a, b) => rank(a) - rank(b));
 }
