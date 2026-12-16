@@ -163,11 +163,11 @@ const RIYA_MILESTONES: Array<{
   },
   {
     num: '07',
-    shortTag: 'दिल की पुकार',
-    label: 'दिल की सच्ची और आख़िरी पुकार · अनकहा इंतज़ार',
-    title: 'I Love You, Samishtha — We Can Still Fix Everything',
+    shortTag: 'आख़िरी बात',
+    label: 'दिल की सच्ची और आख़िरी बात · बिना किसी शिकायत के',
+    title: 'बस आख़िरी बार एक बात',
     detail:
-      'I LOVE YOU, SAMISHTHA. I STILL LOVE YOU—with the same quiet honesty, the same untouched hope, and every beat of a heart that never truly learned to let you go. I AM STILL WAITING right here, believing with everything I have that WE CAN FIX EVERYTHING.\nख़ामोशी चाहे जितनी गहरी हो, टूटा हर लम्हा फिर से जोड़ा जा सकता है,\nबस एक बार मुड़कर देखो, तुम्हारा आशिक़ तुमको दिख सकता है।',
+      'Main nhi janta tum ye msg kbhi padh bhi paogi but phir bhi likh rha hun. Ab kuch khne ko bacha nhi hai, main bhi thak chuka hun ab roz roz ye sb krte krte, isliye bs akhiri bar ek bat keh rha hun. Us din jb insta pe hmari bat ho rhi thi toh tumne Sorry likha aur uske niche "Mera koi intention nhi tha ki main tumhe cheat kru"—aur ye line tumne fr delete kr di thi pr sorry nhi delete kiya tha. Maine isliye pucha bhi tha ki sorry kisliye kha, pr tumne kuch bola nhi isliye maine bhi phir kuch nhi kha. Koi bat hai agr jo tum bta nhi pa rhi ho, tumhe lg rha ho ki mujhe bura lge, toh please bta dena—mujhe bura nhi lgega, agr aesi koi bat ho toh bta dena. Aur agr ye meri sirf misunderstanding hai toh maaf krna mujhe pr sacchi main ab kbhi nhi aaunga na hmari kbhi bat hogi tumne upar dekh hi liya hoga ki main apni story i means meri story 16 ko hi end kr chuka hun. Now Ayush Maurya is completely dead for you. Bye hope koi mere jaisa preshan krne wale fr na mile 😅\nख़ामोशी चाहे जितनी गहरी हो, टूटा हर लम्हा फिर से जोड़ा जा सकता है,\nबस एक बार मुड़कर देखो, तुम्हारा आशिक़ तुमको दिख सकता है।',
   },
 ];
 

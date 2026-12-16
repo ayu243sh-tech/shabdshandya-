@@ -1,5 +1,13 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
 
 export interface MemoryPhoto {
   id: string;
@@ -171,15 +179,50 @@ interface SamishthaMemoryGalleryProps {
   onBack: () => void;
 }
 
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 3;
+
 export const SamishthaMemoryGallery: React.FC<SamishthaMemoryGalleryProps> = ({
   onBack,
 }) => {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [zoom, setZoom] = useState<number>(MIN_ZOOM);
+  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isDraggingPhoto, setIsDraggingPhoto] = useState<boolean>(false);
+  const [isDraggingZoomTrack, setIsDraggingZoomTrack] = useState<boolean>(false);
+
+  const zoomTrackRef = useRef<HTMLDivElement | null>(null);
+  const panDragStartRef = useRef<{
+    pointerX: number;
+    pointerY: number;
+    originX: number;
+    originY: number;
+  } | null>(null);
 
   const activePhoto =
     lightboxIndex !== null && SAMISHTHA_MEMORY_PHOTOS[lightboxIndex]
       ? SAMISHTHA_MEMORY_PHOTOS[lightboxIndex]
       : null;
+
+  const clampZoom = (value: number) =>
+    Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(value * 100) / 100));
+
+  const applyZoom = (nextValue: number) => {
+    const clamped = clampZoom(nextValue);
+    setZoom(clamped);
+    if (clamped <= MIN_ZOOM) {
+      setPan({ x: 0, y: 0 });
+    }
+  };
+
+  const resetZoom = () => {
+    setZoom(MIN_ZOOM);
+    setPan({ x: 0, y: 0 });
+  };
+
+  useEffect(() => {
+    resetZoom();
+  }, [lightboxIndex]);
 
   useEffect(() => {
     if (lightboxIndex === null) return;
@@ -197,11 +240,91 @@ export const SamishthaMemoryGallery: React.FC<SamishthaMemoryGalleryProps> = ({
             : (prev - 1 + SAMISHTHA_MEMORY_PHOTOS.length) %
               SAMISHTHA_MEMORY_PHOTOS.length
         );
+      } else if (e.key === '+' || e.key === '=') {
+        setZoom((z) => clampZoom(z + 0.25));
+      } else if (e.key === '-' || e.key === '_') {
+        setZoom((z) => {
+          const next = clampZoom(z - 0.25);
+          if (next <= MIN_ZOOM) setPan({ x: 0, y: 0 });
+          return next;
+        });
+      } else if (e.key === '0') {
+        resetZoom();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [lightboxIndex]);
+
+  const updateZoomFromTrackClientY = (clientY: number) => {
+    const track = zoomTrackRef.current;
+    if (!track) return;
+    const rect = track.getBoundingClientRect();
+    if (rect.height <= 0) return;
+    const ratioFromBottom = Math.min(
+      1,
+      Math.max(0, (rect.bottom - clientY) / rect.height)
+    );
+    applyZoom(MIN_ZOOM + ratioFromBottom * (MAX_ZOOM - MIN_ZOOM));
+  };
+
+  const handleZoomTrackPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setIsDraggingZoomTrack(true);
+    updateZoomFromTrackClientY(e.clientY);
+  };
+
+  const handleZoomTrackPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDraggingZoomTrack) return;
+    e.stopPropagation();
+    updateZoomFromTrackClientY(e.clientY);
+  };
+
+  const handleZoomTrackPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDraggingZoomTrack) return;
+    e.stopPropagation();
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    setIsDraggingZoomTrack(false);
+  };
+
+  const handlePhotoPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (zoom <= MIN_ZOOM) return;
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setIsDraggingPhoto(true);
+    panDragStartRef.current = {
+      pointerX: e.clientX,
+      pointerY: e.clientY,
+      originX: pan.x,
+      originY: pan.y,
+    };
+  };
+
+  const handlePhotoPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDraggingPhoto || !panDragStartRef.current) return;
+    const dx = e.clientX - panDragStartRef.current.pointerX;
+    const dy = e.clientY - panDragStartRef.current.pointerY;
+    const maxOffset = (zoom - 1) * 260;
+    setPan({
+      x: Math.max(-maxOffset, Math.min(maxOffset, panDragStartRef.current.originX + dx)),
+      y: Math.max(-maxOffset, Math.min(maxOffset, panDragStartRef.current.originY + dy)),
+    });
+  };
+
+  const handlePhotoPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDraggingPhoto) return;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    setIsDraggingPhoto(false);
+    panDragStartRef.current = null;
+  };
+
+  const zoomPercent = Math.round(zoom * 100);
+  const zoomRatio = ((zoom - MIN_ZOOM) / (MAX_ZOOM - MIN_ZOOM)) * 100;
 
   return (
     <div className="space-y-8">
@@ -253,7 +376,7 @@ export const SamishthaMemoryGallery: React.FC<SamishthaMemoryGalleryProps> = ({
         ))}
       </div>
 
-      {/* Clean Full-Resolution Lightbox */}
+      {/* Clean Full-Resolution Lightbox with Side Vertical Zoom Scroll */}
       {activePhoto && lightboxIndex !== null && (
         <div
           className="fixed inset-0 z-50 bg-[#1F0711]/92 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
@@ -271,49 +394,178 @@ export const SamishthaMemoryGallery: React.FC<SamishthaMemoryGalleryProps> = ({
                 {lightboxIndex + 1} / {SAMISHTHA_MEMORY_PHOTOS.length}
               </p>
 
-              <button
-                type="button"
-                onClick={() => setLightboxIndex(null)}
-                className="p-2 rounded-lg bg-[#FFF8FA] hover:bg-[#FCE7ED] text-[#50142A] border border-[#EBCAD5] transition-colors shrink-0"
-                aria-label="Close"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
+              <div className="flex items-center gap-2">
+                {zoom > MIN_ZOOM && (
+                  <button
+                    type="button"
+                    onClick={resetZoom}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#FFF8FA] hover:bg-[#FCE7ED] text-[#50142A] border border-[#EBCAD5] text-xs font-ui-hi transition-colors shrink-0 tabular-nums"
+                    aria-label="Reset zoom"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-[#9D174D]" aria-hidden="true" />
+                    <span>{zoomPercent}%</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setLightboxIndex(null)}
+                  className="p-2 rounded-lg bg-[#FFF8FA] hover:bg-[#FCE7ED] text-[#50142A] border border-[#EBCAD5] transition-colors shrink-0"
+                  aria-label="Close"
+                >
+                  <X className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
-            <div className="relative flex-1 min-h-[300px] bg-[#190810] flex items-center justify-center p-3 sm:p-5 overflow-hidden">
+            <div
+              className={`relative flex-1 min-h-[300px] bg-[#190810] flex items-center justify-center p-3 sm:p-5 overflow-hidden select-none ${
+                zoom > MIN_ZOOM
+                  ? isDraggingPhoto
+                    ? 'cursor-grabbing'
+                    : 'cursor-grab'
+                  : 'cursor-zoom-in'
+              }`}
+              onDoubleClick={() => {
+                if (zoom > MIN_ZOOM) {
+                  resetZoom();
+                } else {
+                  applyZoom(2);
+                }
+              }}
+              onWheel={(e) => {
+                const delta = e.deltaY < 0 ? 0.15 : -0.15;
+                applyZoom(zoom + delta);
+              }}
+              onPointerDown={handlePhotoPointerDown}
+              onPointerMove={handlePhotoPointerMove}
+              onPointerUp={handlePhotoPointerUp}
+              onPointerCancel={handlePhotoPointerUp}
+            >
               <img
                 src={activePhoto.src}
                 alt={activePhoto.alt}
+                draggable={false}
                 referrerPolicy="no-referrer"
-                className="max-w-full max-h-[75vh] w-auto h-auto object-contain rounded-lg"
+                style={{
+                  transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+                }}
+                className={`max-w-full max-h-[75vh] w-auto h-auto object-contain rounded-lg ${
+                  isDraggingPhoto || isDraggingZoomTrack
+                    ? 'transition-none'
+                    : 'transition-transform duration-150 ease-out'
+                }`}
               />
 
+              {/* Previous & Next Photo Arrows */}
               <button
                 type="button"
-                onClick={() =>
+                onClick={(e) => {
+                  e.stopPropagation();
                   setLightboxIndex(
                     (lightboxIndex - 1 + SAMISHTHA_MEMORY_PHOTOS.length) %
                       SAMISHTHA_MEMORY_PHOTOS.length
-                  )
-                }
-                className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-[#FFF8FA]/90 hover:bg-[#FFF8FA] text-[#50142A] border border-[#EBCAD5] shadow-md transition-colors"
+                  );
+                }}
+                className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 z-10 p-2.5 rounded-full bg-[#FFF8FA]/90 hover:bg-[#FFF8FA] text-[#50142A] border border-[#EBCAD5] shadow-md transition-colors"
                 aria-label="Previous photo"
               >
                 <ChevronLeft className="w-5 h-5" aria-hidden="true" />
               </button>
               <button
                 type="button"
-                onClick={() =>
+                onClick={(e) => {
+                  e.stopPropagation();
                   setLightboxIndex(
                     (lightboxIndex + 1) % SAMISHTHA_MEMORY_PHOTOS.length
-                  )
-                }
-                className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-[#FFF8FA]/90 hover:bg-[#FFF8FA] text-[#50142A] border border-[#EBCAD5] shadow-md transition-colors"
+                  );
+                }}
+                className="absolute right-14 sm:right-16 top-1/2 -translate-y-1/2 z-10 p-2.5 rounded-full bg-[#FFF8FA]/90 hover:bg-[#FFF8FA] text-[#50142A] border border-[#EBCAD5] shadow-md transition-colors"
                 aria-label="Next photo"
               >
                 <ChevronRight className="w-5 h-5" aria-hidden="true" />
               </button>
+
+              {/* Floating Side Vertical Zoom Scroll Bar (0px layout impact on photo size) */}
+              <div
+                onClick={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
+                onWheel={(e) => {
+                  e.stopPropagation();
+                  const delta = e.deltaY < 0 ? 0.15 : -0.15;
+                  applyZoom(zoom + delta);
+                }}
+                className="absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-2 py-2.5 px-1.5 rounded-full bg-[#1F0711]/85 border border-[#EBCAD5]/35 backdrop-blur-md shadow-lg"
+                aria-label="Vertical zoom control"
+              >
+                <button
+                  type="button"
+                  onClick={() => applyZoom(zoom + 0.25)}
+                  disabled={zoom >= MAX_ZOOM}
+                  className="p-1.5 rounded-full text-[#FFF8FA] hover:bg-[#9D174D]/80 disabled:opacity-35 transition-colors"
+                  aria-label="Zoom in"
+                >
+                  <ZoomIn className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+
+                {/* Vertical Draggable Scroll Track */}
+                <div
+                  ref={zoomTrackRef}
+                  role="slider"
+                  tabIndex={0}
+                  aria-label="Photo zoom level"
+                  aria-valuemin={100}
+                  aria-valuemax={300}
+                  aria-valuenow={zoomPercent}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
+                      e.preventDefault();
+                      applyZoom(zoom + 0.15);
+                    } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
+                      e.preventDefault();
+                      applyZoom(zoom - 0.15);
+                    }
+                  }}
+                  onPointerDown={handleZoomTrackPointerDown}
+                  onPointerMove={handleZoomTrackPointerMove}
+                  onPointerUp={handleZoomTrackPointerUp}
+                  onPointerCancel={handleZoomTrackPointerUp}
+                  className="relative w-5 h-32 sm:h-40 flex items-center justify-center cursor-ns-resize touch-none"
+                >
+                  {/* Track Rail */}
+                  <div className="w-1 h-full rounded-full bg-[#FFF8FA]/25 overflow-hidden relative">
+                    {/* Filled Zoom Progress from Bottom */}
+                    <div
+                      style={{ height: `${zoomRatio}%` }}
+                      className="absolute bottom-0 inset-x-0 bg-[#F472B6] rounded-full"
+                    />
+                  </div>
+                  {/* Draggable Thumb */}
+                  <div
+                    style={{ bottom: `calc(${zoomRatio}% - 7px)` }}
+                    className="absolute left-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-[#FFF8FA] border-2 border-[#9D174D] shadow-md pointer-events-none"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => applyZoom(zoom - 0.25)}
+                  disabled={zoom <= MIN_ZOOM}
+                  className="p-1.5 rounded-full text-[#FFF8FA] hover:bg-[#9D174D]/80 disabled:opacity-35 transition-colors"
+                  aria-label="Zoom out"
+                >
+                  <ZoomOut className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={resetZoom}
+                  title="Reset zoom to 100%"
+                  className="text-[10px] font-ui-hi font-medium text-[#FCE7ED] hover:text-white tabular-nums px-1"
+                >
+                  {zoomPercent}%
+                </button>
+              </div>
             </div>
           </div>
         </div>
