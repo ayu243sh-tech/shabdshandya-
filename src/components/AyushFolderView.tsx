@@ -55,31 +55,15 @@ export const AyushFolderView: React.FC<AyushFolderViewProps> = ({
         <section className="bg-[#1E1B18] text-[#FBF7F0] border border-[#383129] rounded-2xl overflow-hidden">
           <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
             <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-between space-y-6">
-              <div className="space-y-4">
-                <p className="text-xs font-ui-hi text-[#F59E0B]">
-                  आयुष मौर्या का निजी पांडुलिपि कक्ष · आत्मचिंतन, पश्चात्ताप व क़लम की डायरी
-                </p>
-
+              <div>
                 <h1 className="font-brush-calligraphy font-bold text-4xl sm:text-5xl text-[#FBF7F0] leading-tight text-balance">
                   Ayush
                 </h1>
-
-                <p className="font-prose-hi text-base sm:text-lg text-[#D6CFC2] leading-relaxed max-w-2xl">
-                  जहाँ शब्द किसी दिखावे के लिए नहीं, बल्कि रात के सन्नाटे में अपने ही मन से सच बोलने के लिए लिखे गए हैं। अधूरी नींद, पूरी यादें, अपनों से की गई क्षमा-याचना, तन्हाई की शामें और वह क़लम जिसने बिना किसी सवाल के हर अनकहा बोझ सँभाला।
-                </p>
               </div>
 
               <blockquote className="py-4 border-y border-[#383129] font-prose-hi italic text-base sm:text-lg text-[#FDE68A] leading-relaxed">
                 “जब कोई न हो पास, यह काग़ज़ पर सुकून बिछा देती है—मेरी दोस्त, मेरी क़लम—बिखरे दिल को फिर से बुन देती है।”
               </blockquote>
-
-              <div className="flex flex-wrap items-center gap-3 text-xs font-ui-hi text-[#A8A29E]">
-                <span>रात की डायरी</span>
-                <span aria-hidden="true">·</span>
-                <span>आत्मस्वीकार और क्षमा</span>
-                <span aria-hidden="true">·</span>
-                <span>मेरी दोस्त, मेरी क़लम</span>
-              </div>
             </div>
 
             <div className="lg:col-span-5 relative min-h-[250px] lg:min-h-full bg-[#141210] border-t lg:border-t-0 lg:border-l border-[#383129]">
@@ -89,14 +73,6 @@ export const AyushFolderView: React.FC<AyushFolderViewProps> = ({
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover opacity-90"
               />
-              <div className="absolute inset-x-0 bottom-0 p-5 bg-gradient-to-t from-[#141210]/90 via-[#141210]/45 to-transparent text-[#FBF7F0]">
-                <p className="text-xs font-ui-hi text-[#FCD34D]">
-                  लेखन मेज़ और अर्धरात्रि का मौन
-                </p>
-                <p className="font-display-hi text-lg leading-snug mt-0.5">
-                  अधूरी नींद, पूरी यादें और क़लम
-                </p>
-              </div>
             </div>
           </div>
         </section>

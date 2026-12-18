@@ -23,9 +23,7 @@ export const MAURYA_EARLIER_POEM_IDS = new Set<string>([
   'maurya-meri-dost-meri-kalam',
 ]);
 
-export const LOVE_SERIES_POEM_IDS = new Set<string>([
-  'maurya-sawan-ki-kajari-jhoola-bagiya',
-]);
+export const LOVE_SERIES_POEM_IDS = new Set<string>([]);
 
 const LOVE_KEYWORD_REGEX =
   /(प्यार|प्रेम|इश्क़|मोहब्बत|महबूब|आशिक़|सनम|दिलबर|राधा|इज़हार|बेवफ़ा|प्रेमिका|pyaar|pyar|love|ishq|mohabbat)/i;
@@ -69,6 +67,7 @@ export function isLoveRelatedPoem(poem: Poem): boolean {
 }
 
 export const PUBLIC_MAIN_PAGE_POEM_IDS = new Set<string>([
+  'maurya-ek-din-ek-kitab-likhunga',
   'maurya-duniyadari-ke-dono-pehlu',
   'maurya-school-me-mohabbat-naadan',
   'maurya-aakhiri-bench-ka-imtihan',
@@ -101,7 +100,7 @@ export function isTodayMainPagePoem(poem: Poem): boolean {
 export function getTodayMainPagePoems(poems: Poem[]): Poem[] {
   const filtered = poems.filter(isTodayMainPagePoem);
   const rank = (p: Poem): number => {
-    if (p.id === 'maurya-farewell-shirt-autograph-selfie') return 0;
+    if (p.id === 'maurya-ek-din-ek-kitab-likhunga') return 0;
     if (PUBLIC_MAIN_PAGE_POEM_IDS.has(p.id)) return 1;
     if (SCHOOL_SERIES_POEM_IDS.has(p.id)) return 2;
     if (GAON_SERIES_POEM_IDS.has(p.id)) return 3;
@@ -135,7 +134,6 @@ export const AYUSH_POEM_IDS = new Set<string>([
   'maurya-adhoori-neend-aur-poori-yaadein',
   'maurya-main-aur-meri-tanhayi',
   'maurya-meri-dost-meri-kalam',
-  'maurya-sawan-ki-kajari-jhoola-bagiya',
   'classic-ghalib-dil-e-nadan',
 ]);
 

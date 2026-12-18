@@ -286,16 +286,23 @@ const ARCHIVE_PASSCODE_HASHES = [
   'd1b40e191e3e001cb6acc614fc53f3b70d845a0e42ff5941e7c2ec5fa6fd7d9a027e67fc048e720580c49f05105102b8f1f15cc554c12a4ec7c34f6bb34e5194',
 ];
 
+const AYUSH_FOLDER_PASSCODE_HASHES = [
+  '08abe973e403d7d4b61b3dd2a0aca6e5842532fa5b77f2e4b591376ad5abf0db7d9ebf5c54f7a9d483d4d46bc97ed5bed935633af4c6e23a3613cc969bd4d160',
+  '3a7b054893e6935bbbca5c4bceabb06bdea4649b5f7bdd8cc199538e85051da43272ac7539944076e34f71d6f625320213e642231e0b20319000ad3e54d3e52b',
+  'd1b40e191e3e001cb6acc614fc53f3b70d845a0e42ff5941e7c2ec5fa6fd7d9a027e67fc048e720580c49f05105102b8f1f15cc554c12a4ec7c34f6bb34e5194',
+];
+
 type VaultScope = 'private-archive' | 'ayush-folder';
 
 const vaultAttempts = new Map<string, { count: number; resetAt: number }>();
 
-function verifyArchivePasscode(candidate: string, _scope: VaultScope = 'private-archive'): boolean {
+function verifyArchivePasscode(candidate: string, scope: VaultScope = 'private-archive'): boolean {
   const normalized = candidate.trim().toLowerCase();
   if (!normalized) return false;
   const derived = crypto.scryptSync(normalized, DEFAULT_ARCHIVE_SALT, 64);
+  const hashes = scope === 'ayush-folder' ? AYUSH_FOLDER_PASSCODE_HASHES : ARCHIVE_PASSCODE_HASHES;
   let matched = 0;
-  for (const expectedHex of ARCHIVE_PASSCODE_HASHES) {
+  for (const expectedHex of hashes) {
     const expected = Buffer.from(expectedHex, 'hex');
     if (derived.length === expected.length && crypto.timingSafeEqual(derived, expected)) {
       matched |= 1;

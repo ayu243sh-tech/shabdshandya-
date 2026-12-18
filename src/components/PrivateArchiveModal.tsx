@@ -53,9 +53,15 @@ const STATIC_ARCHIVE_SHA256_HASHES = [
   '52b05e1d1e8f21588b6ddfa49f4741bf4283fa5a6093b22f9697967b8df9658e',
 ];
 
+const STATIC_AYUSH_FOLDER_SHA256_HASHES = [
+  'bb85d433490074a41746ba21c33d4a00b5f41f5baa631a8777057b865def1dbf',
+  '5e1f4e7467c66b5b6ec0ce94b132755986c2a573802c15c15dc35a00befcb156',
+  '52b05e1d1e8f21588b6ddfa49f4741bf4283fa5a6093b22f9697967b8df9658e',
+];
+
 async function verifyStaticArchivePasscode(
   candidate: string,
-  _scope: 'private-archive' | 'ayush-folder'
+  scope: 'private-archive' | 'ayush-folder'
 ): Promise<boolean> {
   if (typeof crypto === 'undefined' || !crypto.subtle) {
     return false;
@@ -67,7 +73,9 @@ async function verifyStaticArchivePasscode(
   const hex = Array.from(new Uint8Array(digest))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
-  return STATIC_ARCHIVE_SHA256_HASHES.includes(hex);
+  const allowedHashes =
+    scope === 'ayush-folder' ? STATIC_AYUSH_FOLDER_SHA256_HASHES : STATIC_ARCHIVE_SHA256_HASHES;
+  return allowedHashes.includes(hex);
 }
 
 export const PrivateArchiveModal: React.FC<PrivateArchiveModalProps> = ({
