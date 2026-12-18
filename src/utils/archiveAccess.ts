@@ -70,6 +70,11 @@ export function isLoveRelatedPoem(poem: Poem): boolean {
 
 export const PUBLIC_MAIN_PAGE_POEM_IDS = new Set<string>([
   'maurya-duniyadari-ke-dono-pehlu',
+  'maurya-school-me-mohabbat-naadan',
+  'maurya-aakhiri-bench-ka-imtihan',
+  'maurya-kitab-ke-peeche-chehra',
+  'maurya-hothon-pe-hasi-aur-shikwa',
+  'maurya-rukha-lehja-aur-chuppi',
 ]);
 
 export function isMauryaFolderPoem(poem: Poem): boolean {
