@@ -83,6 +83,8 @@ import { GaonSeriesFolder } from './components/GaonSeriesFolder';
 import { SeriesArchiveFolder } from './components/SeriesArchiveFolder';
 import { FolderDetailView, FolderId } from './components/FolderDetailView';
 import { PrivateArchiveModal, UnlockPromptReason } from './components/PrivateArchiveModal';
+import { LoginGateModal } from './components/LoginGateModal';
+import { DatedNotesSection } from './components/DatedNotesSection';
 
 type AppView =
   | 'discover'
@@ -102,7 +104,7 @@ type PendingUnlockAction =
   | { type: 'poem'; poem: Poem; fromFolderId?: FolderId }
   | { type: 'story'; story: HindiStory; fromFolderId?: FolderId };
 
-const DEFAULT_PUBLIC_POEM_ID = 'maurya-farewell-shirt-autograph-selfie';
+const DEFAULT_PUBLIC_POEM_ID = 'ek-ladka-mohabbat-ek-ladke-ki';
 
 export default function App() {
   const [view, setView] = useState<AppView>('discover');
@@ -135,6 +137,7 @@ export default function App() {
   const [selectedStoryId, setSelectedStoryId] = useState<string>(CURATED_STORIES[0].id);
   const [loadingPoems, setLoadingPoems] = useState<boolean>(false);
   const [authMessage, setAuthMessage] = useState<string>('');
+  const [signingIn, setSigningIn] = useState<boolean>(false);
 
   // Social State
   const [poets, setPoets] = useState<PoetPublicProfile[]>([]);
@@ -403,6 +406,7 @@ export default function App() {
 
   const handleSignIn = async () => {
     setAuthMessage('');
+    setSigningIn(true);
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err: unknown) {
@@ -420,12 +424,14 @@ export default function App() {
           `इस डोमेन (${host}) से लॉगिन अभी अनुमत नहीं है। कृपया Firebase Console → Authentication → Settings → Authorized domains में "${host}" जोड़ें।`
         );
       } else if (code === 'auth/popup-closed-by-user') {
-        setAuthMessage('Google प्रवेश विंडो बंद कर दी गई। लॉगिन के लिए पुनः “प्रवेश करें” दबाएँ।');
+        setAuthMessage('Google प्रवेश विंडो बंद कर दी गई। लॉगिन के लिए पुनः “Google से लॉग-इन करें” दबाएँ।');
       } else {
         setAuthMessage(
           `Google प्रवेश पूरा नहीं हो सका${code ? ` (${code})` : ''}। कृपया पॉपअप अनुमति जाँचकर पुनः प्रयास करें।`
         );
       }
+    } finally {
+      setSigningIn(false);
     }
   };
 
@@ -433,6 +439,10 @@ export default function App() {
     await signOut(auth);
     setProfile(null);
     setPoetProfile(null);
+    setVaultToken(null);
+    setAyushToken(null);
+    setReturnFolderId(null);
+    setView('discover');
   };
 
   const handleToggleSave = async (poemId: string) => {
@@ -854,6 +864,28 @@ export default function App() {
     }
   };
 
+  if (!authReady) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#FBF7F0] text-[#1C1917] p-6 gap-4">
+        <CalligraphyLogo size="lg" />
+        <p className="text-sm font-ui-hi text-[#78716C]">लोड हो रहा है…</p>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-[#FBF7F0] text-[#1C1917]">
+        <OfflineIndicator />
+        <LoginGateModal
+          signingIn={signingIn}
+          errorMessage={authMessage}
+          onSignIn={() => void handleSignIn()}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col text-[#1C1917]">
       {/* Strict 3-Zone Top Bar Contract */}
@@ -1000,6 +1032,9 @@ export default function App() {
       <main className="flex-1">
         {view === 'discover' && (
           <div className="max-w-[1320px] mx-auto px-4 sm:px-8 py-10 sm:py-12 space-y-12">
+            {/* 19 December 2026 & 20 December 2026 Notes */}
+            <DatedNotesSection />
+
             {/* Editorial Split Hero */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch pb-10 border-b border-[#DDD3C2]">
               <div className="lg:col-span-6 flex flex-col justify-center space-y-5">

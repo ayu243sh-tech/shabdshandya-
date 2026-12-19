@@ -75,7 +75,11 @@ export function isAllowedPoetPoem(
     lower.includes('ग़ालिब') ||
     lower.includes('गालिब') ||
     lower.includes('ghalib');
-  return isMaurya || isGhalib;
+  const isEkLadka =
+    lower.includes('एक लड़का') ||
+    lower.includes('एक लड़का') ||
+    lower.includes('ek ladka');
+  return isMaurya || isGhalib || isEkLadka;
 }
 
 function toMillis(ts: unknown): number {

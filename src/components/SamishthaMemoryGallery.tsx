@@ -14,6 +14,9 @@ export interface MemoryPhoto {
   src: string;
   alt: string;
   objectPosition?: 'object-top' | 'object-center';
+  enlargeInLightbox?: boolean;
+  gridScaleClass?: string;
+  gridBgClass?: string;
 }
 
 export const SAMISHTHA_MEMORY_PHOTOS: MemoryPhoto[] = [
@@ -58,6 +61,15 @@ export const SAMISHTHA_MEMORY_PHOTOS: MemoryPhoto[] = [
     src: '/assets/aistudio/Screenshot_from_2026-08-09_18-37-33_d6f49cf4.png',
     alt: 'Samishtha photo 7',
     objectPosition: 'object-top',
+  },
+  {
+    id: 'mem-blue-top-mirror-selfie',
+    src: '/assets/aistudio/image_1c8fa5d5.png',
+    alt: 'Samishtha mirror selfie',
+    objectPosition: 'object-center',
+    enlargeInLightbox: true,
+    gridScaleClass: 'scale-[1.08]',
+    gridBgClass: 'bg-[#121417]',
   },
   {
     id: 'mem-white-floral-collage',
@@ -361,16 +373,22 @@ export const SamishthaMemoryGallery: React.FC<SamishthaMemoryGalleryProps> = ({
             className="group relative aspect-[3/4] w-full rounded-xl overflow-hidden border border-[#EBCAD5] bg-[#FFF8FA] p-1.5 hover:border-[#C87A97] hover:shadow-[0_12px_28px_-14px_rgba(157,23,77,0.28)] transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9D174D]"
             aria-label={photo.alt}
           >
-            <div className="w-full h-full rounded-lg overflow-hidden bg-[#FCEEF2]">
-              <img
-                src={photo.src}
-                alt={photo.alt}
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                className={`w-full h-full object-cover ${
-                  photo.objectPosition ?? 'object-top'
-                } group-hover:scale-[1.04] transition-transform duration-500`}
-              />
+            <div
+              className={`w-full h-full rounded-lg overflow-hidden ${
+                photo.gridBgClass ?? 'bg-[#FCEEF2]'
+              }`}
+            >
+              <div className={`w-full h-full ${photo.gridScaleClass ?? ''}`}>
+                <img
+                  src={photo.src}
+                  alt={photo.alt}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  className={`w-full h-full object-cover ${
+                    photo.objectPosition ?? 'object-top'
+                  } group-hover:scale-[1.04] transition-transform duration-500`}
+                />
+              </div>
             </div>
           </button>
         ))}
@@ -450,7 +468,11 @@ export const SamishthaMemoryGallery: React.FC<SamishthaMemoryGalleryProps> = ({
                 style={{
                   transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
                 }}
-                className={`max-w-full max-h-[75vh] w-auto h-auto object-contain rounded-lg ${
+                className={`${
+                  activePhoto.enlargeInLightbox
+                    ? 'w-[min(86vw,680px)] max-w-full h-auto max-h-[72vh]'
+                    : 'max-w-full max-h-[75vh] w-auto h-auto'
+                } object-contain rounded-lg ${
                   isDraggingPhoto || isDraggingZoomTrack
                     ? 'transition-none'
                     : 'transition-transform duration-150 ease-out'

@@ -68,6 +68,7 @@ export function isLoveRelatedPoem(poem: Poem): boolean {
 
 export const PUBLIC_MAIN_PAGE_POEM_IDS = new Set<string>([
   'maurya-ek-din-ek-kitab-likhunga',
+  'ek-ladka-mohabbat-ek-ladke-ki',
   'maurya-duniyadari-ke-dono-pehlu',
   'maurya-school-me-mohabbat-naadan',
   'maurya-aakhiri-bench-ka-imtihan',
@@ -93,20 +94,21 @@ export function isTodayMainPagePoem(poem: Poem): boolean {
   if (PUBLIC_MAIN_PAGE_POEM_IDS.has(poem.id)) return true;
   if (isProtectedPoem(poem)) return false;
   if (poem.id === 'classic-ghalib-dil-e-nadan') return false;
-  if (isSeriesPoemId(poem.id)) return true;
+  if (isSeriesPoemId(poem.id)) return false;
   return !poem.isCanonical;
 }
 
 export function getTodayMainPagePoems(poems: Poem[]): Poem[] {
   const filtered = poems.filter(isTodayMainPagePoem);
   const rank = (p: Poem): number => {
-    if (p.id === 'maurya-ek-din-ek-kitab-likhunga') return 0;
-    if (PUBLIC_MAIN_PAGE_POEM_IDS.has(p.id)) return 1;
-    if (SCHOOL_SERIES_POEM_IDS.has(p.id)) return 2;
-    if (GAON_SERIES_POEM_IDS.has(p.id)) return 3;
-    if (SANGAM_SERIES_POEM_IDS.has(p.id)) return 4;
-    if (GHAT_SERIES_POEM_IDS.has(p.id)) return 5;
-    return 6;
+    if (p.id === 'ek-ladka-mohabbat-ek-ladke-ki') return 0;
+    if (p.id === 'maurya-ek-din-ek-kitab-likhunga') return 1;
+    if (PUBLIC_MAIN_PAGE_POEM_IDS.has(p.id)) return 2;
+    if (SCHOOL_SERIES_POEM_IDS.has(p.id)) return 3;
+    if (GAON_SERIES_POEM_IDS.has(p.id)) return 4;
+    if (SANGAM_SERIES_POEM_IDS.has(p.id)) return 5;
+    if (GHAT_SERIES_POEM_IDS.has(p.id)) return 6;
+    return 7;
   };
   return filtered.slice().sort((a, b) => rank(a) - rank(b));
 }
