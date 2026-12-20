@@ -1032,9 +1032,6 @@ export default function App() {
       <main className="flex-1">
         {view === 'discover' && (
           <div className="max-w-[1320px] mx-auto px-4 sm:px-8 py-10 sm:py-12 space-y-12">
-            {/* 19 December 2026 & 20 December 2026 Notes */}
-            <DatedNotesSection />
-
             {/* Editorial Split Hero */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch pb-10 border-b border-[#DDD3C2]">
               <div className="lg:col-span-6 flex flex-col justify-center space-y-5">
@@ -1197,6 +1194,9 @@ export default function App() {
                   {loadingPoems ? 'संकलन लोड हो रहा है…' : `${filteredPoems.length} रचनाएँ`}
                 </span>
               </div>
+
+              {/* 19 December 2026 & 20 December 2026 Notes */}
+              <DatedNotesSection />
 
               {filteredPoems.length === 0 ? (
                 <div className="py-16 text-center bg-[#F5EFE4] border border-[#DDD3C2] rounded-2xl">

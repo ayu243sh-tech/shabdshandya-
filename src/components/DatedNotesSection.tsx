@@ -36,9 +36,9 @@ const BandagedHeartIcon: React.FC = () => (
 
 export const DatedNotesSection: React.FC = () => {
   return (
-    <section
+    <div
       aria-label="19 December 2026 and 20 December 2026 Notes"
-      className="pb-10 border-b border-[#DDD3C2]"
+      className="mb-8"
     >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-7">
         {/* 19 December 2026 */}
@@ -92,6 +92,6 @@ export const DatedNotesSection: React.FC = () => {
           </div>
         </article>
       </div>
-    </section>
+    </div>
   );
 };
