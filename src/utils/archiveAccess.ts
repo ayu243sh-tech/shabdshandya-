@@ -69,6 +69,7 @@ export function isLoveRelatedPoem(poem: Poem): boolean {
 export const PUBLIC_MAIN_PAGE_POEM_IDS = new Set<string>([
   'maurya-ek-din-ek-kitab-likhunga',
   'ek-ladka-mohabbat-ek-ladke-ki',
+  'ek-ladka-fir-mile-toh-kaise-milenge',
   'maurya-duniyadari-ke-dono-pehlu',
   'maurya-school-me-mohabbat-naadan',
   'maurya-aakhiri-bench-ka-imtihan',

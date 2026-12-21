@@ -1,9 +1,23 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { ArrowRight, X } from 'lucide-react';
+
+type NoteId = 'dec19' | 'dec20' | 'dec21';
+
+interface DatedNoteMeta {
+  id: NoteId;
+  dateHeading: string;
+}
+
+const DATED_NOTES: DatedNoteMeta[] = [
+  { id: 'dec19', dateHeading: '19 December 2026' },
+  { id: 'dec20', dateHeading: '20 December 2026' },
+  { id: 'dec21', dateHeading: '21 December 2026' },
+];
 
 const BandagedHeartIcon: React.FC = () => (
   <svg
     viewBox="0 0 36 32"
-    className="w-7 h-7 mx-auto"
+    className="w-8 h-8 mx-auto"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
     aria-label="Bandaged heart"
@@ -35,63 +49,128 @@ const BandagedHeartIcon: React.FC = () => (
 );
 
 export const DatedNotesSection: React.FC = () => {
+  const [activeNoteId, setActiveNoteId] = useState<NoteId | null>(null);
+
+  useEffect(() => {
+    if (!activeNoteId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActiveNoteId(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeNoteId]);
+
+  const activeNote = DATED_NOTES.find((n) => n.id === activeNoteId) ?? null;
+
   return (
-    <div
-      aria-label="19 December 2026 and 20 December 2026 Notes"
-      className="mb-8"
-    >
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-7">
-        {/* 19 December 2026 */}
-        <article className="bg-[#F5EFE4] border border-[#DDD3C2] rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-5">
-          <div className="pb-3 border-b border-[#DDD3C2]">
-            <h2 className="font-display-hi text-2xl sm:text-3xl text-[#1C1917] tracking-wide">
-              19 December 2026
-            </h2>
-          </div>
+    <>
+      <div
+        aria-label="19 December 2026, 20 December 2026 and 21 December 2026 Notes"
+        className="mb-8"
+      >
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-7">
+          {DATED_NOTES.map((note) => (
+            <button
+              key={note.id}
+              type="button"
+              onClick={() => setActiveNoteId(note.id)}
+              className="group bg-[#F5EFE4] border border-[#DDD3C2] hover:border-[#C7B8A1] rounded-2xl px-6 py-6 sm:py-7 text-left flex items-center justify-between gap-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A3412]"
+            >
+              <h2 className="font-display-hi text-xl sm:text-2xl text-[#1C1917] group-hover:text-[#9A3412] transition-colors tracking-wide">
+                {note.dateHeading}
+              </h2>
 
-          <div className="flex-1 flex flex-col items-center justify-center text-center space-y-4 py-2">
-            <p className="font-prose-hi text-xl sm:text-2xl font-medium text-[#991B1B] leading-snug">
-              ‘Sometimes efforts are useless’
-            </p>
+              <span className="inline-flex items-center gap-1 text-xs font-ui-hi font-medium text-[#9A3412] shrink-0 whitespace-nowrap">
+                <span>पढ़ें</span>
+                <ArrowRight
+                  className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
 
-            <BandagedHeartIcon />
-
-            <blockquote className="font-prose-hi text-base sm:text-lg leading-relaxed space-y-1">
-              <p className="text-[#1C1917] font-semibold">
-                “When you love someone more than they deserve,
-              </p>
-              <p className="text-[#6B4A1E] font-medium">
-                Surely they will hurt you more than you deserve.”
-              </p>
-            </blockquote>
-          </div>
-        </article>
-
-        {/* 20 December 2026 */}
-        <article className="bg-[#F5EFE4] border border-[#DDD3C2] rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-5">
-          <div className="pb-3 border-b border-[#DDD3C2]">
-            <h2 className="font-display-hi text-2xl sm:text-3xl text-[#1C1917] tracking-wide">
-              20 December 2026
-            </h2>
-          </div>
-
-          <div className="flex-1 flex flex-col items-center justify-center text-center space-y-4 py-2">
-            <div className="font-prose-hi text-base sm:text-lg text-[#1C1917] font-medium leading-relaxed">
-              <p>If a person can love you Unconditionally, then</p>
-              <p>That person can hate you Unbelievable also !</p>
+      {/* Modal Reader for Selected Date */}
+      {activeNote && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={activeNote.dateHeading}
+          onClick={() => setActiveNoteId(null)}
+          className="fixed inset-0 z-50 bg-[#1C1917]/65 backdrop-blur-[2px] flex items-center justify-center p-4 sm:p-6"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg bg-[#F5EFE4] border border-[#DDD3C2] rounded-2xl shadow-2xl overflow-hidden"
+          >
+            <div className="px-6 py-4 border-b border-[#DDD3C2] flex items-center justify-between gap-4 bg-[#EFE6D6]">
+              <h2 className="font-display-hi text-2xl text-[#1C1917] tracking-wide">
+                {activeNote.dateHeading}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setActiveNoteId(null)}
+                aria-label="Close"
+                className="p-2 rounded-lg hover:bg-[#E4D7C1] text-[#1C1917] transition-colors shrink-0"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
             </div>
 
-            <p className="font-prose-hi text-xl sm:text-2xl font-semibold text-[#1E1B75] leading-snug">
-              Because !
-            </p>
+            <div className="p-7 sm:p-9">
+              {activeNote.id === 'dec19' && (
+                <div className="flex flex-col items-center justify-center text-center space-y-5">
+                  <p className="font-prose-hi text-2xl font-medium text-[#991B1B] leading-snug">
+                    ‘Sometimes efforts are useless’
+                  </p>
 
-            <blockquote className="border-l-[3px] border-[#1C1917] pl-4 text-left font-prose-hi text-base sm:text-lg font-medium text-[#7F1D1D] leading-relaxed">
-              <p>“A beautiful mirror can turn into,</p>
-              <p>Dangerous weapon when broken.”</p>
-            </blockquote>
+                  <BandagedHeartIcon />
+
+                  <blockquote className="font-prose-hi text-lg leading-relaxed space-y-1.5">
+                    <p className="text-[#1C1917] font-semibold">
+                      “When you love someone more than they deserve,
+                    </p>
+                    <p className="text-[#6B4A1E] font-medium">
+                      Surely they will hurt you more than you deserve.”
+                    </p>
+                  </blockquote>
+                </div>
+              )}
+
+              {activeNote.id === 'dec20' && (
+                <div className="flex flex-col items-center justify-center text-center space-y-5">
+                  <div className="font-prose-hi text-lg text-[#1C1917] font-medium leading-relaxed space-y-0.5">
+                    <p>If a person can love you Unconditionally, then</p>
+                    <p>That person can hate you Unbelievable also !</p>
+                  </div>
+
+                  <p className="font-prose-hi text-2xl font-semibold text-[#1E1B75] leading-snug">
+                    Because !
+                  </p>
+
+                  <blockquote className="border-l-[3px] border-[#1C1917] pl-4 text-left font-prose-hi text-lg font-medium text-[#7F1D1D] leading-relaxed">
+                    <p>“A beautiful mirror can turn into,</p>
+                    <p>Dangerous weapon when broken.”</p>
+                  </blockquote>
+                </div>
+              )}
+
+              {activeNote.id === 'dec21' && (
+                <div className="flex flex-col items-center justify-center text-center py-4">
+                  <blockquote className="font-prose-hi text-xl sm:text-2xl font-medium text-[#1C1917] leading-relaxed space-y-2">
+                    <p>chlo aaj phir ek raat ched dete hai,</p>
+                    <p className="text-[#9A3412]">asish aur riya ki bat ched dete hai</p>
+                  </blockquote>
+                </div>
+              )}
+            </div>
           </div>
-        </article>
-      </div>
-    </div>
+        </div>
+      )}
+    </>
   );
 };

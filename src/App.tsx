@@ -85,9 +85,13 @@ import { FolderDetailView, FolderId } from './components/FolderDetailView';
 import { PrivateArchiveModal, UnlockPromptReason } from './components/PrivateArchiveModal';
 import { LoginGateModal } from './components/LoginGateModal';
 import { DatedNotesSection } from './components/DatedNotesSection';
+import { BooksSectionView } from './components/BooksSectionView';
+import { InteractiveFoldBook } from './components/InteractiveFoldBook';
+import { DHAI_AKSHAR_BOOK } from './data/dhaiAksharBookData';
 
 type AppView =
   | 'discover'
+  | 'books'
   | 'folderDetail'
   | 'reader'
   | 'stories'
@@ -108,6 +112,17 @@ const DEFAULT_PUBLIC_POEM_ID = 'ek-ladka-mohabbat-ek-ladke-ki';
 
 export default function App() {
   const [view, setView] = useState<AppView>('discover');
+  const [autoOpenBook, setAutoOpenBook] = useState<boolean>(false);
+  const [heroBookIndex, setHeroBookIndex] = useState<number>(() => {
+    try {
+      const raw = localStorage.getItem('shabdsandhya_dhai_akshar_last_page_v1');
+      if (!raw) return 0;
+      const n = Number(raw);
+      return Number.isInteger(n) && n >= 0 && n <= DHAI_AKSHAR_BOOK.pages.length ? n : 0;
+    } catch {
+      return 0;
+    }
+  });
   const [activeFolderId, setActiveFolderId] = useState<FolderId>('founder');
   const [returnFolderId, setReturnFolderId] = useState<FolderId | null>(null);
   const [user, setUser] = useState<User | null>(null);
@@ -151,6 +166,21 @@ export default function App() {
   // Discover filters
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [moodFilter, setMoodFilter] = useState<string>('सभी');
+
+  // Keep hero book page synced with full Books tab reader
+  useEffect(() => {
+    if (view !== 'discover') return;
+    try {
+      const raw = localStorage.getItem('shabdsandhya_dhai_akshar_last_page_v1');
+      if (!raw) return;
+      const n = Number(raw);
+      if (Number.isInteger(n) && n >= 0 && n <= DHAI_AKSHAR_BOOK.pages.length) {
+        setHeroBookIndex(n);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [view]);
 
   // Auth listener + redirect result handling
   useEffect(() => {
@@ -924,6 +954,20 @@ export default function App() {
             </button>
             <button
               type="button"
+              onClick={() => {
+                setReturnFolderId(null);
+                setAutoOpenBook(false);
+                setView('books');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#1C1917] ${
+                view === 'books' ? 'text-[#1C1917] border-b border-[#9A3412]' : ''
+              }`}
+            >
+              पुस्तकें
+            </button>
+            <button
+              type="button"
               onClick={handleOpenStoriesView}
               className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#1C1917] ${
                 view === 'stories' || view === 'storyReader' || view === 'composeStory'
@@ -987,6 +1031,18 @@ export default function App() {
             }
           >
             संग्रह
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setReturnFolderId(null);
+              setAutoOpenBook(false);
+              setView('books');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className={view === 'books' ? 'text-[#9A3412] font-semibold' : ''}
+          >
+            पुस्तकें
           </button>
           <button
             type="button"
@@ -1072,34 +1128,62 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Matching Height Hero Visual Frame */}
-              <div className="lg:col-span-6">
-                <button
-                  type="button"
-                  onClick={() => handleOpenPoem(featuredPoem)}
-                  className="group relative w-full h-full min-h-[290px] sm:min-h-[360px] rounded-2xl overflow-hidden border border-[#DDD3C2] text-left block"
-                >
-                  <SceneryStage
-                    sceneryUrl={featuredPoem.sceneryUrl}
-                    scenerySvg={featuredPoem.scenerySvg}
-                    preferSvg={Boolean(featuredPoem.scenerySvg)}
-                    sceneryCaption={featuredPoem.sceneryCaption}
-                    title={featuredPoem.title}
-                    variant="card"
-                    className="w-full h-full group-hover:scale-[1.02] transition-transform duration-700"
+              {/* Live Interactive Single-Stack Book (Read & Fold Directly From Cover!) */}
+              <div className="lg:col-span-6 flex flex-col items-center justify-center lg:items-end py-2">
+                <div className="w-[270px] sm:w-[315px] lg:w-[335px] flex flex-col items-center">
+                  <InteractiveFoldBook
+                    pages={DHAI_AKSHAR_BOOK.pages}
+                    currentIndex={heroBookIndex}
+                    onIndexChange={(nextIdx) => {
+                      setHeroBookIndex(nextIdx);
+                      try {
+                        localStorage.setItem(
+                          'shabdsandhya_dhai_akshar_last_page_v1',
+                          String(nextIdx)
+                        );
+                      } catch {
+                        // ignore storage errors
+                      }
+                    }}
+                    compact
+                    onJumpToPage={(pageNum) => {
+                      setHeroBookIndex(pageNum);
+                      try {
+                        localStorage.setItem(
+                          'shabdsandhya_dhai_akshar_last_page_v1',
+                          String(pageNum)
+                        );
+                      } catch {
+                        // ignore storage errors
+                      }
+                    }}
+                    onReturnToCover={() => {
+                      setHeroBookIndex(0);
+                      try {
+                        localStorage.setItem(
+                          'shabdsandhya_dhai_akshar_last_page_v1',
+                          '0'
+                        );
+                      } catch {
+                        // ignore storage errors
+                      }
+                    }}
+                    className="w-full"
                   />
-                  <div className="absolute bottom-0 inset-x-0 p-6 sm:p-8 text-[#FBF7F0]">
-                    <p className="text-xs font-ui-hi opacity-85 mb-1.5">
-                      संध्या की चुनी हुई रचना · {featuredPoem.poetName}
-                    </p>
-                    <p className="font-display-hi text-2xl sm:text-3xl leading-snug mb-2">
-                      {featuredPoem.title}
-                    </p>
-                    <p className="font-prose-hi text-sm sm:text-base opacity-90 line-clamp-2">
-                      “{featuredPoem.lines.slice(0, 2).join(' ')}”
-                    </p>
-                  </div>
-                </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReturnFolderId(null);
+                      setAutoOpenBook(true);
+                      setView('books');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="mt-2 text-xs font-ui-hi font-medium text-[#7C1D28] hover:underline underline-offset-4 transition-colors whitespace-nowrap"
+                  >
+                    बड़े पन्ने पर पढ़ें →
+                  </button>
+                </div>
               </div>
             </section>
 
@@ -1335,6 +1419,18 @@ export default function App() {
               )}
             </section>
           </div>
+        )}
+
+        {view === 'books' && (
+          <BooksSectionView
+            key={autoOpenBook ? 'open' : 'shelf'}
+            initialOpen={autoOpenBook}
+            onBackHome={() => {
+              setAutoOpenBook(false);
+              setView('discover');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
         )}
 
         {view === 'folderDetail' &&
