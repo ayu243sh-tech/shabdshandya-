@@ -2,6 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  enableNetwork,
   getDoc,
   getDocs,
   increment,
@@ -16,7 +17,13 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { User } from 'firebase/auth';
-import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import {
+  db,
+  ensureFirestoreConnection,
+  handleFirestoreError,
+  isFirestoreOfflineError,
+  OperationType,
+} from '../lib/firebase';
 import {
   PoemForm,
   PoemLike,
@@ -29,6 +36,50 @@ function toMillis(ts: unknown): number {
   return Date.now();
 }
 
+const POET_CACHE_PREFIX = 'shabdsandhya_poet_profile_';
+
+function readCachedPoetProfile(
+  user: User,
+  overrides?: Partial<Pick<PoetPublicProfile, 'displayName' | 'bio' | 'favoriteForm'>>
+): PoetPublicProfile {
+  const defaultName =
+    (overrides?.displayName || user.displayName || 'साहित्यकार').trim().slice(0, 80) || 'साहित्यकार';
+  const fallback: PoetPublicProfile = {
+    uid: user.uid,
+    displayName: defaultName,
+    bio: (overrides?.bio || 'हिंदी-उर्दू काव्य और साहित्य प्रेमी।').trim().slice(0, 240),
+    favoriteForm: overrides?.favoriteForm || 'ग़ज़ल',
+    followersCount: 0,
+    followingCount: 0,
+  };
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.localStorage.getItem(`${POET_CACHE_PREFIX}${user.uid}`);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<PoetPublicProfile>;
+    return {
+      uid: user.uid,
+      displayName: String(overrides?.displayName ?? parsed.displayName ?? defaultName),
+      bio: String(overrides?.bio ?? parsed.bio ?? fallback.bio),
+      favoriteForm: (overrides?.favoriteForm ?? parsed.favoriteForm ?? 'ग़ज़ल') as PoemForm,
+      followersCount: typeof parsed.followersCount === 'number' ? parsed.followersCount : 0,
+      followingCount: typeof parsed.followingCount === 'number' ? parsed.followingCount : 0,
+      createdAtMs: typeof parsed.createdAtMs === 'number' ? parsed.createdAtMs : undefined,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+function writeCachedPoetProfile(profile: PoetPublicProfile): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(`${POET_CACHE_PREFIX}${profile.uid}`, JSON.stringify(profile));
+  } catch {
+    // Ignore storage quota issues
+  }
+}
+
 // --- Public Poet Profiles ---
 export async function syncPublicPoetProfile(
   user: User,
@@ -37,9 +88,15 @@ export async function syncPublicPoetProfile(
   const path = `poets/${user.uid}`;
   const poetRef = doc(db, 'poets', user.uid);
 
-  try {
+  const canReach = await ensureFirestoreConnection();
+  if (!canReach) {
+    return readCachedPoetProfile(user, overrides);
+  }
+
+  const runSync = async (): Promise<PoetPublicProfile> => {
     const snap = await getDoc(poetRef);
-    const defaultName = (overrides?.displayName || user.displayName || 'साहित्यकार').trim().slice(0, 80) || 'साहित्यकार';
+    const defaultName =
+      (overrides?.displayName || user.displayName || 'साहित्यकार').trim().slice(0, 80) || 'साहित्यकार';
 
     if (snap.exists()) {
       const data = snap.data();
@@ -69,7 +126,7 @@ export async function syncPublicPoetProfile(
         await updateDoc(poetRef, updatePayload);
       }
 
-      return {
+      const resolved: PoetPublicProfile = {
         uid: user.uid,
         displayName: String(overrides?.displayName ?? data.displayName ?? defaultName),
         bio: String(overrides?.bio ?? data.bio ?? ''),
@@ -78,6 +135,8 @@ export async function syncPublicPoetProfile(
         followingCount: typeof data.followingCount === 'number' ? data.followingCount : 0,
         createdAtMs: toMillis(data.createdAt),
       };
+      writeCachedPoetProfile(resolved);
+      return resolved;
     }
 
     const initial: PoetPublicProfile = {
@@ -95,8 +154,21 @@ export async function syncPublicPoetProfile(
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
+    writeCachedPoetProfile(initial);
     return initial;
+  };
+
+  try {
+    return await runSync();
   } catch (error) {
+    if (isFirestoreOfflineError(error)) {
+      try {
+        await enableNetwork(db);
+        return await runSync();
+      } catch {
+        return readCachedPoetProfile(user, overrides);
+      }
+    }
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }

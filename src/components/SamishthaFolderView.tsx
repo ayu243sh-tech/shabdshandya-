@@ -17,6 +17,9 @@ import {
   SAMISHTHA_MEMORY_PHOTOS,
   SamishthaMemoryGallery,
 } from './SamishthaMemoryGallery';
+import { RiyaLovePortraitCard } from './RiyaLovePortrait';
+import { RiyaAsciiEyesCard } from './RiyaAsciiEyes';
+import { RiyaFlowerGardenCard } from './RiyaFlowerGardenPortrait';
 
 interface SamishthaFolderViewProps {
   stories: HindiStory[];
@@ -627,6 +630,15 @@ export const SamishthaFolderView: React.FC<SamishthaFolderViewProps> = ({
             </div>
           </button>
         </section>
+
+        {/* Interactive 66-Language Typographic Portrait of Riya */}
+        <RiyaLovePortraitCard />
+
+        {/* Animated Monochrome ASCII Eyes & Eyebrows of Riya */}
+        <RiyaAsciiEyesCard />
+
+        {/* Heart Flower Garden & 7,857-Petal Floating Portrait of Riya */}
+        <RiyaFlowerGardenCard />
 
         {/* Riya's Stories */}
         {stories.length > 0 && (

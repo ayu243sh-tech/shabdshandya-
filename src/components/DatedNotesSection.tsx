@@ -76,13 +76,13 @@ export const DatedNotesSection: React.FC = () => {
               key={note.id}
               type="button"
               onClick={() => setActiveNoteId(note.id)}
-              className="group bg-[#F5EFE4] border border-[#DDD3C2] hover:border-[#C7B8A1] rounded-2xl px-6 py-6 sm:py-7 text-left flex items-center justify-between gap-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A3412]"
+              className="group bg-[#F5F0E6] border border-[#C9A042]/45 hover:border-[#121B36] rounded-2xl px-6 py-6 sm:py-7 text-left flex items-center justify-between gap-4 transition-colors shadow-[0_2px_10px_-6px_rgba(18,27,54,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A042]"
             >
-              <h2 className="font-display-hi text-xl sm:text-2xl text-[#1C1917] group-hover:text-[#9A3412] transition-colors tracking-wide">
+              <h2 className="font-display-hi text-xl sm:text-2xl text-[#121B36] group-hover:text-[#A97B1E] transition-colors tracking-wide">
                 {note.dateHeading}
               </h2>
 
-              <span className="inline-flex items-center gap-1 text-xs font-ui-hi font-medium text-[#9A3412] shrink-0 whitespace-nowrap">
+              <span className="inline-flex items-center gap-1 text-xs font-ui-hi font-medium text-[#A97B1E] shrink-0 whitespace-nowrap">
                 <span>पढ़ें</span>
                 <ArrowRight
                   className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"

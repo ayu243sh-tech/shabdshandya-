@@ -18,8 +18,8 @@ function createFirestoreInstance() {
     return initializeFirestore(
       app,
       {
-        experimentalForceLongPolling: true,
-        experimentalLongPollingOptions: { timeoutSeconds: 8 },
+        experimentalAutoDetectLongPolling: true,
+        experimentalLongPollingOptions: { timeoutSeconds: 25 },
       },
       firebaseConfig.firestoreDatabaseId
     );
@@ -117,6 +117,25 @@ let activeProbePromise: Promise<boolean> | null = null;
 let lastProbeResult: boolean | null = null;
 let lastProbeTimestamp = 0;
 
+export function isFirestoreOfflineError(error: unknown): boolean {
+  if (!error) return false;
+  const code =
+    typeof error === 'object' && 'code' in error && typeof (error as { code?: unknown }).code === 'string'
+      ? (error as { code: string }).code.toLowerCase()
+      : '';
+  if (code === 'unavailable' || code === 'failed-precondition') {
+    return true;
+  }
+  const msg = (error instanceof Error ? error.message : String(error)).toLowerCase();
+  return (
+    msg.includes('client is offline') ||
+    msg.includes('offline') ||
+    msg.includes('unavailable') ||
+    msg.includes('could not reach cloud firestore') ||
+    msg.includes('network')
+  );
+}
+
 export async function ensureFirestoreConnection(force = false): Promise<boolean> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     lastProbeResult = false;
@@ -145,7 +164,7 @@ export async function ensureFirestoreConnection(force = false): Promise<boolean>
       lastProbeTimestamp = Date.now();
       return true;
     } catch (error) {
-      if (error instanceof Error && error.message.includes('the client is offline')) {
+      if (isFirestoreOfflineError(error)) {
         console.warn('Firestore client is currently offline; continuing with local archive.');
         lastProbeResult = false;
         lastProbeTimestamp = Date.now();

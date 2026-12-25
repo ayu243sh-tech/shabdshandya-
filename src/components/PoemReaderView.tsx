@@ -36,6 +36,7 @@ import { usePoemRoomPresence } from '../hooks/usePoemRoomPresence';
 import { useVoiceRecitation } from '../hooks/useVoiceRecitation';
 import { SceneryStage } from './SceneryStage';
 import { VoiceRecitationBar } from './VoiceRecitationBar';
+import { formatCommentTime, getSeededCommentsForPoem } from '../data/indianPoemComments';
 
 interface PoemReaderViewProps {
   poem: Poem;
@@ -227,18 +228,24 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
     }
   };
 
+  const seededComments = useMemo(() => getSeededCommentsForPoem(poem), [poem]);
+
+  const combinedCritiques = useMemo(() => {
+    return [...critiques, ...seededComments];
+  }, [critiques, seededComments]);
+
   const visibleCritiques = useMemo(() => {
-    if (!filterBySelectedLine || selectedLineIndex < 0) return critiques;
-    return critiques.filter((c) => c.lineIndex === selectedLineIndex);
-  }, [critiques, filterBySelectedLine, selectedLineIndex]);
+    if (!filterBySelectedLine || selectedLineIndex < 0) return combinedCritiques;
+    return combinedCritiques.filter((c) => c.lineIndex === selectedLineIndex);
+  }, [combinedCritiques, filterBySelectedLine, selectedLineIndex]);
 
   const critiqueCountsByLine = useMemo(() => {
     const map = new Map<number, number>();
-    for (const c of critiques) {
+    for (const c of combinedCritiques) {
       map.set(c.lineIndex, (map.get(c.lineIndex) || 0) + 1);
     }
     return map;
-  }, [critiques]);
+  }, [combinedCritiques]);
 
   const typingReaders = readers.filter((r) => r.isTyping && r.userId !== presenceUserId);
 
@@ -464,6 +471,72 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
             <footer className="mt-8 pt-5 border-t border-[#DDD3C2] flex flex-wrap items-center justify-between gap-4 text-xs font-ui-hi text-[#78716C]">
               <span>किसी भी पंक्ति पर क्लिक कर उस पर सजीव समीक्षा लिखें या पढ़ें</span>
             </footer>
+
+            {/* Reader Comments Directly Below Every Poem */}
+            <section
+              aria-label="पाठकों की टिप्पणियाँ"
+              className="mt-8 pt-6 border-t border-[#C89B3C]/45 space-y-5"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-display-hi text-xl sm:text-2xl text-[#121B36] inline-flex items-center gap-2">
+                  <MessageSquare className="w-5 h-5 text-[#A97B1E]" aria-hidden="true" />
+                  <span>पाठकों की टिप्पणियाँ</span>
+                </h2>
+                <span className="text-xs font-ui-hi text-[#78716C] tabular-nums">
+                  {combinedCritiques.length} प्रतिक्रियाएँ
+                </span>
+              </div>
+
+              <div className="space-y-4">
+                {combinedCritiques.map((c) => {
+                  const isSeeded = c.id.startsWith('seed-');
+                  return (
+                    <div
+                      key={`below-${c.id}`}
+                      className="p-4 rounded-xl bg-[#F5EFE4]/90 border border-[#DDD3C2] hover:border-[#C89B3C]/55 transition-colors space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs font-ui-hi">
+                        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                          <span className="font-semibold text-[#121B36] truncate">
+                            {c.authorName}
+                          </span>
+                          <span className="text-[#A8A29E]" aria-hidden="true">·</span>
+                          <span className="text-[#A97B1E] font-medium">{c.aspect}</span>
+                          {c.createdAtMs && (
+                            <>
+                              <span className="text-[#A8A29E]" aria-hidden="true">·</span>
+                              <span className="text-[#78716C] tabular-nums">
+                                {formatCommentTime(c.createdAtMs)}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                        {!isSeeded && user?.uid === c.authorUid && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCritique(c.id)}
+                            title="समीक्षा हटाएँ"
+                            className="text-[#78716C] hover:text-[#A97B1E] p-1 shrink-0"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+
+                      {c.lineIndex >= 0 && c.lineExcerpt && (
+                        <p className="text-xs font-prose-hi text-[#57534E] italic truncate">
+                          “{c.lineExcerpt}”
+                        </p>
+                      )}
+
+                      <p className="text-sm font-ui-hi text-[#1C1917] leading-relaxed whitespace-pre-wrap">
+                        {c.body}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
           </article>
 
           {/* Right: Real-Time Critique, Analysis & Scenery Drawer */}
@@ -527,7 +600,7 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
                         className="text-[#9A3412] hover:underline whitespace-nowrap"
                       >
                         {filterBySelectedLine
-                          ? `सभी टिप्पणियाँ देखें (${critiques.length})`
+                          ? `सभी टिप्पणियाँ देखें (${combinedCritiques.length})`
                           : `केवल पंक्ति ${selectedLineIndex + 1} देखें`}
                       </button>
                     )}
@@ -536,7 +609,7 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
                   {/* Selected Verse Banner */}
                   {selectedLineIndex >= 0 && poem.lines[selectedLineIndex] && (
                     <div className="mb-4 p-3.5 rounded-lg bg-[#EFE6D6]/80 border border-[#DDD3C2]">
-                      <div className="flex items-center justify-between text-xs font-ui-hi text-[#9A3412] mb-1">
+                      <div className="flex items-center justify-between text-xs font-ui-hi text-[#A97B1E] mb-1">
                         <span>चयनित पंक्ति {selectedLineIndex + 1}</span>
                         <button
                           type="button"
@@ -558,7 +631,7 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
 
                   {/* Live Typing Indicator */}
                   {typingReaders.length > 0 && (
-                    <p className="text-xs font-ui-hi text-[#9A3412] mb-3">
+                    <p className="text-xs font-ui-hi text-[#A97B1E] mb-3">
                       {typingReaders.map((r) => r.displayName).join(', ')} समीक्षा लिख रहे हैं…
                     </p>
                   )}
@@ -574,49 +647,52 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
                         </p>
                       </div>
                     ) : (
-                      visibleCritiques.map((c) => (
-                        <div
-                          key={c.id}
-                          className="pb-4 border-b border-[#DDD3C2] last:border-b-0"
-                        >
-                          <div className="flex items-center justify-between gap-2 text-xs font-ui-hi text-[#78716C] mb-1.5">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="font-medium text-[#1C1917] truncate">
-                                {c.authorName}
-                              </span>
-                              <span aria-hidden="true">·</span>
-                              <span className="text-[#9A3412]">{c.aspect}</span>
-                              {c.lineIndex >= 0 && (
-                                <>
-                                  <span aria-hidden="true">·</span>
-                                  <span className="tabular-nums">पंक्ति {c.lineIndex + 1}</span>
-                                </>
+                      visibleCritiques.map((c) => {
+                        const isSeeded = c.id.startsWith('seed-');
+                        return (
+                          <div
+                            key={c.id}
+                            className="pb-4 border-b border-[#DDD3C2] last:border-b-0"
+                          >
+                            <div className="flex items-center justify-between gap-2 text-xs font-ui-hi text-[#78716C] mb-1.5">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="font-medium text-[#121B36] truncate">
+                                  {c.authorName}
+                                </span>
+                                <span aria-hidden="true">·</span>
+                                <span className="text-[#A97B1E]">{c.aspect}</span>
+                                {c.lineIndex >= 0 && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="tabular-nums">पंक्ति {c.lineIndex + 1}</span>
+                                  </>
+                                )}
+                              </div>
+
+                              {!isSeeded && user?.uid === c.authorUid && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteCritique(c.id)}
+                                  title="समीक्षा हटाएँ"
+                                  className="text-[#78716C] hover:text-[#A97B1E] p-1"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                </button>
                               )}
                             </div>
 
-                            {user?.uid === c.authorUid && (
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteCritique(c.id)}
-                                title="समीक्षा हटाएँ"
-                                className="text-[#78716C] hover:text-[#9A3412] p-1"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                              </button>
+                            {c.lineIndex >= 0 && selectedLineIndex < 0 && c.lineExcerpt && (
+                              <p className="text-xs font-prose-hi text-[#57534E] italic mb-1.5 truncate">
+                                “{c.lineExcerpt}”
+                              </p>
                             )}
-                          </div>
 
-                          {c.lineIndex >= 0 && selectedLineIndex < 0 && c.lineExcerpt && (
-                            <p className="text-xs font-prose-hi text-[#57534E] italic mb-1.5 truncate">
-                              “{c.lineExcerpt}”
+                            <p className="text-sm font-ui-hi text-[#1C1917] leading-relaxed whitespace-pre-wrap">
+                              {c.body}
                             </p>
-                          )}
-
-                          <p className="text-sm font-ui-hi text-[#1C1917] leading-relaxed whitespace-pre-wrap">
-                            {c.body}
-                          </p>
-                        </div>
-                      ))
+                          </div>
+                        );
+                      })
                     )}
                   </div>
 

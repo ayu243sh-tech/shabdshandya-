@@ -10,11 +10,14 @@ import {
 import {
   Search,
   ArrowRight,
+  Award,
   Bookmark,
   BookmarkCheck,
+  Calendar,
   Heart,
   Lock,
   Share2,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { auth, ensureFirestoreConnection, googleProvider } from './lib/firebase';
@@ -86,12 +89,20 @@ import { PrivateArchiveModal, UnlockPromptReason } from './components/PrivateArc
 import { LoginGateModal } from './components/LoginGateModal';
 import { DatedNotesSection } from './components/DatedNotesSection';
 import { BooksSectionView } from './components/BooksSectionView';
-import { InteractiveFoldBook } from './components/InteractiveFoldBook';
-import { DHAI_AKSHAR_BOOK } from './data/dhaiAksharBookData';
+import {
+  FestiveHeaderRibbon,
+  FestiveSnowfall,
+  HollyCornerMark,
+} from './components/FestiveDecor';
+import { WinterContestModal } from './components/WinterContestModal';
+import { ConstellationSkyView } from './components/ConstellationSkyView';
+import { DEMO_CONTEST_ENTRIES } from './data/winterContestDemoEntries';
+import contestHeroArt from './assets/images/christmas_newyear_contest_hero_1797847074499.jpg';
 
 type AppView =
   | 'discover'
   | 'books'
+  | 'sky'
   | 'folderDetail'
   | 'reader'
   | 'stories'
@@ -113,16 +124,8 @@ const DEFAULT_PUBLIC_POEM_ID = 'ek-ladka-mohabbat-ek-ladke-ki';
 export default function App() {
   const [view, setView] = useState<AppView>('discover');
   const [autoOpenBook, setAutoOpenBook] = useState<boolean>(false);
-  const [heroBookIndex, setHeroBookIndex] = useState<number>(() => {
-    try {
-      const raw = localStorage.getItem('shabdsandhya_dhai_akshar_last_page_v1');
-      if (!raw) return 0;
-      const n = Number(raw);
-      return Number.isInteger(n) && n >= 0 && n <= DHAI_AKSHAR_BOOK.pages.length ? n : 0;
-    } catch {
-      return 0;
-    }
-  });
+  const [contestModalOpen, setContestModalOpen] = useState<boolean>(false);
+  const [contestInitialTab, setContestInitialTab] = useState<'submit' | 'entries'>('submit');
   const [activeFolderId, setActiveFolderId] = useState<FolderId>('founder');
   const [returnFolderId, setReturnFolderId] = useState<FolderId | null>(null);
   const [user, setUser] = useState<User | null>(null);
@@ -167,20 +170,10 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [moodFilter, setMoodFilter] = useState<string>('सभी');
 
-  // Keep hero book page synced with full Books tab reader
-  useEffect(() => {
-    if (view !== 'discover') return;
-    try {
-      const raw = localStorage.getItem('shabdsandhya_dhai_akshar_last_page_v1');
-      if (!raw) return;
-      const n = Number(raw);
-      if (Number.isInteger(n) && n >= 0 && n <= DHAI_AKSHAR_BOOK.pages.length) {
-        setHeroBookIndex(n);
-      }
-    } catch {
-      // ignore storage errors
-    }
-  }, [view]);
+  const openContest = (tab: 'submit' | 'entries' = 'submit') => {
+    setContestInitialTab(tab);
+    setContestModalOpen(true);
+  };
 
   // Auth listener + redirect result handling
   useEffect(() => {
@@ -917,9 +910,13 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col text-[#1C1917]">
-      {/* Strict 3-Zone Top Bar Contract */}
-      <header className="sticky top-0 z-30 bg-[#FBF7F0]/95 backdrop-blur-md border-b border-[#DDD3C2]">
+    <div className="relative min-h-screen flex flex-col text-[#1C1917]">
+      {/* Delicate drifting Christmas & New Year snowfall ambience */}
+      <FestiveSnowfall />
+
+      {/* Strict 3-Zone Top Bar Contract with Festive Ribbon */}
+      <header className="sticky top-0 z-30 bg-[#FBF7F0]/95 backdrop-blur-md border-b border-[#C89B3C]/45 shadow-[0_2px_16px_-10px_rgba(23,59,44,0.28)]">
+        <FestiveHeaderRibbon onOpenContest={() => openContest('submit')} />
         <div className="max-w-[1320px] mx-auto px-4 sm:px-8 py-3.5 flex items-center justify-between gap-8">
           {/* Zone 1: Single-element Calligraphy Wordmark */}
           <button
@@ -928,12 +925,12 @@ export default function App() {
               setReturnFolderId(null);
               setView('discover');
             }}
-            className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A3412] rounded-md shrink-0"
+            className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A97B1E] rounded-md shrink-0"
           >
             <CalligraphyLogo size="sm" />
           </button>
 
-          {/* Zone 2: 5 Single-line Navigation Links */}
+          {/* Zone 2: Single-line Navigation Links */}
           <nav
             aria-label="मुख्य नेविगेशन"
             className="hidden md:flex items-center gap-7 text-sm font-ui-hi font-medium text-[#57534E]"
@@ -944,9 +941,9 @@ export default function App() {
                 setReturnFolderId(null);
                 setView('discover');
               }}
-              className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#1C1917] ${
+              className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#121B36] ${
                 view === 'discover' || view === 'folderDetail' || view === 'reader'
-                  ? 'text-[#1C1917] border-b border-[#9A3412]'
+                  ? 'text-[#121B36] border-b-2 border-[#A97B1E]'
                   : ''
               }`}
             >
@@ -960,30 +957,51 @@ export default function App() {
                 setView('books');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#1C1917] ${
-                view === 'books' ? 'text-[#1C1917] border-b border-[#9A3412]' : ''
+              className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#121B36] ${
+                view === 'books' ? 'text-[#121B36] border-b-2 border-[#A97B1E]' : ''
               }`}
             >
               पुस्तकें
             </button>
             <button
               type="button"
+              onClick={() => {
+                setReturnFolderId(null);
+                setView('sky');
+              }}
+              className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#121B36] ${
+                view === 'sky' ? 'text-[#121B36] border-b-2 border-[#A97B1E]' : ''
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#C9A042]" aria-hidden="true" />
+              <span>आकाश</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openContest('entries')}
+              className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 pb-0.5 transition-colors text-[#A97B1E] hover:text-[#121B36]"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#C89B3C]" aria-hidden="true" />
+              <span>प्रतियोगिता</span>
+            </button>
+            <button
+              type="button"
               onClick={handleOpenStoriesView}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#1C1917] ${
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#121B36] ${
                 view === 'stories' || view === 'storyReader' || view === 'composeStory'
-                  ? 'text-[#1C1917] border-b border-[#9A3412]'
+                  ? 'text-[#121B36] border-b-2 border-[#A97B1E]'
                   : ''
               }`}
             >
-              {!isVaultUnlocked && <Lock className="w-3.5 h-3.5 text-[#9A3412]" aria-hidden="true" />}
+              {!isVaultUnlocked && <Lock className="w-3.5 h-3.5 text-[#A97B1E]" aria-hidden="true" />}
               <span>कहानियाँ</span>
             </button>
             <button
               type="button"
               onClick={() => setView('profile')}
-              className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#1C1917] ${
+              className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#121B36] ${
                 view === 'profile' || view === 'readingList'
-                  ? 'text-[#1C1917] border-b border-[#9A3412]'
+                  ? 'text-[#121B36] border-b-2 border-[#A97B1E]'
                   : ''
               }`}
             >
@@ -997,7 +1015,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleOpenNewCompose}
-                className="px-4 py-2 text-xs sm:text-sm font-ui-hi font-medium bg-[#9A3412] text-[#FBF7F0] rounded-lg hover:bg-[#7C2D12] transition-colors whitespace-nowrap shrink-0"
+                className="px-4 py-2 text-xs sm:text-sm font-ui-hi font-medium bg-[#C9A042] text-[#0D142C] rounded-lg hover:bg-[#DFB95E] border border-[#C9A042]/60 transition-colors whitespace-nowrap shrink-0"
               >
                 कविता लिखें
               </button>
@@ -1005,7 +1023,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => void handleSignIn()}
-                className="px-4 py-2 text-xs sm:text-sm font-ui-hi font-medium bg-[#1C1917] text-[#FBF7F0] rounded-lg hover:bg-[#292524] transition-colors whitespace-nowrap shrink-0"
+                className="px-4 py-2 text-xs sm:text-sm font-ui-hi font-medium bg-[#121B36] text-[#FBF5E6] rounded-lg hover:bg-[#1C2A52] border border-[#C9A042]/45 transition-colors whitespace-nowrap shrink-0"
               >
                 प्रवेश करें
               </button>
@@ -1040,16 +1058,33 @@ export default function App() {
               setView('books');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className={view === 'books' ? 'text-[#9A3412] font-semibold' : ''}
+            className={view === 'books' ? 'text-[#121B36] font-semibold' : ''}
           >
             पुस्तकें
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setReturnFolderId(null);
+              setView('sky');
+            }}
+            className={view === 'sky' ? 'text-[#121B36] font-semibold' : ''}
+          >
+            आकाश
+          </button>
+          <button
+            type="button"
+            onClick={() => openContest('entries')}
+            className="text-[#A97B1E] font-semibold"
+          >
+            प्रतियोगिता
           </button>
           <button
             type="button"
             onClick={handleOpenStoriesView}
             className={`inline-flex items-center gap-1 ${
               view === 'stories' || view === 'storyReader' || view === 'composeStory'
-                ? 'text-[#9A3412] font-semibold'
+                ? 'text-[#121B36] font-semibold'
                 : ''
             }`}
           >
@@ -1087,103 +1122,166 @@ export default function App() {
       {/* Main Content */}
       <main className="flex-1">
         {view === 'discover' && (
-          <div className="max-w-[1320px] mx-auto px-4 sm:px-8 py-10 sm:py-12 space-y-12">
-            {/* Editorial Split Hero */}
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch pb-10 border-b border-[#DDD3C2]">
-              <div className="lg:col-span-6 flex flex-col justify-center space-y-5">
-                <p className="text-xs font-ui-hi text-[#9A3412]">
-                  शब्दसंध्या · आज की चुनिंदा हिंदी एवं अवधी कविताएँ
+          <div className="relative z-10 max-w-[1320px] mx-auto px-4 sm:px-8 py-10 sm:py-12 space-y-12">
+            {/* New Year 2027 Gala Editorial Split Hero */}
+            <section className="relative grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch pb-10 border-b border-[#C9A042]/45">
+              <div className="lg:col-span-5 flex flex-col justify-center space-y-5">
+                <p className="inline-flex items-center gap-2 text-xs font-ui-hi font-medium text-[#121B36]">
+                  <Sparkles className="w-3.5 h-3.5 text-[#C9A042]" aria-hidden="true" />
+                  <span>नववर्ष २०२७ विशेष साहित्य उत्सव</span>
                 </p>
-                <h1 className="font-display-hi text-4xl sm:text-5xl text-[#1C1917] leading-[1.2] text-balance">
-                  जहाँ हर कविता अपने दृश्य में साँस लेती है
+                <h1 className="font-display-hi text-4xl sm:text-5xl text-[#121B36] leading-[1.2] text-balance">
+                  नववर्ष काव्य-संध्या प्रतियोगिता २०२७
                 </h1>
-                <p className="font-prose-hi text-lg text-[#57534E] leading-relaxed max-w-xl">
-                  गाँव, बचपन, संगम और घाट की आज की चुनिंदा रचनाओं तथा सुरक्षित काव्य-कथा वीथिकाओं को शांत दृश्य, सादे वाचन और गहन भावार्थ के भीतर पढ़ें।
+                <p className="font-prose-hi text-lg text-[#4B5162] leading-relaxed max-w-xl">
+                  पुराने वर्ष की स्मृतियाँ और नए बरस की उम्मीदों को अपनी कविता, ग़ज़ल या नज़्म में पिरोएँ। शीर्ष ३ विजेताओं को ११ जनवरी २०२७ को “नववर्ष काव्य-रत्न” सम्मान एवं मुख्य पृष्ठ पर विशेष प्रकाशन।
                 </p>
 
-                <div className="pt-2 flex flex-wrap items-center gap-4">
+                <div className="flex flex-wrap items-center gap-4 text-xs font-ui-hi text-[#121B36]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-[#A97B1E]" aria-hidden="true" />
+                    <span>1 – 10 जनवरी 2027</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Award className="w-3.5 h-3.5 text-[#C9A042]" aria-hidden="true" />
+                    <span>परिणाम: 11 जनवरी 2027</span>
+                  </span>
+                </div>
+
+                <div className="pt-2 flex flex-wrap items-center gap-3.5">
+                  <button
+                    type="button"
+                    onClick={() => openContest('submit')}
+                    className="inline-flex items-center gap-2 px-6 py-3 text-sm font-ui-hi font-medium bg-[#121B36] text-[#FBF5E6] rounded-lg hover:bg-[#1B284E] border border-[#C9A042]/50 shadow-sm transition-colors whitespace-nowrap"
+                  >
+                    <span>प्रतियोगिता में भाग लें</span>
+                    <ArrowRight className="w-4 h-4 text-[#E8C872]" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openContest('entries')}
+                    className="inline-flex items-center gap-2 px-5 py-3 text-sm font-ui-hi font-medium text-[#121B36] border border-[#121B36]/30 bg-[#F5F0E6] hover:bg-[#EAEFF8] rounded-lg transition-colors whitespace-nowrap"
+                  >
+                    <span>सभी प्रतिभागी ({DEMO_CONTEST_ENTRIES.length})</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => handleOpenPoem(featuredPoem)}
-                    className="inline-flex items-center gap-2 px-6 py-3 text-sm font-ui-hi font-medium bg-[#9A3412] text-[#FBF7F0] rounded-lg hover:bg-[#7C2D12] transition-colors whitespace-nowrap"
+                    className="px-2 py-3 text-sm font-ui-hi font-medium text-[#4B5162] hover:text-[#A97B1E] underline-offset-4 hover:underline transition-colors whitespace-nowrap"
                   >
-                    <span>प्रमुख रचना पढ़ें</span>
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleOpenStoriesView}
-                    className="inline-flex items-center gap-2 px-5 py-3 text-sm font-ui-hi font-medium text-[#1C1917] border border-[#DDD3C2] bg-[#F5EFE4] hover:bg-[#EFE6D6] rounded-lg transition-colors whitespace-nowrap"
-                  >
-                    {!isVaultUnlocked && <Lock className="w-3.5 h-3.5 text-[#9A3412]" aria-hidden="true" />}
-                    <span>सचित्र कहानियाँ पढ़ें</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setView('readingList')}
-                    className="px-4 py-3 text-sm font-ui-hi font-medium text-[#57534E] hover:text-[#1C1917] underline-offset-4 hover:underline transition-colors whitespace-nowrap"
-                  >
-                    पठन सूची ({activeSavedIds.length})
+                    प्रमुख रचना पढ़ें
                   </button>
                 </div>
               </div>
 
-              {/* Live Interactive Single-Stack Book (Read & Fold Directly From Cover!) */}
-              <div className="lg:col-span-6 flex flex-col items-center justify-center lg:items-end py-2">
-                <div className="w-[270px] sm:w-[315px] lg:w-[335px] flex flex-col items-center">
-                  <InteractiveFoldBook
-                    pages={DHAI_AKSHAR_BOOK.pages}
-                    currentIndex={heroBookIndex}
-                    onIndexChange={(nextIdx) => {
-                      setHeroBookIndex(nextIdx);
-                      try {
-                        localStorage.setItem(
-                          'shabdsandhya_dhai_akshar_last_page_v1',
-                          String(nextIdx)
-                        );
-                      } catch {
-                        // ignore storage errors
-                      }
-                    }}
-                    compact
-                    onJumpToPage={(pageNum) => {
-                      setHeroBookIndex(pageNum);
-                      try {
-                        localStorage.setItem(
-                          'shabdsandhya_dhai_akshar_last_page_v1',
-                          String(pageNum)
-                        );
-                      } catch {
-                        // ignore storage errors
-                      }
-                    }}
-                    onReturnToCover={() => {
-                      setHeroBookIndex(0);
-                      try {
-                        localStorage.setItem(
-                          'shabdsandhya_dhai_akshar_last_page_v1',
-                          '0'
-                        );
-                      } catch {
-                        // ignore storage errors
-                      }
-                    }}
-                    className="w-full"
+              {/* Painted New Year 2027 Contest Showcase Banner */}
+              <div className="lg:col-span-7 flex items-center">
+                <div
+                  onClick={() => openContest('submit')}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openContest('submit');
+                    }
+                  }}
+                  aria-label="नववर्ष २०२७ काव्य-संध्या प्रतियोगिता खोलें"
+                  className="group relative w-full aspect-[16/10] rounded-2xl overflow-hidden border border-[#C9A042]/70 bg-[#0D142C] shadow-[0_22px_50px_-20px_rgba(13,20,44,0.58)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A042]"
+                >
+                  <img
+                    src={contestHeroArt}
+                    alt="नववर्ष २०२७ साहित्य संध्या चित्रकला"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-700"
                   />
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setReturnFolderId(null);
-                      setAutoOpenBook(true);
-                      setView('books');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className="mt-2 text-xs font-ui-hi font-medium text-[#7C1D28] hover:underline underline-offset-4 transition-colors whitespace-nowrap"
-                  >
-                    बड़े पन्ने पर पढ़ें →
-                  </button>
+                  {/* Golden New Year Starburst Emblem */}
+                  <HollyCornerMark className="absolute top-3 left-3 drop-shadow" />
+
+                  {/* Deep Midnight Indigo Bottom Gradient Scrim */}
+                  <div
+                    className="absolute inset-x-0 bottom-0 h-[52%] bg-gradient-to-t from-[#0A1024]/95 via-[#0F1733]/60 to-transparent"
+                    aria-hidden="true"
+                  />
+
+                  {/* New Year Gala Banner Copy */}
+                  <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7 flex flex-wrap items-end justify-between gap-4 text-[#FBF8F1]">
+                    <div className="space-y-1 max-w-md">
+                      <p className="text-[11px] font-ui-hi tracking-[0.14em] text-[#F0D58C]">
+                        शब्दसंध्या · नववर्ष २०२७ आयोजन
+                      </p>
+                      <h2 className="font-display-hi text-2xl sm:text-3xl leading-snug">
+                        अपनी क़लम से सजाएँ नए साल की संध्या
+                      </h2>
+                      <p className="text-xs sm:text-sm font-ui-hi text-[#F3EEE3]/90">
+                        1 – 10 जनवरी 2027 · ग़ज़ल · कविता · नज़्म · दोहा · गीत
+                      </p>
+                    </div>
+
+                    <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#C9A042] text-[#0D142C] text-xs font-ui-hi font-semibold group-hover:bg-[#E2BD63] transition-colors shrink-0">
+                      <span>रचना भेजें</span>
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </span>
+                  </div>
                 </div>
+              </div>
+            </section>
+
+            {/* Quick Access Showcase for All 23 UP Contest Entries & Live Voting */}
+            <section
+              aria-label="प्रतियोगिता के अन्य प्रतिभागियों की कविताएँ"
+              className="rounded-2xl bg-[#F5F0E6] border border-[#C9A042]/55 p-5 sm:p-7 space-y-5 shadow-[0_8px_28px_-18px_rgba(18,27,54,0.3)]"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-ui-hi text-[#A97B1E] font-medium">
+                    नववर्ष काव्य-संध्या प्रतियोगिता · प्रतिभागी मंच
+                  </p>
+                  <h2 className="font-display-hi text-2xl text-[#121B36]">
+                    अन्य प्रतिभागियों की कविताएँ ({DEMO_CONTEST_ENTRIES.length}+)
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openContest('entries')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#121B36] hover:bg-[#1B284E] text-[#FBF5E6] border border-[#C9A042]/45 text-xs sm:text-sm font-ui-hi font-medium transition-colors whitespace-nowrap"
+                >
+                  <span>सभी {DEMO_CONTEST_ENTRIES.length} कविताएँ पढ़ें व वोट करें</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#E8C872]" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {DEMO_CONTEST_ENTRIES.slice(0, 3).map((entry, idx) => (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    onClick={() => openContest('entries')}
+                    className="text-left p-4 rounded-xl bg-[#FBF8F1] border border-[#DDD5C4] hover:border-[#C9A042] transition-colors flex flex-col justify-between gap-3"
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-ui-hi">
+                        <span className="text-[#A97B1E] font-medium">
+                          #{idx + 1} · {entry.form}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[#121B36] font-semibold tabular-nums">
+                          <Heart className="w-3 h-3 fill-[#C9A042] text-[#C9A042]" aria-hidden="true" />
+                          {entry.voteCount} वोट
+                        </span>
+                      </div>
+                      <h3 className="font-display-hi text-lg text-[#121B36] leading-snug">
+                        {entry.title}
+                      </h3>
+                      <p className="font-ui-hi text-xs text-[#4B5162]">
+                        {entry.authorName} · {entry.city}
+                      </p>
+                      <p className="font-prose-hi text-sm text-[#323746] leading-relaxed line-clamp-2 pt-1">
+                        {entry.lines.slice(0, 2).join('\n')}
+                      </p>
+                    </div>
+                  </button>
+                ))}
               </div>
             </section>
 
@@ -1260,8 +1358,8 @@ export default function App() {
                     onClick={() => setMoodFilter(mood)}
                     className={`px-3 py-1 text-xs font-ui-hi rounded-md transition-colors whitespace-nowrap ${
                       moodFilter === mood
-                        ? 'bg-[#9A3412] text-[#FBF7F0]'
-                        : 'text-[#57534E] hover:text-[#1C1917] hover:bg-[#EFE6D6]'
+                        ? 'bg-[#121B36] text-[#FBF7F0]'
+                        : 'text-[#4B5162] hover:text-[#121B36] hover:bg-[#EAEFF8]'
                     }`}
                   >
                     {mood}
@@ -1273,7 +1371,7 @@ export default function App() {
             {/* Poetry Cards Grid */}
             <section aria-label="आज की कविताएँ">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="font-display-hi text-2xl text-[#1C1917]">आज की कविताएँ</h2>
+                <h2 className="font-display-hi text-2xl text-[#121B36]">आज की कविताएँ</h2>
                 <span className="text-xs font-ui-hi text-[#78716C] tabular-nums">
                   {loadingPoems ? 'संकलन लोड हो रहा है…' : `${filteredPoems.length} रचनाएँ`}
                 </span>
@@ -1293,7 +1391,7 @@ export default function App() {
                       setSearchQuery('');
                       setMoodFilter('सभी');
                     }}
-                    className="px-4 py-2 text-xs font-ui-hi font-medium bg-[#1C1917] text-[#FBF7F0] rounded-lg"
+                    className="px-4 py-2 text-xs font-ui-hi font-medium bg-[#121B36] text-[#FBF7F0] rounded-lg"
                   >
                     सभी फ़िल्टर हटाएँ
                   </button>
@@ -1308,7 +1406,7 @@ export default function App() {
                     return (
                       <article
                         key={poem.id}
-                        className="group bg-[#F5EFE4] border border-[#DDD3C2] rounded-2xl overflow-hidden flex flex-col justify-between transition-colors hover:border-[#C7B8A1]"
+                        className="group bg-[#F5EFE4] border border-[#DDD3C2] rounded-2xl overflow-hidden flex flex-col justify-between transition-colors hover:border-[#C9A042]/70"
                       >
                         <div>
                           <button
@@ -1427,6 +1525,17 @@ export default function App() {
             initialOpen={autoOpenBook}
             onBackHome={() => {
               setAutoOpenBook(false);
+              setView('discover');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        )}
+
+        {view === 'sky' && (
+          <ConstellationSkyView
+            poems={accessiblePoems}
+            onOpenPoem={(poem) => handleOpenPoem(poem)}
+            onBack={() => {
               setView('discover');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
@@ -1616,25 +1725,42 @@ export default function App() {
         }}
       />
 
-      {/* Quiet Editorial Footer */}
-      {view !== 'reader' && (
-        <footer className="border-t border-[#DDD3C2] bg-[#F5EFE4] mt-16">
-          <div className="max-w-[1320px] mx-auto px-4 sm:px-8 py-8 flex flex-wrap items-center justify-between gap-4 text-xs font-ui-hi text-[#78716C]">
+      <WinterContestModal
+        open={contestModalOpen}
+        initialTab={contestInitialTab}
+        user={user}
+        defaultAuthorName={activeDisplayName}
+        onClose={() => setContestModalOpen(false)}
+        onSignIn={() => void handleSignIn()}
+      />
+
+      {/* Quiet New Year 2027 Gala Editorial Footer */}
+      {view !== 'reader' && view !== 'sky' && (
+        <footer className="relative z-10 border-t border-[#C9A042]/45 bg-[#0E162E] text-[#EDE6D6] mt-16">
+          <div className="max-w-[1320px] mx-auto px-4 sm:px-8 py-8 flex flex-wrap items-center justify-between gap-4 text-xs font-ui-hi">
             <div className="flex flex-wrap items-center gap-3">
-              <span>शब्दसंध्या — हिंदी एवं उर्दू काव्य, कथाएँ और सादा वाचन</span>
+              <span className="text-[#FBF5E6] font-medium">
+                शब्दसंध्या — नववर्ष २०२७ की हार्दिक शुभकामनाएँ
+              </span>
               <PWAInstallButton variant="compact" />
             </div>
             <div className="flex flex-wrap items-center gap-6">
-              <button type="button" onClick={() => setView('discover')} className="hover:text-[#1C1917]">
+              <button type="button" onClick={() => setView('discover')} className="hover:text-[#F0D58C] transition-colors">
                 काव्य संग्रह
               </button>
-              <button type="button" onClick={handleOpenStoriesView} className="hover:text-[#1C1917]">
+              <button type="button" onClick={() => setView('sky')} className="hover:text-[#F0D58C] transition-colors">
+                रात का आसमान
+              </button>
+              <button type="button" onClick={() => openContest('submit')} className="hover:text-[#F0D58C] transition-colors">
+                नववर्ष प्रतियोगिता
+              </button>
+              <button type="button" onClick={handleOpenStoriesView} className="hover:text-[#F0D58C] transition-colors">
                 कहानियाँ
               </button>
-              <button type="button" onClick={() => setView('readingList')} className="hover:text-[#1C1917]">
+              <button type="button" onClick={() => setView('readingList')} className="hover:text-[#F0D58C] transition-colors">
                 पठन सूची
               </button>
-              <button type="button" onClick={handleOpenNewCompose} className="hover:text-[#1C1917]">
+              <button type="button" onClick={handleOpenNewCompose} className="hover:text-[#F0D58C] transition-colors">
                 रचना साझा करें
               </button>
             </div>

@@ -18,7 +18,13 @@ import {
   Timestamp,
 } from 'firebase/firestore';
 import { User } from 'firebase/auth';
-import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import {
+  db,
+  ensureFirestoreConnection,
+  handleFirestoreError,
+  isFirestoreOfflineError,
+  OperationType,
+} from '../lib/firebase';
 import {
   Critique,
   CritiqueAspect,
@@ -448,6 +454,11 @@ function writeCachedProfile(profile: UserPreferenceProfile): void {
 }
 
 export async function loadOrCreateUserProfile(user: User): Promise<UserPreferenceProfile> {
+  const canReach = await ensureFirestoreConnection();
+  if (!canReach) {
+    return readCachedProfile(user);
+  }
+
   const userRef = doc(db, 'users', user.uid);
   const fetchOrCreate = async (): Promise<UserPreferenceProfile> => {
     const snap = await getDoc(userRef);
@@ -484,8 +495,7 @@ export async function loadOrCreateUserProfile(user: User): Promise<UserPreferenc
   try {
     return await fetchOrCreate();
   } catch (error) {
-    const msg = error instanceof Error ? error.message.toLowerCase() : '';
-    if (msg.includes('offline') || msg.includes('unavailable')) {
+    if (isFirestoreOfflineError(error)) {
       try {
         await enableNetwork(db);
         return await fetchOrCreate();

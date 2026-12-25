@@ -1,15 +1,17 @@
 @import "tailwindcss";
 
 :root {
-  --bg-paper: #FBF7F0;
-  --bg-paper-deep: #F3ECE0;
-  --bg-surface: #F0E9DC;
-  --ink-primary: #1C1917;
-  --ink-secondary: #57534E;
-  --ink-muted: #78716C;
-  --accent-sindoor: #9A3412;
-  --accent-ochre: #92400E;
-  --border-hairline: #DDD3C2;
+  --bg-paper: #FBF8F1;
+  --bg-paper-deep: #F3EEE3;
+  --bg-surface: #EFEAE0;
+  --ink-primary: #151821;
+  --ink-secondary: #4B5162;
+  --ink-muted: #70778A;
+  --accent-sindoor: #A97B1E;
+  --accent-pine: #121B36;
+  --accent-gold: #C9A042;
+  --accent-ochre: #8C6316;
+  --border-hairline: #DDD5C4;
 }
 
 @layer base {
@@ -26,9 +28,10 @@
     min-height: 100vh;
     background-color: var(--bg-paper);
     background-image:
-      radial-gradient(at 15% 10%, rgba(214, 198, 175, 0.24) 0px, transparent 55%),
-      radial-gradient(at 85% 90%, rgba(196, 173, 144, 0.2) 0px, transparent 50%),
-      url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='paperNoise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23paperNoise)' opacity='0.032'/%3E%3C/svg%3E");
+      radial-gradient(at 8% 4%, rgba(18, 27, 54, 0.085) 0px, transparent 44%),
+      radial-gradient(at 92% 6%, rgba(201, 160, 66, 0.14) 0px, transparent 40%),
+      radial-gradient(at 86% 92%, rgba(28, 43, 84, 0.065) 0px, transparent 48%),
+      url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='paperNoise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23paperNoise)' opacity='0.028'/%3E%3C/svg%3E");
     color: var(--ink-primary);
   }
 }
@@ -292,6 +295,37 @@
 }
 .book-page-scroll::-webkit-scrollbar {
   display: none;
+}
+
+/* Subtle drifting New Year 2027 champagne gold starlight dust (compositor-only) */
+@keyframes winter-snowflake-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -6vh, 0);
+  }
+  12% {
+    opacity: var(--flake-opacity, 0.36);
+  }
+  45% {
+    transform: translate3d(var(--flake-sway, 18px), 44vh, 0);
+  }
+  75% {
+    transform: translate3d(calc(var(--flake-sway, 18px) * -0.55), 76vh, 0);
+  }
+  92% {
+    opacity: var(--flake-opacity, 0.36);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--flake-sway, 18px), 106vh, 0);
+  }
+}
+
+.winter-snowflake {
+  animation-name: winter-snowflake-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {
