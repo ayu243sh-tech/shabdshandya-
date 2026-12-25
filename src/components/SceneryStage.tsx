@@ -39,6 +39,8 @@ export const SceneryStage: React.FC<SceneryStageProps> = ({
         <img
           src={activeSrc}
           alt={`${title} — ${sceneryCaption}`}
+          loading="lazy"
+          decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}
           className="w-full h-full object-cover object-center transition-transform duration-700 ease-editorial"

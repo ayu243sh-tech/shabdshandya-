@@ -20,7 +20,12 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { auth, ensureFirestoreConnection, googleProvider } from './lib/firebase';
+import {
+  auth,
+  ensureFirestoreConnection,
+  googleProvider,
+  isFirestoreOfflineError,
+} from './lib/firebase';
 import { CURATED_POEMS } from './data/curatedPoems';
 import { CURATED_STORIES } from './data/curatedStories';
 import { SCHOOL_SERIES_CHAPTERS } from './data/schoolSeriesPoems';
@@ -88,21 +93,17 @@ import { FolderDetailView, FolderId } from './components/FolderDetailView';
 import { PrivateArchiveModal, UnlockPromptReason } from './components/PrivateArchiveModal';
 import { LoginGateModal } from './components/LoginGateModal';
 import { DatedNotesSection } from './components/DatedNotesSection';
-import { BooksSectionView } from './components/BooksSectionView';
 import {
   FestiveHeaderRibbon,
-  FestiveSnowfall,
   HollyCornerMark,
 } from './components/FestiveDecor';
 import { WinterContestModal } from './components/WinterContestModal';
-import { ConstellationSkyView } from './components/ConstellationSkyView';
 import { DEMO_CONTEST_ENTRIES } from './data/winterContestDemoEntries';
 import contestHeroArt from './assets/images/christmas_newyear_contest_hero_1797847074499.jpg';
+import { UpcomingBookCover } from './components/UpcomingBookCover';
 
 type AppView =
   | 'discover'
-  | 'books'
-  | 'sky'
   | 'folderDetail'
   | 'reader'
   | 'stories'
@@ -123,7 +124,6 @@ const DEFAULT_PUBLIC_POEM_ID = 'ek-ladka-mohabbat-ek-ladke-ki';
 
 export default function App() {
   const [view, setView] = useState<AppView>('discover');
-  const [autoOpenBook, setAutoOpenBook] = useState<boolean>(false);
   const [contestModalOpen, setContestModalOpen] = useState<boolean>(false);
   const [contestInitialTab, setContestInitialTab] = useState<'submit' | 'entries'>('submit');
   const [activeFolderId, setActiveFolderId] = useState<FolderId>('founder');
@@ -219,11 +219,11 @@ export default function App() {
               : [publicDoc, ...prev];
           });
         } catch (err) {
-          console.error(err);
+          if (!isFirestoreOfflineError(err)) console.error(err);
         }
       })
       .catch((err) => {
-        console.error(err);
+        if (!isFirestoreOfflineError(err)) console.error(err);
       });
   }, [authReady, user]);
 
@@ -911,11 +911,8 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen flex flex-col text-[#1C1917]">
-      {/* Delicate drifting Christmas & New Year snowfall ambience */}
-      <FestiveSnowfall />
-
       {/* Strict 3-Zone Top Bar Contract with Festive Ribbon */}
-      <header className="sticky top-0 z-30 bg-[#FBF7F0]/95 backdrop-blur-md border-b border-[#C89B3C]/45 shadow-[0_2px_16px_-10px_rgba(23,59,44,0.28)]">
+      <header className="sticky top-0 z-30 bg-[#FBF7F0]/98 border-b border-[#C89B3C]/45 shadow-[0_2px_12px_-10px_rgba(23,59,44,0.22)]">
         <FestiveHeaderRibbon onOpenContest={() => openContest('submit')} />
         <div className="max-w-[1320px] mx-auto px-4 sm:px-8 py-3.5 flex items-center justify-between gap-8">
           {/* Zone 1: Single-element Calligraphy Wordmark */}
@@ -948,33 +945,6 @@ export default function App() {
               }`}
             >
               काव्य संग्रह
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setReturnFolderId(null);
-                setAutoOpenBook(false);
-                setView('books');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#121B36] ${
-                view === 'books' ? 'text-[#121B36] border-b-2 border-[#A97B1E]' : ''
-              }`}
-            >
-              पुस्तकें
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setReturnFolderId(null);
-                setView('sky');
-              }}
-              className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 pb-0.5 transition-colors hover:text-[#121B36] ${
-                view === 'sky' ? 'text-[#121B36] border-b-2 border-[#A97B1E]' : ''
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5 text-[#C9A042]" aria-hidden="true" />
-              <span>आकाश</span>
             </button>
             <button
               type="button"
@@ -1049,28 +1019,6 @@ export default function App() {
             }
           >
             संग्रह
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setReturnFolderId(null);
-              setAutoOpenBook(false);
-              setView('books');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            className={view === 'books' ? 'text-[#121B36] font-semibold' : ''}
-          >
-            पुस्तकें
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setReturnFolderId(null);
-              setView('sky');
-            }}
-            className={view === 'sky' ? 'text-[#121B36] font-semibold' : ''}
-          >
-            आकाश
           </button>
           <button
             type="button"
@@ -1377,6 +1325,25 @@ export default function App() {
                 </span>
               </div>
 
+              {/* Upcoming Book Cover Showcase inside Kavitayen */}
+              <div className="mb-8 rounded-2xl border border-[#C9A042]/55 bg-[#F5F0E6] p-5 sm:p-6 flex flex-col sm:flex-row items-center gap-6 sm:gap-8 shadow-[0_10px_28px_-20px_rgba(18,27,54,0.32)]">
+                <UpcomingBookCover />
+                <div className="space-y-2 text-center sm:text-left">
+                  <p className="text-[11px] font-ui-hi font-semibold tracking-[0.14em] uppercase text-[#A97B1E]">
+                    शब्दसंध्या विशेष
+                  </p>
+                  <h3 className="font-display-hi text-2xl sm:text-3xl text-[#121B36] leading-snug">
+                    Upcoming Book
+                  </h3>
+                  <p className="font-prose-hi text-lg text-[#7C1D28]">
+                    ढाई अक्षर प्यार के
+                  </p>
+                  <p className="font-ui-hi text-xs sm:text-sm text-[#4B5162] max-w-md leading-relaxed">
+                    जल्द ही शब्दसंध्या पर — एक अनकही दास्तान, जो यादों और ख़ामोशियों से होकर गुज़रती है।
+                  </p>
+                </div>
+              </div>
+
               {/* 19 December 2026 & 20 December 2026 Notes */}
               <DatedNotesSection />
 
@@ -1517,29 +1484,6 @@ export default function App() {
               )}
             </section>
           </div>
-        )}
-
-        {view === 'books' && (
-          <BooksSectionView
-            key={autoOpenBook ? 'open' : 'shelf'}
-            initialOpen={autoOpenBook}
-            onBackHome={() => {
-              setAutoOpenBook(false);
-              setView('discover');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          />
-        )}
-
-        {view === 'sky' && (
-          <ConstellationSkyView
-            poems={accessiblePoems}
-            onOpenPoem={(poem) => handleOpenPoem(poem)}
-            onBack={() => {
-              setView('discover');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          />
         )}
 
         {view === 'folderDetail' &&
@@ -1735,7 +1679,7 @@ export default function App() {
       />
 
       {/* Quiet New Year 2027 Gala Editorial Footer */}
-      {view !== 'reader' && view !== 'sky' && (
+      {view !== 'reader' && (
         <footer className="relative z-10 border-t border-[#C9A042]/45 bg-[#0E162E] text-[#EDE6D6] mt-16">
           <div className="max-w-[1320px] mx-auto px-4 sm:px-8 py-8 flex flex-wrap items-center justify-between gap-4 text-xs font-ui-hi">
             <div className="flex flex-wrap items-center gap-3">
@@ -1747,9 +1691,6 @@ export default function App() {
             <div className="flex flex-wrap items-center gap-6">
               <button type="button" onClick={() => setView('discover')} className="hover:text-[#F0D58C] transition-colors">
                 काव्य संग्रह
-              </button>
-              <button type="button" onClick={() => setView('sky')} className="hover:text-[#F0D58C] transition-colors">
-                रात का आसमान
               </button>
               <button type="button" onClick={() => openContest('submit')} className="hover:text-[#F0D58C] transition-colors">
                 नववर्ष प्रतियोगिता

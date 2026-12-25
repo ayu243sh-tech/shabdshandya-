@@ -19,7 +19,6 @@ import {
 } from './SamishthaMemoryGallery';
 import { RiyaLovePortraitCard } from './RiyaLovePortrait';
 import { RiyaAsciiEyesCard } from './RiyaAsciiEyes';
-import { RiyaFlowerGardenCard } from './RiyaFlowerGardenPortrait';
 
 interface SamishthaFolderViewProps {
   stories: HindiStory[];
@@ -40,30 +39,13 @@ const FLOATING_PETALS: Array<{
   sway: string;
   opacity: number;
 }> = [
-  { id: 1, left: '3%', size: 28, duration: '16s', delay: '-2s', sway: '30px', opacity: 0.52 },
-  { id: 2, left: '7%', size: 22, duration: '20s', delay: '-11s', sway: '-24px', opacity: 0.44 },
-  { id: 3, left: '11%', size: 32, duration: '18s', delay: '-6s', sway: '34px', opacity: 0.54 },
-  { id: 4, left: '15%', size: 24, duration: '22s', delay: '-15s', sway: '-28px', opacity: 0.42 },
-  { id: 5, left: '19%', size: 30, duration: '17s', delay: '-4s', sway: '22px', opacity: 0.5 },
-  { id: 6, left: '24%', size: 26, duration: '21s', delay: '-13s', sway: '-32px', opacity: 0.48 },
-  { id: 7, left: '28%', size: 34, duration: '15s', delay: '-8s', sway: '28px', opacity: 0.56 },
-  { id: 8, left: '33%', size: 24, duration: '23s', delay: '-17s', sway: '-22px', opacity: 0.45 },
-  { id: 9, left: '37%', size: 29, duration: '19s', delay: '-3s', sway: '26px', opacity: 0.52 },
-  { id: 10, left: '41%', size: 25, duration: '17s', delay: '-10s', sway: '-30px', opacity: 0.48 },
-  { id: 11, left: '46%', size: 33, duration: '21s', delay: '-14s', sway: '-20px', opacity: 0.46 },
-  { id: 12, left: '50%', size: 24, duration: '24s', delay: '-19s', sway: '24px', opacity: 0.42 },
-  { id: 13, left: '54%', size: 30, duration: '16s', delay: '-5s', sway: '-26px', opacity: 0.52 },
-  { id: 14, left: '58%', size: 23, duration: '22s', delay: '-12s', sway: '32px', opacity: 0.45 },
-  { id: 15, left: '63%', size: 35, duration: '18s', delay: '-7s', sway: '-24px', opacity: 0.54 },
-  { id: 16, left: '67%', size: 27, duration: '20s', delay: '-16s', sway: '28px', opacity: 0.48 },
-  { id: 17, left: '71%', size: 29, duration: '15s', delay: '-1s', sway: '-30px', opacity: 0.5 },
-  { id: 18, left: '75%', size: 22, duration: '23s', delay: '-9s', sway: '22px', opacity: 0.44 },
-  { id: 19, left: '79%', size: 31, duration: '17s', delay: '-18s', sway: '-26px', opacity: 0.52 },
-  { id: 20, left: '83%', size: 25, duration: '21s', delay: '-4s', sway: '28px', opacity: 0.46 },
-  { id: 21, left: '87%', size: 30, duration: '19s', delay: '-12s', sway: '-22px', opacity: 0.5 },
-  { id: 22, left: '91%', size: 24, duration: '16s', delay: '-6s', sway: '24px', opacity: 0.45 },
-  { id: 23, left: '94%', size: 32, duration: '22s', delay: '-14s', sway: '-28px', opacity: 0.52 },
-  { id: 24, left: '97%', size: 23, duration: '24s', delay: '-20s', sway: '-18px', opacity: 0.44 },
+  { id: 1, left: '6%', size: 28, duration: '18s', delay: '-2s', sway: '26px', opacity: 0.48 },
+  { id: 2, left: '19%', size: 24, duration: '21s', delay: '-11s', sway: '-24px', opacity: 0.42 },
+  { id: 3, left: '34%', size: 30, duration: '19s', delay: '-6s', sway: '24px', opacity: 0.46 },
+  { id: 4, left: '51%', size: 26, duration: '22s', delay: '-15s', sway: '-22px', opacity: 0.44 },
+  { id: 5, left: '67%', size: 29, duration: '20s', delay: '-4s', sway: '26px', opacity: 0.48 },
+  { id: 6, left: '81%', size: 25, duration: '23s', delay: '-13s', sway: '-24px', opacity: 0.44 },
+  { id: 7, left: '93%', size: 28, duration: '19s', delay: '-8s', sway: '-20px', opacity: 0.46 },
 ];
 
 const FLOATING_ROSES: Array<{
@@ -75,12 +57,9 @@ const FLOATING_ROSES: Array<{
   sway: string;
   opacity: number;
 }> = [
-  { id: 1, left: '8%', size: 52, duration: '23s', delay: '-5s', sway: '26px', opacity: 0.52 },
-  { id: 2, left: '27%', size: 46, duration: '27s', delay: '-16s', sway: '-24px', opacity: 0.46 },
-  { id: 3, left: '48%', size: 58, duration: '22s', delay: '-9s', sway: '22px', opacity: 0.5 },
-  { id: 4, left: '68%', size: 48, duration: '26s', delay: '-19s', sway: '-28px', opacity: 0.47 },
-  { id: 5, left: '85%', size: 54, duration: '24s', delay: '-3s', sway: '24px', opacity: 0.54 },
-  { id: 6, left: '93%', size: 44, duration: '29s', delay: '-12s', sway: '-20px', opacity: 0.44 },
+  { id: 1, left: '10%', size: 50, duration: '25s', delay: '-5s', sway: '24px', opacity: 0.48 },
+  { id: 2, left: '52%', size: 54, duration: '27s', delay: '-14s', sway: '-22px', opacity: 0.46 },
+  { id: 3, left: '86%', size: 48, duration: '24s', delay: '-9s', sway: '20px', opacity: 0.48 },
 ];
 
 const DRIED_ROSE_MASK: React.CSSProperties = {
@@ -636,9 +615,6 @@ export const SamishthaFolderView: React.FC<SamishthaFolderViewProps> = ({
 
         {/* Animated Monochrome ASCII Eyes & Eyebrows of Riya */}
         <RiyaAsciiEyesCard />
-
-        {/* Heart Flower Garden & 7,857-Petal Floating Portrait of Riya */}
-        <RiyaFlowerGardenCard />
 
         {/* Riya's Stories */}
         {stories.length > 0 && (
