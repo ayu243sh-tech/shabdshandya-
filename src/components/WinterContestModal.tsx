@@ -19,6 +19,7 @@ import {
   subscribeToUserContestVotes,
   toggleContestVote,
 } from '../services/contestService';
+import { ensureFirestoreConnection } from '../lib/firebase';
 import { DEMO_CONTEST_ENTRIES, DemoContestEntry } from '../data/winterContestDemoEntries';
 import contestHeroArt from '../assets/images/christmas_newyear_contest_hero_1797847074499.jpg';
 
@@ -100,18 +101,31 @@ export const WinterContestModal: React.FC<WinterContestModalProps> = ({
 
   useEffect(() => {
     if (!open) return;
+    let cancelled = false;
+    let unsub: (() => void) | null = null;
     setLoadingEntries(true);
-    const unsub = subscribeToContestEntries(
-      (list) => {
-        setLiveEntries(list);
-        setLoadingEntries(false);
-      },
-      () => {
+    void ensureFirestoreConnection().then((canReach) => {
+      if (cancelled) return;
+      if (!canReach) {
         setLiveEntries([]);
         setLoadingEntries(false);
+        return;
       }
-    );
-    return unsub;
+      unsub = subscribeToContestEntries(
+        (list) => {
+          setLiveEntries(list);
+          setLoadingEntries(false);
+        },
+        () => {
+          setLiveEntries([]);
+          setLoadingEntries(false);
+        }
+      );
+    });
+    return () => {
+      cancelled = true;
+      if (unsub) unsub();
+    };
   }, [open]);
 
   useEffect(() => {
@@ -119,7 +133,16 @@ export const WinterContestModal: React.FC<WinterContestModalProps> = ({
       setLiveVotedIds(new Set());
       return;
     }
-    return subscribeToUserContestVotes(user.uid, (set) => setLiveVotedIds(set));
+    let cancelled = false;
+    let unsub: (() => void) | null = null;
+    void ensureFirestoreConnection().then((canReach) => {
+      if (cancelled || !canReach) return;
+      unsub = subscribeToUserContestVotes(user.uid, (set) => setLiveVotedIds(set));
+    });
+    return () => {
+      cancelled = true;
+      if (unsub) unsub();
+    };
   }, [open, user]);
 
   // Combine real Firestore submissions with the 23 UP contest entries & sort by votes

@@ -227,13 +227,22 @@ export default function App() {
       });
   }, [authReady, user]);
 
-  // Real-time user-scoped notifications listener
+  // Real-time user-scoped notifications listener (only when backend is reachable)
   useEffect(() => {
     if (!authReady || !user) {
       setNotifications([]);
       return;
     }
-    return subscribeToNotifications(user.uid, setNotifications);
+    let cancelled = false;
+    let unsubscribe: (() => void) | null = null;
+    void ensureFirestoreConnection().then((canReach) => {
+      if (cancelled || !canReach) return;
+      unsubscribe = subscribeToNotifications(user.uid, setNotifications);
+    });
+    return () => {
+      cancelled = true;
+      if (unsubscribe) unsubscribe();
+    };
   }, [authReady, user]);
 
   // Load public poems, stories, and poet social data

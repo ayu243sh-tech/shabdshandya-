@@ -18,8 +18,8 @@ function createFirestoreInstance() {
     return initializeFirestore(
       app,
       {
-        experimentalAutoDetectLongPolling: true,
-        experimentalLongPollingOptions: { timeoutSeconds: 25 },
+        experimentalForceLongPolling: true,
+        experimentalLongPollingOptions: { timeoutSeconds: 20 },
       },
       firebaseConfig.firestoreDatabaseId
     );
@@ -132,13 +132,34 @@ export function isFirestoreOfflineError(error: unknown): boolean {
     msg.includes('offline') ||
     msg.includes('unavailable') ||
     msg.includes('could not reach cloud firestore') ||
+    msg.includes("backend didn't respond") ||
+    msg.includes('timeout') ||
     msg.includes('network')
   );
+}
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error('Firestore backend connection timeout (offline).'));
+    }, timeoutMs);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
 }
 
 export async function ensureFirestoreConnection(force = false): Promise<boolean> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     lastProbeResult = false;
+    lastProbeTimestamp = Date.now();
     return false;
   }
 
@@ -152,20 +173,19 @@ export async function ensureFirestoreConnection(force = false): Promise<boolean>
   }
 
   activeProbePromise = (async () => {
-    const reachable = await isFirestoreEndpointReachable();
+    const reachable = await isFirestoreEndpointReachable(4500);
     if (!reachable) {
       lastProbeResult = false;
       lastProbeTimestamp = Date.now();
       return false;
     }
     try {
-      await getDocFromServer(doc(db, 'poems', 'connection-check'));
+      await withTimeout(getDocFromServer(doc(db, 'poems', 'connection-check')), 7500);
       lastProbeResult = true;
       lastProbeTimestamp = Date.now();
       return true;
     } catch (error) {
       if (isFirestoreOfflineError(error)) {
-        console.warn('Firestore client is currently offline; continuing with local archive.');
         lastProbeResult = false;
         lastProbeTimestamp = Date.now();
         return false;
@@ -182,5 +202,13 @@ export async function ensureFirestoreConnection(force = false): Promise<boolean>
 }
 
 if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => {
+    lastProbeResult = null;
+    lastProbeTimestamp = 0;
+  });
+  window.addEventListener('offline', () => {
+    lastProbeResult = false;
+    lastProbeTimestamp = Date.now();
+  });
   void ensureFirestoreConnection();
 }

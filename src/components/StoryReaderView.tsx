@@ -16,6 +16,7 @@ import {
   deleteStoryNote,
   subscribeToStoryNotes,
 } from '../services/poetryService';
+import { ensureFirestoreConnection } from '../lib/firebase';
 import { useVoiceRecitation } from '../hooks/useVoiceRecitation';
 import { SceneryStage } from './SceneryStage';
 import { VoiceRecitationBar } from './VoiceRecitationBar';
@@ -55,12 +56,23 @@ export const StoryReaderView: React.FC<StoryReaderViewProps> = ({
   }, [story.id]);
 
   useEffect(() => {
-    const unsub = subscribeToStoryNotes(
-      story.id,
-      (items) => setNotes(items),
-      () => setNotes([])
-    );
-    return unsub;
+    let cancelled = false;
+    let unsub: (() => void) | null = null;
+    void ensureFirestoreConnection().then((canReach) => {
+      if (cancelled || !canReach) {
+        if (!cancelled) setNotes([]);
+        return;
+      }
+      unsub = subscribeToStoryNotes(
+        story.id,
+        (items) => setNotes(items),
+        () => setNotes([])
+      );
+    });
+    return () => {
+      cancelled = true;
+      if (unsub) unsub();
+    };
   }, [story.id]);
 
   const handlePostNote = async (e: React.FormEvent) => {

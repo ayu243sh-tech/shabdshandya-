@@ -19,6 +19,7 @@ import {
 } from './SamishthaMemoryGallery';
 import { RiyaLovePortraitCard } from './RiyaLovePortrait';
 import { RiyaAsciiEyesCard } from './RiyaAsciiEyes';
+import { RiyaAsciiEyesYellowCard } from './RiyaAsciiEyesSecond';
 
 interface SamishthaFolderViewProps {
   stories: HindiStory[];
@@ -615,6 +616,9 @@ export const SamishthaFolderView: React.FC<SamishthaFolderViewProps> = ({
 
         {/* Animated Monochrome ASCII Eyes & Eyebrows of Riya */}
         <RiyaAsciiEyesCard />
+
+        {/* Second Monochrome ASCII Eyes & Eyebrows (from yellow-dupatta photo) with realistic 3s blinking */}
+        <RiyaAsciiEyesYellowCard />
 
         {/* Riya's Stories */}
         {stories.length > 0 && (

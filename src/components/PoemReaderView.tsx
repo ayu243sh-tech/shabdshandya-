@@ -32,6 +32,7 @@ import {
   deleteVerseCritique,
   subscribeToCritiques,
 } from '../services/poetryService';
+import { ensureFirestoreConnection } from '../lib/firebase';
 import { usePoemRoomPresence } from '../hooks/usePoemRoomPresence';
 import { useVoiceRecitation } from '../hooks/useVoiceRecitation';
 import { SceneryStage } from './SceneryStage';
@@ -126,15 +127,26 @@ export const PoemReaderView: React.FC<PoemReaderViewProps> = ({
   }, [poem]);
 
   useEffect(() => {
-    const unsubscribe = subscribeToCritiques(
-      poem.id,
-      (items) => setCritiques(items),
-      () => {
-        // Canonical poem has not been synced to Firestore yet; critiques list stays empty until first critique
-        setCritiques([]);
+    let cancelled = false;
+    let unsubscribe: (() => void) | null = null;
+    void ensureFirestoreConnection().then((canReach) => {
+      if (cancelled || !canReach) {
+        if (!cancelled) setCritiques([]);
+        return;
       }
-    );
-    return unsubscribe;
+      unsubscribe = subscribeToCritiques(
+        poem.id,
+        (items) => setCritiques(items),
+        () => {
+          // Canonical poem has not been synced to Firestore yet; critiques list stays empty until first critique
+          setCritiques([]);
+        }
+      );
+    });
+    return () => {
+      cancelled = true;
+      if (unsubscribe) unsubscribe();
+    };
   }, [poem.id]);
 
   const handleSelectLine = (idx: number) => {
