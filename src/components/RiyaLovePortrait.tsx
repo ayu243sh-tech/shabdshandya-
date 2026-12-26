@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Download,
   Maximize2,
@@ -69,14 +70,56 @@ function easeOutCubic(t: number): number {
 
 function buildWeightedPhrases(): { lang: string; text: string }[] {
   const list: { lang: string; text: string }[] = [];
-  const english = { lang: 'English', text: 'I love you' };
+  const heroCycle: { lang: string; text: string }[] = [
+    { lang: 'English', text: 'I love you' },
+    { lang: 'Hindi', text: 'मैं तुमसे प्यार करता हूँ' },
+    { lang: 'Bengali', text: 'आमि तोमाके भालोबाशि' },
+    { lang: 'Gujarati', text: 'हुँ तने प्रेम करूँ छुँ' },
+    { lang: 'Bhojpuri', text: 'हम तोहरा से प्यार करीला' },
+    { lang: 'Punjabi', text: 'मैं तैनूं प्यार करदा हां' },
+  ];
+  const regionalBonus = new Set([
+    'Marathi',
+    'Awadhi',
+    'Maithili',
+    'Rajasthani',
+    'Haryanvi',
+    'Urdu',
+    'Sanskrit',
+    'Tamil',
+    'Telugu',
+    'Kannada',
+    'Malayalam',
+    'Odia',
+    'Assamese',
+    'Nepali',
+    'Konkani',
+    'Garhwali',
+    'Kumaoni',
+    'Chhattisgarhi',
+    'Bundeli',
+    'Magahi',
+    'Dogri',
+    'Sindhi',
+  ]);
+
+  let heroPtr = 0;
   for (let i = 0; i < I_LOVE_YOU_LANGUAGES.length; i++) {
     const entry = I_LOVE_YOU_LANGUAGES[i];
-    if (entry.lang !== 'English') {
+    list.push(entry);
+
+    // Extra repetition for regional Indian languages so they stand out across the canvas
+    if (regionalBonus.has(entry.lang)) {
       list.push(entry);
     }
-    if (i % 2 === 0) list.push(english);
-    if (i % 5 === 0) list.push(english);
+
+    // High repetition for English + Hindi + Bengali + Gujarati + Bhojpuri + Punjabi
+    list.push(heroCycle[heroPtr % heroCycle.length]);
+    heroPtr++;
+    if (i % 2 === 0) {
+      list.push(heroCycle[heroPtr % heroCycle.length]);
+      heroPtr++;
+    }
   }
   return list;
 }
@@ -774,6 +817,18 @@ export const RiyaLovePortraitModal: React.FC<StageProps> = ({
     }
   }, []);
 
+  // Lock background page scroll while true fullscreen modal is open
+  useEffect(() => {
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+    };
+  }, []);
+
   const toggleFullscreenRotate = useCallback(() => {
     revealControlsBriefly();
     if (isRotatedFallback || isNativeFullscreen) {
@@ -1258,27 +1313,27 @@ export const RiyaLovePortraitModal: React.FC<StageProps> = ({
         width: '100dvh',
         height: '100dvw',
         transform: 'translate(-50%, -50%) rotate(90deg)',
-        zIndex: 9999,
+        zIndex: 99999,
       };
     }
     return {
       position: 'fixed',
       inset: 0,
-      width: '100dvw',
+      width: '100vw',
       height: '100dvh',
-      zIndex: 9999,
+      zIndex: 99999,
     };
   }, [isRotatedFallback]);
 
   const isFullscreenLandscape = isRotatedFallback || isNativeFullscreen;
 
-  return (
+  const modalNode = (
     <div
       ref={outerRef}
       style={outerContainerStyle}
       className="bg-[#070302] select-none overflow-hidden"
     >
-      {/* Pure 100% Full-Screen Edge-to-Edge Canvas Stage — ZERO top/bottom bars by default! */}
+      {/* Pure 100% Full-Screen Edge-to-Edge Canvas Stage — ZERO app bars! */}
       <div
         ref={stageRef}
         onWheel={handleWheel}
@@ -1303,11 +1358,51 @@ export const RiyaLovePortraitModal: React.FC<StageProps> = ({
         )}
       </div>
 
-      {/* Tap-to-Reveal Minimal Floating Controls (Hidden by default so ONLY the sketch fills the screen!) */}
+      {/* Always-visible top-right Replay circle + crisp White X close button */}
       <div
-        className={`absolute top-3 right-3 sm:top-4 sm:right-4 z-30 flex items-center gap-2 transition-opacity duration-300 ${
+        className="absolute z-50 flex items-center gap-2.5"
+        style={{
+          position: 'absolute',
+          top: 'max(14px, env(safe-area-inset-top))',
+          right: 'max(14px, env(safe-area-inset-right))',
+        }}
+        onMouseDown={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
+      >
+        <button
+          type="button"
+          onClick={handleReplay}
+          className="w-10 h-10 rounded-full bg-black/65 hover:bg-black/90 border border-white/70 text-white flex items-center justify-center shadow-[0_4px_16px_rgba(0,0,0,0.65)] transition-colors"
+          aria-label="Replay reveal"
+          title="Replay"
+        >
+          <RotateCcw className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
+        </button>
+
+        {onClose && (
+          <button
+            type="button"
+            onClick={handleClose}
+            className="w-10 h-10 rounded-full bg-black/65 hover:bg-white border-2 border-white text-white hover:text-black flex items-center justify-center shadow-[0_4px_16px_rgba(0,0,0,0.65)] transition-colors"
+            aria-label="Close and return to folder"
+            title="Close"
+          >
+            <X className="w-5 h-5 stroke-[2.5]" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      {/* Tap-to-Reveal extra tools (Download & Rotate) in top-left corner */}
+      <div
+        className={`absolute z-30 flex items-center gap-2 transition-opacity duration-300 ${
           controlsVisible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
+        style={{
+          top: 'max(14px, env(safe-area-inset-top))',
+          left: 'max(14px, env(safe-area-inset-left))',
+        }}
+        onMouseDown={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
       >
         <button
           type="button"
@@ -1338,18 +1433,6 @@ export const RiyaLovePortraitModal: React.FC<StageProps> = ({
             <RotateCw className="w-4 h-4" aria-hidden="true" />
           )}
         </button>
-
-        {onClose && (
-          <button
-            type="button"
-            onClick={handleClose}
-            className="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-[#3A1620]/90 hover:bg-[#571E2E] border border-[#F3B0C4]/50 text-[#FFF2F6] text-xs font-ui-hi font-medium backdrop-blur-md shadow-xl transition-colors"
-            aria-label="Close"
-          >
-            <X className="w-4 h-4" aria-hidden="true" />
-            <span>Close</span>
-          </button>
-        )}
       </div>
 
       {/* Tap-to-Reveal Bottom Zoom & Mode Pill (Hidden by default on mobile!) */}
@@ -1357,6 +1440,8 @@ export const RiyaLovePortraitModal: React.FC<StageProps> = ({
         className={`absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-30 flex items-center gap-1.5 transition-opacity duration-300 ${
           controlsVisible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
+        onMouseDown={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
       >
         <button
           type="button"
@@ -1407,18 +1492,12 @@ export const RiyaLovePortraitModal: React.FC<StageProps> = ({
           >
             <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
-          <button
-            type="button"
-            onClick={handleReplay}
-            className="p-2 rounded-full hover:bg-[#2F1A11] text-[#FFE8C8] transition-colors"
-            aria-label="Replay reveal"
-          >
-            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-          </button>
         </div>
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
 };
 
 /**

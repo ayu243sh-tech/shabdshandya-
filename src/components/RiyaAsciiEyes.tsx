@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Download,
   Maximize2,
@@ -586,6 +587,18 @@ export const RiyaAsciiEyesModal: React.FC<ModalProps> = ({ onClose }) => {
     };
   }, [enterHorizontalFullscreen, handleClose]);
 
+  // Lock background page scroll while true fullscreen modal is open
+  useEffect(() => {
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+    };
+  }, []);
+
   // Load Riya's photo and build the crisp ASCII eyes dataset
   useEffect(() => {
     let cancelled = false;
@@ -1127,21 +1140,21 @@ export const RiyaAsciiEyesModal: React.FC<ModalProps> = ({ onClose }) => {
         width: '100dvh',
         height: '100dvw',
         transform: 'translate(-50%, -50%) rotate(90deg)',
-        zIndex: 9999,
+        zIndex: 99999,
       };
     }
     return {
       position: 'fixed',
       inset: 0,
-      width: '100dvw',
+      width: '100vw',
       height: '100dvh',
-      zIndex: 9999,
+      zIndex: 99999,
     };
   }, [isRotatedFallback]);
 
   const isHorizontal = isRotatedFallback || isNativeFullscreen;
 
-  return (
+  const modalNode = (
     <div
       ref={outerRef}
       style={outerContainerStyle}
@@ -1170,23 +1183,49 @@ export const RiyaAsciiEyesModal: React.FC<ModalProps> = ({ onClose }) => {
         )}
       </div>
 
-      {/* Tap-to-Reveal Minimal Controls (Pure Black Horizontal Experience by Default) */}
+      {/* Always-visible top-right Replay circle + crisp White X close button */}
       <div
-        className={`absolute top-3 right-3 sm:top-4 sm:right-4 z-30 flex items-center gap-2 transition-opacity duration-300 ${
-          controlsVisible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-        }`}
+        className="absolute z-50 flex items-center gap-2.5"
+        style={{
+          top: 'max(14px, env(safe-area-inset-top))',
+          right: 'max(14px, env(safe-area-inset-right))',
+        }}
+        onMouseDown={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
       >
         <button
           type="button"
           onClick={handleReplay}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#0C0F16]/88 hover:bg-[#1B2130] border border-white/30 text-white text-xs font-ui-hi backdrop-blur-md shadow-xl transition-colors"
+          className="w-10 h-10 rounded-full bg-black/65 hover:bg-black/90 border border-white/70 text-white flex items-center justify-center shadow-[0_4px_16px_rgba(0,0,0,0.65)] transition-colors"
           aria-label="Replay animation"
-          title="Replay animation"
+          title="Replay"
         >
-          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-          <span className="hidden sm:inline">Replay</span>
+          <RotateCcw className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
         </button>
 
+        <button
+          type="button"
+          onClick={handleClose}
+          className="w-10 h-10 rounded-full bg-black/65 hover:bg-white border-2 border-white text-white hover:text-black flex items-center justify-center shadow-[0_4px_16px_rgba(0,0,0,0.65)] transition-colors"
+          aria-label="Close and return to folder"
+          title="Close"
+        >
+          <X className="w-5 h-5 stroke-[2.5]" aria-hidden="true" />
+        </button>
+      </div>
+
+      {/* Tap-to-Reveal extra tools (Download & Rotate) in top-left corner */}
+      <div
+        className={`absolute z-30 flex items-center gap-2 transition-opacity duration-300 ${
+          controlsVisible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+        style={{
+          top: 'max(14px, env(safe-area-inset-top))',
+          left: 'max(14px, env(safe-area-inset-left))',
+        }}
+        onMouseDown={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
+      >
         <button
           type="button"
           onClick={handleDownload}
@@ -1216,16 +1255,6 @@ export const RiyaAsciiEyesModal: React.FC<ModalProps> = ({ onClose }) => {
             <RotateCw className="w-4 h-4" aria-hidden="true" />
           )}
         </button>
-
-        <button
-          type="button"
-          onClick={handleClose}
-          className="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-[#241219]/90 hover:bg-[#3E1C28] border border-rose-300/45 text-white text-xs font-ui-hi font-medium backdrop-blur-md shadow-xl transition-colors"
-          aria-label="Close"
-        >
-          <X className="w-4 h-4" aria-hidden="true" />
-          <span>Close</span>
-        </button>
       </div>
 
       {/* Tap-to-Reveal Bottom Zoom Pill */}
@@ -1233,6 +1262,8 @@ export const RiyaAsciiEyesModal: React.FC<ModalProps> = ({ onClose }) => {
         className={`absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-30 flex items-center gap-0.5 p-1 rounded-full bg-[#0C0F16]/88 border border-white/25 backdrop-blur-md shadow-xl transition-opacity duration-300 ${
           controlsVisible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
+        onMouseDown={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
       >
         <button
           type="button"
@@ -1264,6 +1295,8 @@ export const RiyaAsciiEyesModal: React.FC<ModalProps> = ({ onClose }) => {
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
 };
 
 /**
